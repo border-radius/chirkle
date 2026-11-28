@@ -58,3 +58,4 @@ Each section is a file of its own in [`design/`](design/), named by its number: 
 | §42 | [Retention and server metrics (2026-11-12)](design/42-retention-and-server-metrics.md) |
 | §43 | [Your data and deleting your account (2026-11-15)](design/43-your-data-and-deleting-your-account.md) |
 | §44 | [Room invite links (2026-11-16)](design/44-room-invite-links.md) |
+| §45 | [Pinned messages (2026-11-28)](design/45-pinned-messages.md) |

@@ -23,6 +23,7 @@ import {
   MEDIA,
   OUTDIR,
   outputOf,
+  PINS,
   PROFILE,
   STATIC_DIR,
   STATS,
@@ -59,6 +60,7 @@ const viewerCss = await esbuild.build({
     { in: INBOX.css, out: "inbox" },
     { in: PROFILE.css, out: "account" },
     { in: FORMS.css, out: "sidebar-forms" },
+    { in: PINS.css, out: "pins" },
   ],
   bundle: true,
   outdir: OUTDIR,
@@ -71,11 +73,22 @@ const emojiCssPath = outputOf(viewerCss.metafile, OUTDIR, EMOJI.css);
 const inboxCssPath = outputOf(viewerCss.metafile, OUTDIR, INBOX.css);
 const accountCssPath = outputOf(viewerCss.metafile, OUTDIR, PROFILE.css);
 const formsCssPath = outputOf(viewerCss.metafile, OUTDIR, FORMS.css);
+const pinsCssPath = outputOf(viewerCss.metafile, OUTDIR, PINS.css);
 
 const result = await esbuild.build({
   ...BASE_OPTIONS,
   ...shared,
-  define: viewerDefine(viewerCssPath, mediaCssPath, collCssPath, accessCssPath, emojiCssPath, inboxCssPath, accountCssPath, formsCssPath),
+  define: viewerDefine(
+    viewerCssPath,
+    mediaCssPath,
+    collCssPath,
+    accessCssPath,
+    emojiCssPath,
+    inboxCssPath,
+    accountCssPath,
+    formsCssPath,
+    pinsCssPath,
+  ),
 });
 
 const assets = entryOutputs(result.metafile, OUTDIR, ENTRIES);
@@ -126,6 +139,7 @@ const cssOf = {
   [INBOX.css]: inboxCssPath,
   [PROFILE.css]: accountCssPath,
   [FORMS.css]: formsCssPath,
+  [PINS.css]: pinsCssPath,
 };
 
 /** @type {Record<string, number>} */

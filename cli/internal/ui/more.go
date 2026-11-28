@@ -621,6 +621,8 @@ func (a *App) moreMsg(msg tea.Msg) (tea.Cmd, bool) {
 		a.gotInbox(m)
 	case windowLoaded:
 		return a.gotWindow(m), true
+	case pinChanged:
+		return a.gotPin(m), true
 	case hiddenLoaded:
 		if m.err != nil {
 			return nil, true

@@ -73,7 +73,7 @@ private val LIVE_OPTS = mapOf("expand" to "author,forwarded_from", "fields" to M
 private const val LIVE_TOPIC = "chat/messages"
 
 const val ROOM_FIELDS =
-    "id,name,archived,created_by,kind,visibility,members,posting,writers,last_message_at,created,shared," +
+    "id,name,archived,created_by,kind,visibility,members,posting,writers,pins,last_message_at,created,shared," +
         "expand.members.id,expand.members.name,expand.members.avatar,expand.members.no_dms,expand.members.instance," +
         "expand.writers.id,expand.writers.name,expand.writers.avatar,expand.writers.no_dms,expand.writers.instance"
 private val ROOM_OPTS = mapOf("expand" to "members,writers", "fields" to ROOM_FIELDS)

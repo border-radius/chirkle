@@ -49,6 +49,9 @@ export const INBOX = Object.freeze({ js: "web/src/views/inbox.ts", css: "web/sty
  */
 export const FORMS = Object.freeze({ js: "web/src/views/rooms-forms.ts", css: "web/styles/sidebar-forms.css" });
 
+/** A room's pinned messages (§45): the pin bar, a lazy chunk with a stylesheet it links (`PINS_CSS`). */
+export const PINS = Object.freeze({ js: "web/src/views/room/pins.ts", css: "web/styles/pins.css" });
+
 /** The composer's "@" suggestions (§41): a lazy chunk; its list is styled by the emoji picker's stylesheet, which it links. */
 export const MENTION = Object.freeze({ js: "web/src/ui/mention-suggest.ts" });
 
@@ -88,6 +91,7 @@ export const FEATURES = Object.freeze({
   jump: JUMP,
   invite: INVITE,
   forms: FORMS,
+  pins: PINS,
 });
 
 /**
@@ -139,6 +143,7 @@ export const STATIC_DIR = "web/public";
  * @param {string} inboxCssPath the inbox's (§41)
  * @param {string} accountCssPath Settings' "Your data" and "Delete account" cards' (§43)
  * @param {string} formsCssPath the sidebar's creation cards' (§23.1, §31)
+ * @param {string} pinsCssPath the pin bar's (§45)
  */
 export const viewerDefine = (
   cssPath,
@@ -149,6 +154,7 @@ export const viewerDefine = (
   inboxCssPath,
   accountCssPath,
   formsCssPath,
+  pinsCssPath,
 ) => ({
   VIEWER_CSS: JSON.stringify(`/${cssPath}`),
   MEDIA_CSS: JSON.stringify(`/${mediaCssPath}`),
@@ -158,6 +164,7 @@ export const viewerDefine = (
   INBOX_CSS: JSON.stringify(`/${inboxCssPath}`),
   ACCOUNT_CSS: JSON.stringify(`/${accountCssPath}`),
   FORMS_CSS: JSON.stringify(`/${formsCssPath}`),
+  PINS_CSS: JSON.stringify(`/${pinsCssPath}`),
 });
 
 /**
@@ -315,7 +322,7 @@ export function latinFont(metafile, outdir) {
  * with app.js. How fast it feels is checked by scripts/profile-web.ts (CI).
  */
 export const BUDGET = Object.freeze({
-  critical: 66.25 * 1024,
+  critical: 67 * 1024,
   feature: 16 * 1024,
   stats: 10 * 1024,
 });

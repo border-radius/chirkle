@@ -37,6 +37,7 @@ routerAdd("GET", "/api/{path...}", () => {
 routerAdd("POST", "/api/previews/tick", (e) => require(`${__hooks}/lib/previews.js`).tick(e), $apis.requireSuperuserAuth());
 routerAdd("POST", "/api/chat/dms", (e) => require(`${__hooks}/lib/dms.js`).openDm(e), $apis.requireAuth("users"));
 routerAdd("POST", "/api/chat/reactions", (e) => require(`${__hooks}/lib/reactions.js`).react(e), $apis.requireAuth("users"));
+routerAdd("POST", "/api/chat/pins", (e) => require(`${__hooks}/lib/pins.js`).pin(e), $apis.requireAuth("users"));
 routerAdd("POST", "/api/chat/delete", (e) => require(`${__hooks}/lib/bulk.js`).deleteMessages(e), $apis.requireAuth("users"));
 routerAdd("POST", "/api/chat/ban", (e) => require(`${__hooks}/lib/moderation.js`).ban(e), $apis.requireAuth("users"));
 routerAdd("POST", "/api/chat/forward", (e) => require(`${__hooks}/lib/bulk.js`).forward(e), $apis.requireAuth("users"));
@@ -249,6 +250,8 @@ onRecordDelete((e) => {
   const names = e.record ? files.namedBy(e.app, "messages", e.record.id) : [];
   e.next();
   files.unlink(e.app, names);
+  // Gone for good: unpinned (§45).
+  if (e.record) require(`${__hooks}/lib/pins.js`).messageDeleted(e.app, e.record);
 }, "messages");
 
 onRecordCreate((e) => {
@@ -357,6 +360,8 @@ onRecordUpdate((e) => {
   // Saved: forwards of it tell their readers (§21.3).
   if (touch) messages.touchForwards(e.app, rec);
   if (edited) require(`${__hooks}/lib/previews.js`).queue(e.app, rec);
+  // Saved: a deleted message is unpinned, an edited one's pin shows its new text (§45).
+  if (edited || deleted) require(`${__hooks}/lib/pins.js`).messageChanged(e.app, rec);
   if (fed && was) fed.messages.messageChanged(e.app, rec, was);
 }, "messages");
 

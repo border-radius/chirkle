@@ -107,6 +107,8 @@ function beforeRoomCreateRequest(e) {
   for (const f of DM_FIELDS.slice(1)) {
     if (dmValue(rec, f) !== "") throw fieldError(f, "This field can't be set.");
   }
+  // Only POST /api/chat/pins pins (§45).
+  if (!["", "null", "[]"].includes(rec.getString("pins"))) throw fieldError("pins", "This field can't be set.");
 }
 
 /**
@@ -120,6 +122,8 @@ function beforeRoomUpdateRequest(e) {
     if (f === "members" && !isDm(orig)) continue;
     if (dmValue(rec, f) !== dmValue(orig, f)) throw fieldError(f, "This field can't be changed.");
   }
+  // Only POST /api/chat/pins pins (§45).
+  if (rec.getString("pins") !== orig.getString("pins")) throw fieldError("pins", "This field can't be changed.");
 }
 
 /**

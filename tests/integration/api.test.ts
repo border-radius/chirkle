@@ -248,6 +248,7 @@ describe("createApi", () => {
         members: [],
         posting: "everyone",
         writers: [],
+        pins: null,
         last_message_at: "",
         created: expect.any(String),
         shared: null,

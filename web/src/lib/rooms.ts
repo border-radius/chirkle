@@ -1,7 +1,7 @@
 // Room helpers that depend on who is looking (§16.5): a DM is titled after the other member.
 
 import * as S from "../strings/lib-rooms.ts";
-import type { Posting, Room, User, Visibility } from "./types.ts";
+import type { Pin, Posting, Room, User, Visibility } from "./types.ts";
 
 export const isDm = (room: Room): boolean => room.kind === "dm";
 
@@ -36,6 +36,19 @@ export function canManage(room: Room, me: User | null): boolean {
   if (!me || isDm(room)) return false;
   return room.created_by === me.id || (!!me.moderator && !room.shared?.home);
 }
+
+/**
+ * May `me` pin and unpin messages here (§45)? Either member of a DM; in other rooms whoever manages it (canManage).
+ * Never in an archived room. pb_hooks/lib/pins.js canPin says the same.
+ */
+export function canPin(room: Room, me: User | null): boolean {
+  if (!me || room.archived) return false;
+  if (isDm(room)) return !!room.members?.includes(me.id);
+  return canManage(room, me);
+}
+
+/** The room's pins, newest first (§45). */
+export const pinsOf = (room: Room | undefined): readonly Pin[] => room?.pins ?? [];
 
 /** How each visibility is called and explained (§23.1). */
 export const VISIBILITY: Record<Visibility, { label: string; icon: string; hint: string }> = {

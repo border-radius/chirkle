@@ -1,0 +1,91 @@
+/* A room's pin bar (DESIGN.md §45). Not part of app.css: the chunk links this file the first time a room has pins.
+   Uses app.css's custom properties and its .ic icons. The mark on a pinned message is in app/room.css. */
+
+.pin-bar {
+  border-top: 1px solid var(--line);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.pin-row {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.25rem 1.25rem 0.25rem 1.5rem;
+}
+
+.pin-main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.pin-main::before {
+  grid-row: span 2;
+  align-self: center;
+  color: var(--accent);
+}
+
+.pin-main:hover {
+  background: var(--hover);
+}
+
+.pin-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.pin-text,
+.pin-list button {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pin-text {
+  font-size: 0.875rem;
+}
+
+.pin-bar.open .pin-more::before {
+  transform: rotate(180deg);
+}
+
+.pin-unpin {
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+.pin-list {
+  max-height: 40vh;
+  margin: 0;
+  padding: 0 1.25rem 0.5rem 1.5rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pin-list button {
+  display: block;
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--text);
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.pin-list button:hover,
+.pin-list button.current {
+  background: var(--hover);
+}

@@ -14,6 +14,7 @@ const define = {
   INBOX_CSS: JSON.stringify("/assets/inbox.css"),
   ACCOUNT_CSS: JSON.stringify("/assets/account.css"),
   FORMS_CSS: JSON.stringify("/assets/sidebar-forms.css"),
+  PINS_CSS: JSON.stringify("/assets/pins.css"),
 };
 
 export default defineConfig({

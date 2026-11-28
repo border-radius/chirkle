@@ -283,3 +283,41 @@ func TestEditDeleteReactMentionable(t *testing.T) {
 		t.Fatalf("delete %+v %v", gone, err)
 	}
 }
+
+// Pins (DESIGN.md §45): the room's creator pins, another member can't, edits show in the pin, a delete unpins.
+func TestPins(t *testing.T) {
+	base := server(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	ada, bob := signUp(t, base, "ada"), signUp(t, base, "bob")
+	room, err := ada.CreateRoom(ctx, fmt.Sprintf("pins-%d", time.Now().UnixNano()%1e9), "public")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := bob.Send(ctx, NewID(), room.ID, "read  this\nfirst", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bob.SetPin(ctx, m.ID, true); !IsStatus(err, 403) {
+		t.Fatalf("bob pinned in ada's room: %v, want 403", err)
+	}
+	r, err := ada.SetPin(ctx, m.ID, true)
+	if err != nil || len(r.Pins) != 1 || r.Pins[0].Message != m.ID || r.Pins[0].Text != "read this first" || !r.Pinned(m.ID) {
+		t.Fatalf("pin %+v %v", r.Pins, err)
+	}
+	if _, err := bob.Edit(ctx, m.ID, "changed"); err != nil {
+		t.Fatal(err)
+	}
+	rs, _ := bob.Rooms(ctx)
+	for _, x := range rs {
+		if x.ID == room.ID && (len(x.Pins) != 1 || x.Pins[0].Text != "changed") {
+			t.Fatalf("listed pins after the edit: %+v", x.Pins)
+		}
+	}
+	if _, err := bob.Delete(ctx, m.ID); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := ada.SetPin(ctx, m.ID, false); err != nil || len(r.Pins) != 0 {
+		t.Fatalf("after the delete: %+v %v", r.Pins, err)
+	}
+}

@@ -16,6 +16,7 @@ import {
   inlineStringsPlugin,
   MEDIA,
   OUTDIR,
+  PINS,
   PROFILE,
   STATIC_DIR,
   STATS,
@@ -59,6 +60,7 @@ const ctx = await esbuild.context({
     { in: INBOX.css, out: "inbox" },
     { in: PROFILE.css, out: "account" },
     { in: FORMS.css, out: "sidebar-forms" },
+    { in: PINS.css, out: "pins" },
   ],
   define: viewerDefine(
     "assets/viewer.css",
@@ -69,6 +71,7 @@ const ctx = await esbuild.context({
     "assets/inbox.css",
     "assets/account.css",
     "assets/sidebar-forms.css",
+    "assets/pins.css",
   ),
   sourcemap: "inline",
   entryNames: "assets/[name]",

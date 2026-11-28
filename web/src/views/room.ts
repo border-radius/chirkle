@@ -13,7 +13,7 @@ import type { Ctx } from "../context.ts";
 import { clear, h, holdKeys, typeInto, uniqueId } from "../dom.ts";
 import { PAGE_SIZE } from "../lib/cursor.ts";
 import { emptyForward } from "../lib/messages.ts";
-import { canManage, canPost, dmClosed, isDm, otherMember, roomTitle } from "../lib/rooms.ts";
+import { canManage, canPin, canPost, dmClosed, isDm, otherMember, pinsOf, roomTitle } from "../lib/rooms.ts";
 import { isNearBottom } from "../lib/scroll.ts";
 import { formatTime, parsePb } from "../lib/time.ts";
 import type { User } from "../lib/types.ts";
@@ -36,6 +36,7 @@ import { createNameLookup } from "./room/names.ts";
 import { createNotice } from "./room/notice.ts";
 import { createParking } from "./room/parking.ts";
 import { createPickers } from "./room/pickers.ts";
+import type { PinBar } from "./room/pins.ts";
 import { reactionFocus } from "./room/reactions.ts";
 import { createReading } from "./room/reading.ts";
 import { createReply } from "./room/reply.ts";
@@ -119,6 +120,40 @@ export function createRoomView({
     onBan: (userId, banned) => void setBanned(userId, banned),
     signal,
   });
+  // Pinned messages (§45): the bar under the header, and Pin / Unpin on each message.
+  // A lazy chunk, loaded the first time the room has pins: a slot holds its place in the top block until then.
+  let pinBar: PinBar | null = null;
+  let pinBarLoading = false;
+  const pinSlot = h("div", { class: "pin-slot", hidden: true });
+  async function loadPinBar() {
+    if (pinBar || pinBarLoading) return;
+    pinBarLoading = true;
+    try {
+      const { createPinBar, loadStylesheet } = await import("./room/pins.ts");
+      await loadStylesheet();
+      if (!scope.active) return;
+      pinBar = createPinBar({
+        onOpen: (id) => void now(() => ctl.goTo(id)),
+        onUnpin: (id) => void setPin(id, false),
+        signal,
+      });
+      pinSlot.replaceWith(pinBar.el);
+      pinBar.update(room(), me());
+    } catch {
+      // Offline with the chunk not cached: the pins show the next time the room is drawn.
+    } finally {
+      pinBarLoading = false;
+    }
+  }
+  async function setPin(id: string, pin: boolean) {
+    try {
+      await actions.setPin(id, pin);
+      if (pin) pinBar?.show(id);
+      if (scope.active) say(pin ? S.MESSAGE_PINNED : S.MESSAGE_UNPINNED);
+    } catch (e) {
+      if (scope.active) say(S.couldntPin(pin, errorMessage(e)));
+    }
+  }
   /** The access dialog (§23.2), once opened: a lazy chunk. */
   let accessDialog: AccessDialog | null = null;
   async function openAccess() {
@@ -187,6 +222,12 @@ export function createRoomView({
     selectable: (m) => ctl.selectable(m),
     onSelect: (id) => selection.toggle(id),
     onForward: (id) => void openForward([id]),
+    pinned: (id) => pinsOf(room()).some((p) => p.message === id),
+    pinnable: () => {
+      const r = room();
+      return !!r && canPin(r, me());
+    },
+    onPin: (id, pin) => void setPin(id, pin),
     reactable: (m) => ctl.reactable(m),
     reactions: (m) => ctl.reactions(m),
     onReact: (id, emoji, on) => void react(id, emoji, on),
@@ -315,7 +356,7 @@ export function createRoomView({
   });
   // The header (with the status line and search under it) and the footer float over the list, frosted, so the messages
   // scroll under them (the room view redesign); the list is padded by their heights (--head-h, --foot-h).
-  const top = h("div", { class: "room-top" }, [header.el, notice.el]);
+  const top = h("div", { class: "room-top" }, [header.el, pinSlot, notice.el]);
   const shell = h("section", { class: "room", "aria-labelledby": `${vid}-title` }, [
     top,
     h("div", { class: "room-body" }, [bar.el, list, pill]),
@@ -513,6 +554,8 @@ export function createRoomView({
 
   function renderHeader() {
     header.update({ room: room(), hidden: store.get().hidden.has(roomId), me: me() });
+    if (pinBar) pinBar.update(room(), me());
+    else if (pinsOf(room()).length) void loadPinBar();
   }
 
   const renderFooter = () => footer.render(shown === "failed");

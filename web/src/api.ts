@@ -184,6 +184,8 @@ export interface Api {
   softDelete(id: string): Promise<Message>;
   /** Add (`on`) or remove your `emoji` reaction on a message (§20). Idempotent. */
   react(id: string, emoji: string, on: boolean): Promise<Message>;
+  /** Pin (`pin`) or unpin a message in its room (§45). Idempotent. Resolves to the room. */
+  setPin(message: string, pin: boolean): Promise<Room>;
   /** Soft-delete several of your messages at once, all or none (§21.2), or a moderator anyone's (§36). Resolves to them, deleted. */
   deleteMany(ids: readonly string[]): Promise<Message[]>;
   /** Is this user banned (§36)? */
@@ -287,7 +289,7 @@ const MSG_OPTS = { expand: "author,reply_to.author,forwarded_from", fields: MSG_
 const LIVE_TOPIC = "chat/messages";
 /** Rooms with their members' public profile (DMs, §16.5); never emails. */
 export const ROOM_FIELDS =
-  "id,name,archived,created_by,kind,visibility,members,posting,writers,last_message_at,created,shared," +
+  "id,name,archived,created_by,kind,visibility,members,posting,writers,pins,last_message_at,created,shared," +
   "expand.members.id,expand.members.name,expand.members.avatar,expand.members.no_dms,expand.members.instance," +
   "expand.writers.id,expand.writers.name,expand.writers.avatar,expand.writers.no_dms,expand.writers.instance";
 const ROOM_OPTS = { expand: "members,writers", fields: ROOM_FIELDS } as const;
@@ -626,6 +628,7 @@ export function createApi(client: PbClient): Api {
     softDelete: (id) => wrap(messages.update<Message>(id, { deleted: true }, MSG_OPTS)),
     react: (id, emoji, on) =>
       wrap(pb.send<Message>("/api/chat/reactions", { method: "POST", body: { message: id, emoji, on }, query: MSG_OPTS })),
+    setPin: (message, pin) => wrap(pb.send<Room>("/api/chat/pins", { method: "POST", body: { message, pin }, query: ROOM_OPTS })),
 
     deleteMany: (ids) => wrap(pb.send<Message[]>("/api/chat/delete", { method: "POST", body: { messages: ids }, query: MSG_OPTS })),
     isBanned: async (user, signal) => !!(await wrap(users.get<AuthRecord>(user, { fields: "id,banned" }, signal))).banned,

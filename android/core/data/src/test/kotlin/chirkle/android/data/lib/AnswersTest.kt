@@ -45,6 +45,7 @@ class AnswersTest {
         "GET /api/chat/unread/{room}" to Cursor.serializer(),
         "POST /api/chat/reads" to ReadPosition.serializer(),
         "POST /api/chat/dms" to Room.serializer(),
+        "POST /api/chat/pins" to Room.serializer(), // the app shows no pins yet (PARITY.md): a room with them still decodes
         "GET /api/chat/users" to ListSerializer(User.serializer()),
         "POST /api/chat/remote-users" to User.serializer(),
         "GET /api/chat/mentionable" to ListSerializer(Mentionable.serializer()),

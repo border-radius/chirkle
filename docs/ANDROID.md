@@ -2141,3 +2141,11 @@ screens has a label and a 48 dp touch target; contrast and a TalkBack pass are s
 Hidden & archived fold ("(1)") now match its heading only: the suite's server is shared, and other tests' archived
 public rooms are listed there too. Still not run on the app: opening a room from its cache before the server answers,
 a room closing to guests while one reads it, and what the pickers and the download manager do (by hand on a device).
+
+## 100. Pinned messages: the field only (2026-11-28)
+
+The web shows a room's pinned messages (DESIGN.md §45): `rooms.pins`, written only by `POST /api/chat/pins`. The
+shared room fields (`shared/contract.json`) now list `pins`, so `ROOM_FIELDS` asks for it too (`ContractTest`), and
+`Room` doesn't decode it yet (`ignoreUnknownKeys`). Nothing else changed: the app keeps working against servers with
+and without pins. To port: a `pins: List<Pin>?` on `Room`, the bar in `RoomScreen` under the header, and Pin / Unpin
+in the long-press menu for whoever may pin (`canPin`: either member of a DM, else `canManage`, never archived).

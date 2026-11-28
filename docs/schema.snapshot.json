@@ -2255,7 +2255,8 @@
         "@request.body.peer:isset = false",
         "@request.body.remote_id:isset = false",
         "@request.body.shared:isset = false",
-        "@request.body.anonymous:isset = false"
+        "@request.body.anonymous:isset = false",
+        "@request.body.pins:isset = false"
       ],
       "updateRule": [
         "(created_by = @request.auth.id || (@request.auth.moderator = true && @request.body.name:isset = false))",
@@ -2268,7 +2269,8 @@
         "@request.body.peer:isset = false",
         "@request.body.remote_id:isset = false",
         "@request.body.shared:isset = false",
-        "@request.body.anonymous:isset = false"
+        "@request.body.anonymous:isset = false",
+        "@request.body.pins:isset = false"
       ],
       "deleteRule": null,
       "fields": [
@@ -2504,6 +2506,16 @@
           "required": false,
           "system": false,
           "type": "bool"
+        },
+        {
+          "help": "",
+          "hidden": false,
+          "maxSize": 20000,
+          "name": "pins",
+          "presentable": false,
+          "required": false,
+          "system": false,
+          "type": "json"
         }
       ],
       "indexes": [

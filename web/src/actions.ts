@@ -18,6 +18,8 @@ export interface RoomActions {
     posting?: Posting,
     writers?: readonly string[],
   ): Promise<void>;
+  /** Pin (`pin`) or unpin a message in its room (§45); the room, with its new pins, goes into the store. */
+  setPin(messageId: string, pin: boolean): Promise<void>;
   /** Open (or reopen) the DM with `userId` (§16.2). Resolves to the room, now in the store. */
   openDm(userId: string): Promise<Room>;
 }
@@ -44,6 +46,9 @@ export function createRoomActions({ api, store }: { api: Api; store: Store<AppSt
     },
     async setAccess(roomId, visibility, members, posting, writers) {
       store.set(upsertRoom(await api.setAccess(roomId, visibility, members, posting, writers)));
+    },
+    async setPin(messageId, pin) {
+      store.set(upsertRoom(await api.setPin(messageId, pin)));
     },
     async openDm(userId) {
       // Already open: no request (the route is rate limited per IP, which a whole office may share; QA BUG-30).

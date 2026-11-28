@@ -98,6 +98,7 @@ type App struct {
 	list   *listBox          // a DM, search or inbox list is up
 	hidden map[string]string // room → its hidden_rooms row
 	opened map[string]string // room → when it was last opened this run (Jump to's order)
+	pinAt  map[string]string // room → the message its pin line shows (pins.go)
 
 	// m4.go.
 	attach     []string // files from disk going with the next message
@@ -843,6 +844,8 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 		return a.toggleHidden()
 	case "A":
 		return a.toggleArchived()
+	case "P":
+		return a.nextPin()
 	case "U":
 		return a.startAccounts()
 	case "N":
@@ -963,6 +966,10 @@ func (a *App) messagesKey(key string) tea.Cmd {
 	case "+", "=":
 		if sel != nil {
 			return a.startReact(sel)
+		}
+	case "p":
+		if sel != nil {
+			return a.togglePin(sel)
 		}
 	case "b", "B":
 		if sel != nil {
@@ -1314,6 +1321,10 @@ func (a *App) roomView(w, h int) string {
 		}
 	}
 	header := a.st.Bold.Render(ansi.Truncate(title, w, "…"))
+	// Its pinned messages, one at a time (pins.go).
+	if pin := a.pinLine(r, w); pin != "" {
+		header += "\n" + pin
+	}
 
 	// The composer, or why there is none.
 	var composer string
@@ -1333,7 +1344,7 @@ func (a *App) roomView(w, h int) string {
 		composer = strings.Join(append(top, a.compose.View()), "\n")
 	}
 	rule := a.st.Muted.Render(strings.Repeat("─", w))
-	mh := max(1, h-1-1-lipgloss.Height(composer))
+	mh := max(1, h-lipgloss.Height(header)-1-lipgloss.Height(composer))
 
 	lines := a.messageLines(s, w-2, me)
 	// Keep the selected message on screen, then clamp the scroll.
@@ -1417,7 +1428,16 @@ func (a *App) messageLines(s *roomState, w int, me string) []msgLine {
 			lines = append(lines, msgLine{"", -1})
 		}
 		o := render.Options{Me: me, MyHandle: a.myHandle(), Width: w, Hyperlinks: a.links, FileURL: a.c.FileURL, Styles: a.st, Header: header}
-		for _, l := range render.Lines(o, *m) {
+		drawn := render.Lines(o, *m)
+		if r := a.room(m.Room); r != nil && !m.Deleted && r.Pinned(m.ID) && len(drawn) > 0 {
+			// Pinned (§45): said after its first line, the header when it has one.
+			if l := drawn[0]; ansi.StringWidth(l)+10 <= w {
+				drawn[0] = l + a.st.Accent.Render(" · pinned")
+			} else {
+				drawn = append(drawn, a.st.Accent.Render("pinned"))
+			}
+		}
+		for _, l := range drawn {
 			lines = append(lines, msgLine{l, i})
 		}
 		prev = m
@@ -1447,7 +1467,7 @@ func (a *App) statusView() string {
 		case focusRooms:
 			left = "↑↓ move · enter open · n next unread · D message · I mentions · H hide · ctrl+k jump · ? help"
 		case focusMessages:
-			left = "↑↓ select · r reply · e edit · d delete · + react · o links · / search · i write · ? help"
+			left = "↑↓ select · r reply · e edit · d delete · + react · p pin · o links · / search · i write · ? help"
 		case focusComposer:
 			left = "enter send · alt+enter new line · ctrl+o files · ↑ edit last · @ people · :emoji · esc back"
 		}
@@ -1514,6 +1534,7 @@ func (a *App) helpView() string {
 		{"e", "Edit your message"},
 		{"d", "Delete (asks first)"},
 		{"+", "React: by name or 1–8; again takes it back"},
+		{"p  P", "Pin / unpin the message; go to the room's pins, one after another"},
 		{"enter", "On a reply: go to the original"},
 		{"backspace", "Back to the reply"},
 		{"↑ (composer empty)", "Edit your last message"},

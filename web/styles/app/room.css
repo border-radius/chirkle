@@ -449,3 +449,20 @@ button.author:active:not(:disabled) {
 .room-body > .loadbar {
   top: var(--head-h, 0px);
 }
+
+/* ---- Pinned messages (§45): the mark on a pinned message; the pin bar is in pins.css, linked by its chunk ---- */
+
+.pinned-mark {
+  margin-left: 0.35rem;
+  color: var(--dim);
+  vertical-align: middle;
+}
+
+.pinned-mark::before {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.actions button.pin[aria-pressed="true"] {
+  color: var(--accent);
+}

@@ -108,7 +108,7 @@ answer against the records API's answer for the filter it replaces; the app's `L
 against a current server and one without the routes (or an old release's hooks, `-Pchirkle.legacyHooks=…`).
 
 **Custom routes** (`pb_hooks/main.pb.js`, `federation.pb.js`):
-`/api/chat/rooms`, `rooms/{room}/messages`, `notifiable`, `dms`, `unread`, `unread/{room}`, `reads`, `reactions`, `delete`, `ban`, `forward`, `media/{room}`,
+`/api/chat/rooms`, `rooms/{room}/messages`, `notifiable`, `dms`, `unread`, `unread/{room}`, `reads`, `reactions`, `pins` (since 2026-11-28, DESIGN.md §45: answers the room; rooms carry `pins`, which the app ignores for now), `delete`, `ban`, `forward`, `media/{room}`,
 `posters/{message}/{file}`, `posters/items/{item}/{file}`, `collections`, `badges`, `items`, `items/{id}`, `saved`,
 `subs`, `subs/seen`, `users`, `password`, `export`, `export/file`, `account/delete`, `rooms/{room}/invite`, `invites/{token}`, `remote-users`, and since 2026-11-10 (DESIGN.md §41) `mentionable`, `inbox`, `inbox/seen` (`unread` also answers `inbox` and `mentions`). Also `/api/files/*` (messages' and items' files by URL alone since 2026-11-04, DESIGN.md §37.3: a token is ignored; by collection name, `/api/files/messages/…` and `/api/files/collection_items/…`, not by its id, since 2026-11-09; the app sends one only to a server from before, which lists `files` as 404), `/api/health` and
 `/.well-known/assetlinks.json`.

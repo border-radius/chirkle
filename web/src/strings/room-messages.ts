@@ -38,3 +38,6 @@ export const on = (instance: string | number) => `On ${instance}`;
 export const BAN_ACTION = "Ban";
 export const NEW = "New";
 export const EDITED = "(edited)";
+export const PIN = "Pin";
+export const UNPIN = "Unpin";
+export const PINNED = "Pinned";

@@ -73,6 +73,7 @@ const TOOLS = [
   ["", "react", ""],
   [S.REPLY, "reply", "reply"],
   [S.FORWARD, "forward", "fwd"],
+  [S.PIN, "pin", "pin"],
   [S.SELECT, "select", "check"],
   [S.EDIT, "edit", "edit"],
   [S.DELETE, "delete", "trash"],
@@ -95,6 +96,12 @@ export function createMessageList(opts: {
   onSelect: (id: string) => void;
   /** Forward on a message. */
   onForward: (id: string) => void;
+  /** Is the message pinned in this room (§45)? */
+  pinned: (id: string) => boolean;
+  /** May I pin and unpin messages in this room? */
+  pinnable: () => boolean;
+  /** Pin or Unpin on a message. */
+  onPin: (id: string, pin: boolean) => void;
   /** Can I react to the message? (§20) */
   reactable: (m: Message) => boolean;
   /** The message's reactions as they should show (with my changes on their way). */
@@ -266,8 +273,18 @@ export function createMessageList(opts: {
     h("button", { type: "button", ...(cls ? { class: cls } : {}), dataset: { act } }, label);
   /** The toolbars built so far, by which of TOOLS they have ("101001"): each message gets a clone. */
   const toolbars = new Map<string, HTMLElement>();
-  function toolbar(has: readonly boolean[]): Node {
-    const key = has.map(Number).join("");
+  /** Pin or Unpin (§45): pressed while the message is pinned. */
+  const pinButton = (pinned: boolean) =>
+    h("button", {
+      type: "button",
+      class: "pin ic i-pin",
+      "aria-label": pinned ? S.UNPIN : S.PIN,
+      title: pinned ? S.UNPIN : S.PIN,
+      "aria-pressed": String(pinned),
+      dataset: { act: "pin" },
+    });
+  function toolbar(has: readonly boolean[], pinned = false): Node {
+    const key = has.map(Number).join("") + (pinned ? "p" : "");
     let bar = toolbars.get(key);
     if (!bar) {
       bar = h(
@@ -278,7 +295,9 @@ export function createMessageList(opts: {
             ? null
             : act === "react"
               ? addReactionButton(act)
-              : h("button", { type: "button", class: `${act} ic i-${icon}`, "aria-label": label, title: label, dataset: { act } }),
+              : act === "pin"
+                ? pinButton(pinned)
+                : h("button", { type: "button", class: `${act} ic i-${icon}`, "aria-label": label, title: label, dataset: { act } }),
         ),
       );
       toolbars.set(key, bar);
@@ -298,6 +317,8 @@ export function createMessageList(opts: {
         return opts.onReply(id);
       case "forward":
         return opts.onForward(id);
+      case "pin":
+        return opts.onPin(id, b.getAttribute("aria-pressed") !== "true");
       case "select":
         return opts.onSelect(id);
       case "edit":
@@ -490,6 +511,9 @@ export function createMessageList(opts: {
     const deletable = opts.deletable(m);
     const repliable = opts.repliable(m);
     const reactable = opts.reactable(m);
+    /** Pinned in its room (§45), and whether I may pin or unpin it. */
+    const pinned = !m.deleted && opts.pinned(m.id);
+    const pinnable = !m.deleted && !m.status && !!m.author && opts.pinnable();
     const me = opts.me();
     const reactions = m.deleted
       ? []
@@ -509,6 +533,8 @@ export function createMessageList(opts: {
       deletable,
       repliable,
       reactable,
+      pinned,
+      pinnable,
       selectable,
       !!selected,
       picked,
@@ -540,6 +566,7 @@ export function createMessageList(opts: {
       toMe && "to-me",
       targetId === m.id && "target",
       picked && "selected",
+      pinned && "pinned",
     ]
       .filter(Boolean)
       .join(" ");
@@ -583,6 +610,9 @@ export function createMessageList(opts: {
       );
       if (m.edited_at && !m.deleted)
         parts.push(h("span", { class: "edited", title: S.edited(formatFull(parsePb(m.edited_at))) }, S.EDITED));
+      if (pinned) {
+        parts.push(h("span", { class: "pinned-mark ic i-pin", title: S.PINNED }, h("span", { class: "visually-hidden" }, S.PINNED)));
+      }
     }
     if (!m.deleted) parts.push(attachments(m));
     if (!m.deleted && m.previews?.length) parts.push(previewList(m.previews));
@@ -608,8 +638,10 @@ export function createMessageList(opts: {
           h("span", { class: "bar-actions" }, [btn(S.DELETE_MESSAGE, "confirm", "danger"), btn(S.CANCEL, "cancel", "cancel")]),
         ]),
       );
-    } else if (editing !== m.id && (reactable || repliable || deletable || selectable)) {
-      parts.push(toolbar([reactable, repliable, selectable && !emptyForward(m), selectable, editable, deletable]) as HTMLElement);
+    } else if (editing !== m.id && (reactable || repliable || deletable || selectable || pinnable)) {
+      parts.push(
+        toolbar([reactable, repliable, selectable && !emptyForward(m), pinnable, selectable, editable, deletable], pinned) as HTMLElement,
+      );
     }
     if (err) parts.push(h("div", { class: "msg-error", role: "alert" }, err.retry ? [`${err.text} `, btn(S.RETRY, "retry")] : err.text));
 

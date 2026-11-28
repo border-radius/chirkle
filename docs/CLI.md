@@ -43,6 +43,7 @@ Nothing the other clients don't use (docs/API.md):
 | Edit | `PATCH /api/collections/messages/records/{id}` `{ text }` (the author only) |
 | Delete | `POST /api/chat/delete { messages }` (yours; anyone's for a moderator, `moderator` read at login) |
 | React | `POST /api/chat/reactions { message, emoji, on }` |
+| Pin | `POST /api/chat/pins { message, pin }` (answers the room; rooms carry `pins`, newest first, DESIGN.md §45) |
 | "@" | `GET /api/chat/mentionable?room=&q=` |
 | Live | `GET /api/chat/live`, then `/api/realtime`: `chat/messages`, `rooms/*`, `room_reads/*`; `chat/keepalive` ignored |
 | Invite links | `GET /api/chat/invites/{token}` (where it goes; 404 for any link that doesn't work), `POST` to it joins |
@@ -105,6 +106,7 @@ Rooms on the left at 90 columns and more; below, one pane at a time. `?` lists t
 | o | messages | The selected message's links and files: 1–9 opens one (`xdg-open`/`open`), Alt+1–9 copies it (OSC 52, works over SSH) |
 | r | messages | Reply (a failed message: send it again) |
 | e, d, + | messages | Edit yours; delete (asks y/n); react: a name or 1–8 of the quick ones, again takes it back |
+| p, P | messages; anywhere | Pin / unpin the selected message (a room's creator or a moderator, either member of a DM); go to the pin shown under the room's title, then the next |
 | Enter, Backspace | messages | On a reply, go to the original (loaded around it if further back); back to the reply |
 | ↓, G | messages, gone further back | At the end, the next messages; the latest (also on sending) |
 | ↑ | empty composer | Edit your last message (Esc cancels; saving it empty asks to delete) |
@@ -127,6 +129,9 @@ The text, wrapped, links underlined (OSC 8, clickable where the terminal can)
   ◦ example.org · Link preview title
 👍 3  🎉 1
 ```
+
+A room with pinned messages has a line under its title: `📌 2/3 the text · P go, then next` (DESIGN.md §45), and a
+pinned message says "· pinned" after its first line.
 
 Files are links by URL alone (DESIGN.md §37.3), a forward's from its source message (`file_sources`). Also: day
 lines, the "New" line over the first unread message, "Message deleted", "↪ Forwarded from", "sending…" and
@@ -154,7 +159,9 @@ fields are cleaned here all the same.)
     disk (Tab-completed, and dropped), a DM's notification while unfocused (none for a plain message), a ban, and
     switching accounts.
   - `internal/api` also: files from disk and their limits, banning (a moderator only; the session ends), an export
-    made and downloaded, deleting the account (a wrong password refused).
+    made and downloaded, deleting the account (a wrong password refused), pins (only whoever may pin; an edit shows in the pin, a delete unpins).
+  - `internal/ui` also: pins by keys (P to a pin far back, p to pin and unpin, the line's count, a refusal for someone
+    who may not pin).
 - `chirk update` against a fake Release: --check, a dev build refused, the binary replaced, a bad checksum refused.
 
 CI's `cli` job builds the server, starts it on an empty data directory, runs all of them, checks gofmt and

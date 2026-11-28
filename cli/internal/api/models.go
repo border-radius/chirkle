@@ -32,12 +32,32 @@ type Room struct {
 	Members       []string `json:"members"`
 	Posting       string   `json:"posting"` // everyone | selected (then only Writers and the creator)
 	Writers       []string `json:"writers"`
+	Pins          []Pin    `json:"pins"` // newest first (DESIGN.md §45)
 	LastMessageAt string   `json:"last_message_at"`
 	Created       string   `json:"created"`
 	Expand        struct {
 		Members []User `json:"members"`
 		Writers []User `json:"writers"`
 	} `json:"expand"`
+}
+
+// Pin is a pinned message (DESIGN.md §45): which, who pinned it, when, and the start of its text ("" for a message
+// with only attachments), kept up to date by the server.
+type Pin struct {
+	Message string `json:"message"`
+	By      string `json:"by"`
+	At      string `json:"at"`
+	Text    string `json:"text"`
+}
+
+// Pinned says whether a message is pinned in the room.
+func (r Room) Pinned(id string) bool {
+	for _, p := range r.Pins {
+		if p.Message == id {
+			return true
+		}
+	}
+	return false
 }
 
 // IsDM says whether the room is a direct conversation.

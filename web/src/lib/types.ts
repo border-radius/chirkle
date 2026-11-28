@@ -40,6 +40,16 @@ export type Visibility = "private" | "public" | "open";
 /** Who can post in a room (§23.6): everyone who can read it, or only its writers. */
 export type Posting = "everyone" | "selected";
 
+/** A pinned message (§45): which, who pinned it and when, and the start of its text (kept up to date by the server). */
+export interface Pin {
+  message: string;
+  by: string;
+  /** ISO time. */
+  at: string;
+  /** "" for a message with only attachments. */
+  text: string;
+}
+
 export interface Room {
   id: string;
   /** "" for a DM: its title is the other member's name (lib/rooms.ts). */
@@ -56,6 +66,8 @@ export interface Room {
   posting?: Posting;
   /** Who can post when posting is "selected": the creator and the people they chose (§23.6); empty otherwise. */
   writers?: string[];
+  /** Its pinned messages, newest first (§45); null or absent when none. */
+  pins?: Pin[] | null;
   /** DMs: when the latest message was sent ("" before the first). */
   last_message_at?: string;
   created?: string;

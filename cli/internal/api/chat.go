@@ -141,6 +141,13 @@ func (c *Client) React(ctx context.Context, id, emoji string, on bool) (Message,
 	return out, c.do(ctx, "POST", "/api/chat/reactions", q, map[string]any{"message": id, "emoji": emoji, "on": on}, &out)
 }
 
+// SetPin pins (pin) or unpins a message in its room (DESIGN.md §45), answering the room as it is now. Idempotent.
+func (c *Client) SetPin(ctx context.Context, message string, pin bool) (Room, error) {
+	var out Room
+	q := url.Values{"expand": {"members,writers"}, "fields": {RoomFields}}
+	return out, c.do(ctx, "POST", "/api/chat/pins", q, map[string]any{"message": message, "pin": pin}, &out)
+}
+
 // Mentionable is whom "@" offers in a room: those whose handle or name starts with (or contains) q; an empty q gives
 // those who wrote there lately.
 func (c *Client) Mentionable(ctx context.Context, room, q string) ([]User, error) {

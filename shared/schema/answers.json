@@ -384,6 +384,41 @@
         "writers": {
           "$ref": "#/$defs/ids"
         },
+        "pins": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "by": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message",
+                  "by",
+                  "at",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        },
         "last_message_at": {
           "$ref": "#/$defs/time"
         },
@@ -1412,6 +1447,36 @@
           "forwarded_from": "",
           "forward_of": "",
           "mentions": []
+        }
+      ]
+    },
+    "POST /api/chat/pins": {
+      "$comment": "The room after the pin or unpin (pb_hooks/lib/pins.js, §45), with the fields asked for.",
+      "schema": {
+        "$ref": "#/$defs/room"
+      },
+      "examples": [
+        {
+          "id": "r00000000000001",
+          "name": "general",
+          "archived": false,
+          "created_by": "u00000000000001",
+          "kind": "public",
+          "visibility": "public",
+          "members": [],
+          "posting": "everyone",
+          "writers": [],
+          "pins": [
+            {
+              "message": "m00000000000001",
+              "by": "u00000000000001",
+              "at": "2026-11-28T10:00:00.000Z",
+              "text": "Read this first"
+            }
+          ],
+          "last_message_at": "2026-11-15 10:43:04.516Z",
+          "created": "2026-11-01 08:00:00.000Z",
+          "shared": null
         }
       ]
     },
