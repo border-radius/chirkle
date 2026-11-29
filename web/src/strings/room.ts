@@ -34,6 +34,4 @@ export const THIS_ROOM = "this room";
 export const messagesForwarded = (n: string | number) => `${n} messages forwarded.`;
 export const TO_SEE_MORE_ROOMS_OR = " to see more rooms, or ";
 export const GO_BACK_TO_THE_OPEN_AIR = "go back to the Open Air rooms";
-export const MESSAGE_PINNED = "Message pinned";
-export const MESSAGE_UNPINNED = "Message unpinned";
 export const couldntPin = (pin: boolean, why: string | number) => `Couldn't ${pin ? "pin" : "unpin"} that message. ${why}`;

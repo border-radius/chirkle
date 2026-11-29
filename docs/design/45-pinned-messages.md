@@ -48,8 +48,9 @@ a bad body, a deleted or service message, an archived room or a full list; 403 f
   was showing. It is a lazy chunk with its own stylesheet (the `pins` feature, `web/styles/pins.css`), loaded the first
   time a room has pins: a room without them pays only for Pin in the toolbar (§7.7).
 - **Pin / Unpin** in each message's toolbar, between Forward and Select, for whoever may pin; pressed (accent) while
-  the message is pinned. A pinned message shows a small pin after its text. The room's notice says "Message pinned" or
-  why it failed.
+  the message is pinned. A pinned message shows a small pin after its text. A pin or unpin that works shows no notice
+  (the bar and the pressed Pin already say it); the room's notice says only why one failed,
+  for 4 seconds (`NOTICE_MS`).
 - No message in the room says who pinned what, and nobody is notified: a pin is a change to the room, like its access.
 
 ## 45.5 Not yet

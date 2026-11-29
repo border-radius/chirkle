@@ -148,10 +148,11 @@ export function createRoomView({
   async function setPin(id: string, pin: boolean) {
     try {
       await actions.setPin(id, pin);
+      // No notice when it works: the pin bar and the pressed Pin already show it.
       if (pin) pinBar?.show(id);
-      if (scope.active) say(pin ? S.MESSAGE_PINNED : S.MESSAGE_UNPINNED);
     } catch (e) {
-      if (scope.active) say(S.couldntPin(pin, errorMessage(e)));
+      // Goes away by itself (NOTICE_MS), unlike the room's other errors.
+      if (scope.active) notice.flash(S.couldntPin(pin, errorMessage(e)));
     }
   }
   /** The access dialog (§23.2), once opened: a lazy chunk. */
