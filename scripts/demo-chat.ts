@@ -108,7 +108,7 @@ const ROOM: Line[] = [
   { by: "sam", ago: 3, text: "No rush" },
 ];
 
-const pb = await startPocketBase({ publicDir: join(root, "pb_public"), fixtureRoute: true, env: { FFMPEG }, port: KEEP ? 8199 : undefined });
+const pb = await startPocketBase({ publicDir: join(root, "pb_public"), fixtureRoute: true, env: { FFMPEG }, ...(KEEP ? { port: 8199 } : {}) });
 let browser: Browser | undefined;
 let stopped = false;
 async function stop() {
@@ -173,7 +173,7 @@ try {
         const previews = l.previews.map((p) => ({ url: p.url, title: p.title, icon: p.icon === "data" ? favicon : "" }));
         sql.push({ sql: "UPDATE messages SET previews = {:p} WHERE id = {:id}", params: { id, p: JSON.stringify(previews) } });
       }
-      times.push({ id, at, edited: l.edit ? at + l.edit.after * MINUTE : undefined });
+      times.push({ id, at, ...(l.edit ? { edited: at + l.edit.after * MINUTE } : {}) });
     }
     // Deletes last, so replies quote a deleted message and forwards show a deleted original.
     for (const l of lines) if (l.delete && l.tag) await as(l.by).softDelete(tags.get(l.tag)!);
@@ -354,7 +354,7 @@ async function render(b: Browser, html: string, w: number, h: number): Promise<U
   }
 }
 
-async function makeMedia(b: Browser): Promise<Record<Kind, [string, string, Uint8Array]>> {
+async function makeMedia(b: Browser): Promise<Record<Kind, [string, string, Uint8Array<ArrayBuffer>]>> {
   const dir = join(tmpdir(), `demo-media-${process.pid}`);
   await mkdir(dir, { recursive: true });
   const ff = (out: string, ...a: string[]) => execFileSync(FFMPEG, ["-y", "-loglevel", "error", ...a, join(dir, out)]);
