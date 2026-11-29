@@ -7,9 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -24,6 +22,7 @@ import (
 	"github.com/border-radius/chirkle/cli/internal/api"
 	"github.com/border-radius/chirkle/cli/internal/config"
 	"github.com/border-radius/chirkle/cli/internal/contract"
+	"github.com/border-radius/chirkle/cli/internal/media"
 	"github.com/border-radius/chirkle/cli/internal/render"
 )
 
@@ -71,7 +70,10 @@ type App struct {
 	compose textarea.Model
 	jump    *textinput.Model
 	jumpSel int
-	picker  []string // the selected message's links, while choosing one (o)
+	picker  []media.Item // the selected message's links and files, while choosing one (o; open.go)
+	pickSel int
+	opener  *media.Opener
+	dl      *download // a file being downloaded to open
 	help    bool
 	status  string
 	online  bool
@@ -121,7 +123,7 @@ func New(c *api.Client, cfg *config.File, site api.Site) *App {
 		compose: ta, links: os.Getenv("TERM") != "dumb" && os.Getenv("CHIRKLE_NO_HYPERLINKS") == "",
 		events: make(chan api.Event, 256), conn: make(chan api.Status, 8),
 		drafts: config.LoadDrafts(), hidden: map[string]string{}, opened: map[string]string{},
-		focused: true, notifyMode: notifyMode(),
+		focused: true, notifyMode: notifyMode(), opener: media.New(c.Base),
 	}
 	if c.Token() == "" {
 		f := newAuthForm(site, modeLogin)
@@ -318,6 +320,8 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.st = render.NewStyles(m.IsDark())
 		a.compose.SetStyles(textarea.DefaultStyles(m.IsDark()))
 		return a, nil
+	case downloaded, downloadTick:
+		return a, a.downloadMsg(m)
 	case clearStatus:
 		a.status = ""
 		return a, nil
@@ -786,6 +790,9 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 	if a.picker != nil {
 		return a.pickerKey(key)
 	}
+	if a.dl != nil && key == "esc" {
+		return a.cancelDownload()
+	}
 	if a.list != nil {
 		return a.listKey(k)
 	}
@@ -935,14 +942,20 @@ func (a *App) messagesKey(key string) tea.Cmd {
 		if sel != nil && sel.ReplyToID != "" && !sel.Deleted {
 			return a.goToQuote(sel)
 		}
+		if sel != nil {
+			// One file and nothing else: open it; more, the picker (docs/CLI.md §5).
+			if items := render.Links(*sel, a.c.FileURL); len(items) == 1 && items[0].Kind != "link" {
+				return a.openItem(items[0])
+			}
+		}
 		fallthrough
 	case "o":
 		if sel != nil {
-			links := render.Links(*sel, a.c.FileURL)
-			if len(links) == 0 {
-				return a.say("No links in this message")
+			items := render.Links(*sel, a.c.FileURL)
+			if len(items) == 0 {
+				return a.say("No links or files in this message")
 			}
-			a.picker = links
+			a.showPicker(items)
 		}
 	case "backspace":
 		return a.goBack()
@@ -1109,50 +1122,6 @@ func (a *App) jumpKey(k tea.KeyPressMsg) tea.Cmd {
 	a.jump = &in
 	a.jumpSel = 0
 	return cmd
-}
-
-func (a *App) pickerKey(key string) tea.Cmd {
-	links := a.picker
-	if key == "esc" || key == "q" {
-		a.picker = nil
-		return nil
-	}
-	copyIt := false
-	if strings.HasPrefix(key, "alt+") { // alt+digit: copy instead of open
-		copyIt, key = true, strings.TrimPrefix(key, "alt+")
-	}
-	if len(key) == 1 && key[0] >= '1' && key[0] <= '9' {
-		i := int(key[0] - '1')
-		if i < len(links) {
-			a.picker = nil
-			if copyIt {
-				return tea.Batch(tea.SetClipboard(links[i]), a.say("Copied "+links[i]))
-			}
-			return a.openURL(links[i])
-		}
-	}
-	if key == "y" && len(links) == 1 {
-		a.picker = nil
-		return tea.Batch(tea.SetClipboard(links[0]), a.say("Copied "+links[0]))
-	}
-	return nil
-}
-
-func (a *App) openURL(u string) tea.Cmd {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = exec.Command("open", u)
-	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
-	default:
-		cmd = exec.Command("xdg-open", u)
-	}
-	if err := cmd.Start(); err != nil {
-		return tea.Batch(tea.SetClipboard(u), a.say("Couldn't open a browser; copied the link: "+u))
-	}
-	go cmd.Wait()
-	return a.say("Opened " + u)
 }
 
 // ── view ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1458,6 +1427,8 @@ func (a *App) statusView() string {
 	switch {
 	case a.confirm != nil:
 		left = a.confirm.text
+	case a.dl != nil:
+		left = a.downloadStatus()
 	case a.status != "":
 		left = a.status
 	case !a.online && a.started:
@@ -1467,7 +1438,7 @@ func (a *App) statusView() string {
 		case focusRooms:
 			left = "↑↓ move · enter open · n next unread · D message · I mentions · H hide · ctrl+k jump · ? help"
 		case focusMessages:
-			left = "↑↓ select · r reply · e edit · d delete · + react · p pin · o links · / search · i write · ? help"
+			left = "↑↓ select · r reply · e edit · d delete · + react · p pin · o open · / search · i write · ? help"
 		case focusComposer:
 			left = "enter send · alt+enter new line · ctrl+o files · ↑ edit last · @ people · :emoji · esc back"
 		}
@@ -1504,18 +1475,6 @@ func (a *App) jumpView() string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
-func (a *App) pickerView() string {
-	var b strings.Builder
-	b.WriteString(a.st.Bold.Render("Open a link") + a.st.Muted.Render("  1–9 open · alt+1–9 copy · esc close") + "\n")
-	for i, l := range a.picker {
-		if i >= 9 {
-			break
-		}
-		b.WriteString(fmt.Sprintf("%d  %s\n", i+1, ansi.Truncate(render.OneLine(l), max(20, a.w-12), "…")))
-	}
-	return strings.TrimRight(b.String(), "\n")
-}
-
 func (a *App) helpView() string {
 	rows := [][2]string{
 		{"ctrl+k", "Jump to a room or DM"},
@@ -1529,13 +1488,13 @@ func (a *App) helpView() string {
 		{"↑↓  j k", "Move; in messages, select one"},
 		{"pgup pgdn", "Scroll (older messages load at the top)"},
 		{"g  G", "First / latest"},
-		{"o", "Open the selected message's links and files"},
+		{"o", "The message's links and files: open one here (a player, a viewer) or copy it"},
 		{"r", "Reply (to a failed message: send it again)"},
 		{"e", "Edit your message"},
 		{"d", "Delete (asks first)"},
 		{"+", "React: by name or 1–8; again takes it back"},
 		{"p  P", "Pin / unpin the message; go to the room's pins, one after another"},
-		{"enter", "On a reply: go to the original"},
+		{"enter", "On a reply: go to the original; else open its file (or links and files)"},
 		{"backspace", "Back to the reply"},
 		{"↑ (composer empty)", "Edit your last message"},
 		{"@  :", "Offer people / emoji: tab or enter picks"},

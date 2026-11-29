@@ -18,6 +18,7 @@ import (
 
 	"github.com/border-radius/chirkle/cli/internal/api"
 	"github.com/border-radius/chirkle/cli/internal/config"
+	"github.com/border-radius/chirkle/cli/internal/media"
 	"github.com/border-radius/chirkle/cli/internal/ui"
 )
 
@@ -153,7 +154,10 @@ func tui(server string) error {
 			return fmt.Errorf("couldn't renew the session: %w", err)
 		}
 	}
-	_, err = tea.NewProgram(ui.New(c, cfg, site)).Run()
+	media.Sweep()
+	app := ui.New(c, cfg, site)
+	defer app.Close()
+	_, err = tea.NewProgram(app).Run()
 	return err
 }
 

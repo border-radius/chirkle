@@ -157,11 +157,11 @@ func TestSignUpReadAndSend(t *testing.T) {
 	d.key(tea.KeyEscape, 0)
 	d.key(tea.KeyUp, 0)
 	d.keys("o")
-	d.until("No links in this message")
+	d.until("No links or files in this message")
 	d.key(tea.KeyUp, 0)
 	d.key(tea.KeyUp, 0)
 	d.keys("o")
-	screen = d.until("Open a link")
+	screen = d.until("Open")
 	if !strings.Contains(screen, "1  https://example.org") {
 		t.Errorf("picker:\n%s", screen)
 	}

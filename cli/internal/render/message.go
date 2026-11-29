@@ -13,6 +13,7 @@ import (
 
 	"github.com/border-radius/chirkle/cli/internal/api"
 	"github.com/border-radius/chirkle/cli/internal/contract"
+	"github.com/border-radius/chirkle/cli/internal/media"
 	"github.com/border-radius/chirkle/cli/internal/text"
 )
 
@@ -81,8 +82,8 @@ func Kind(name string) string {
 }
 
 // Links lists the message's links and files, in order: what `o` numbers for opening.
-func Links(m api.Message, fileURL func(message, file string) string) []string {
-	var out []string
+func Links(m api.Message, fileURL func(message, file string) string) []media.Item {
+	var out []media.Item
 	if m.Deleted {
 		return nil
 	}
@@ -90,10 +91,10 @@ func Links(m api.Message, fileURL func(message, file string) string) []string {
 		if strings.HasPrefix(strings.ToLower(u), "www.") {
 			u = "https://" + u
 		}
-		out = append(out, u)
+		out = append(out, media.Item{Label: OneLine(u), URL: u, Kind: "link"})
 	}
 	for _, f := range m.Files {
-		out = append(out, fileURL(m.FileSource(f), f))
+		out = append(out, media.Item{Label: OneLine(m.FileName(f)), URL: fileURL(m.FileSource(f), f), Kind: Kind(f), File: f})
 	}
 	return out
 }
@@ -140,7 +141,7 @@ func mentions(o Options, m api.Message, s string) string {
 //	Ada · 14:02 (edited)
 //	↳ Bob: the quoted text…
 //	The text, wrapped
-//	[image] cat.png 640×480  https://host/api/files/messages/…/cat.png
+//	[image] cat.png 640×480
 //	👍 3  🎉 1
 func Lines(o Options, m api.Message) []string {
 	w := max(o.Width, 20)
@@ -202,12 +203,13 @@ func Lines(o Options, m api.Message) []string {
 	}
 	for _, f := range m.Files {
 		name := OneLine(m.FileName(f))
-		desc := st.Accent.Render("["+Kind(name)+"]") + " " + name
+		// The name, not the URL: Enter or o opens it with a program here (docs/CLI.md §5); OSC 8 still makes it
+		// clickable where the terminal can.
+		desc := st.Accent.Render("["+Kind(name)+"]") + " " + Link(o, o.FileURL(m.FileSource(f), f), name)
 		if d, ok := m.FileDims[f]; ok && d[0] > 0 {
 			desc += st.Muted.Render(fmt.Sprintf(" %d×%d", d[0], d[1]))
 		}
-		u := o.FileURL(m.FileSource(f), f)
-		wrap(desc + "  " + Link(o, u, u))
+		wrap(desc)
 	}
 	for _, p := range m.Previews {
 		title := OneLine(p.Title)

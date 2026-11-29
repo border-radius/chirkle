@@ -2,7 +2,7 @@
 
 `chirk` connects to a Chirkle server from a terminal: read rooms and take part, everything from the keyboard, and
 make an account there too, with no browser. One static Go binary per platform on the Release page: no Node, no
-package. Images and videos are shown as links.
+package. Images, videos and other files are shown by name and open in a program on this computer (§5).
 
 It is the third client of the API (docs/API.md), after the web and the Android app: a server change must keep it
 working too.
@@ -19,6 +19,7 @@ cli/
   internal/api/         REST client, sessions, SSE realtime, models          server_test.go: against a real server
   internal/contract/    copy of shared/contract.json's fields and limits     contract_test.go: compared with it
   internal/render/      messages → terminal lines; Clean (§5); links
+  internal/media/       opening links and files here: stream, or download to a temp folder   media_test.go
   internal/config/      saved accounts, drafts
   internal/text/        "@handle" rules                                      mentions_test.go: shared/vectors/mentions.json
   internal/emoji/       emoji by name (names.txt: the web's list)           emoji_test.go: the same as web/src/lib/emoji-names.ts
@@ -103,11 +104,12 @@ Rooms on the left at 90 columns and more; below, one pane at a time. `?` lists t
 | H, A | rooms (the highlighted) or messages (the open) | Hide / show for you; archive / restore for everyone (asks y/n) |
 | ↑↓ j k | messages | Select a message; at the top, older messages load |
 | PgUp PgDn, g G | messages | Scroll; first / latest |
-| o | messages | The selected message's links and files: 1–9 opens one (`xdg-open`/`open`), Alt+1–9 copies it (OSC 52, works over SSH) |
+| o | messages | The selected message's links and files: ↑↓ and Enter, or 1–9, opens one (§5); y or Alt+1–9 copies its link (OSC 52, works over SSH) |
 | r | messages | Reply (a failed message: send it again) |
 | e, d, + | messages | Edit yours; delete (asks y/n); react: a name or 1–8 of the quick ones, again takes it back |
 | p, P | messages; anywhere | Pin / unpin the selected message (a room's creator or a moderator, either member of a DM); go to the pin shown under the room's title, then the next |
-| Enter, Backspace | messages | On a reply, go to the original (loaded around it if further back); back to the reply |
+| Enter, Backspace | messages | On a reply, go to the original (loaded around it if further back); back to the reply. On any other message, open its file when it has just one, else as o |
+| Esc | messages, downloading | Cancel the download of a file being opened |
 | ↓, G | messages, gone further back | At the end, the next messages; the latest (also on sending) |
 | ↑ | empty composer | Edit your last message (Esc cancels; saving it empty asks to delete) |
 | @, : | composer | People who can see the room / emoji by name, at the end of the text; Tab or Enter picks. A whole `:fire:` becomes 🔥 |
@@ -125,7 +127,7 @@ Rooms on the left at 90 columns and more; below, one pane at a time. `?` lists t
 Ada · 14:02 (edited)
 ↳ Bob: the quoted text…
 The text, wrapped, links underlined (OSC 8, clickable where the terminal can)
-[image] cat.png 640×480  https://host/api/files/messages/<id>/cat_x.png
+[image] cat.png 640×480
   ◦ example.org · Link preview title
 👍 3  🎉 1
 ```
@@ -133,7 +135,8 @@ The text, wrapped, links underlined (OSC 8, clickable where the terminal can)
 A room with pinned messages has a line under its title: `📌 2/3 the text · P go, then next` (DESIGN.md §45), and a
 pinned message says "· pinned" after its first line.
 
-Files are links by URL alone (DESIGN.md §37.3), a forward's from its source message (`file_sources`). Also: day
+A file is drawn by its name, not its URL (the name is still an OSC 8 link, clickable where the terminal can); its
+URL is the file's alone (DESIGN.md §37.3), a forward's from its source message (`file_sources`). Also: day
 lines, the "New" line over the first unread message, "Message deleted", "↪ Forwarded from", "sending…" and
 "⚠ not sent".
 
@@ -143,10 +146,43 @@ styled: otherwise anyone who can post could retitle the window, rewrite the scre
 console's `xss` spec, `render/sanitize_test.go`. (The server already strips ESC from message text; names and other
 fields are cleaned here all the same.)
 
+### Opening links and files (`internal/media`)
+
+Enter on a message with one file opens it; `o` (or Enter on a message with more) lists its links and files. A link
+goes to the system's opener (`xdg-open`, `open`, `rundll32 url.dll,FileProtocolHandler`): the browser. A file goes to
+a program by its kind, from the stored file's extension (the contract's image, video and audio lists), never the name
+the sender gave it:
+
+- **By URL, no download**, where the kind's command takes `{url}`. Video and audio default to
+  `mpv --no-terminal --no-ytdl --force-window=immediate -- {url}` when `mpv` is on the PATH. Only `http(s)` URLs
+  under the account's server's `/api/files/` are passed on.
+- **Downloaded first** otherwise: to `$TMPDIR/chirk-<pid>-*/` (0700) as `file-<random>.<ext>` (a name chirk makes,
+  the extension only if plain letters and digits), at most twice the attachment limit, with "Downloading … 40%" in
+  the status line; Esc cancels. Then the kind's `{file}` command, which chirk waits on and removes the file after; or,
+  with none, the system's opener, which hands off at once, so the file stays until chirk quits. On quitting chirk
+  removes its folder, and on starting, folders left by runs that are no longer running.
+
+Commands per kind (`image`, `video`, `audio`, `file`) are set in `open.json` beside the accounts file:
+
+```json
+{ "image": "imv {file}", "video": "mpv --no-terminal -- {url}", "file": "zathura {file}" }
+```
+
+A command is split on spaces and started without a shell; `{url}` and `{file}` are replaced inside its words. It
+runs with stdin, stdout and stderr on the null device (and in its own process group on Unix), so nothing it prints
+lands on chirk's screen. Where nothing started here could be seen (over SSH without a forwarded display, a Linux
+console without X or Wayland) the link is copied instead (OSC 52), and so it is when the program can't be started.
+
 ## 6. Tests
 
 - `internal/contract`: the copy equals `shared/contract.json`.
-- `internal/render`: Clean, files as links, wrapping within the width, links found in text.
+- `internal/render`: Clean, files by name (no URL drawn) and their kind by the stored name, wrapping within the
+  width, links found in text.
+- `internal/media`: mpv's arguments and only the server's URLs streamed, `open.json` commands, when there is a
+  display, a download's folder (0700), name and progress, its file kept for the system's opener and removed after a
+  `{file}` command, Close and the sweep of a dead run's folder.
+- `internal/ui` (no server): the picker by ↑↓, Enter and 1–9, a video to mpv by URL, a link to the browser, the link
+  copied without a display.
 - `internal/text`, `internal/emoji`: the shared mention vectors; the web's emoji list, and finding by name as it does.
 - Against a real server, with `CHIRKLE_TEST_SERVER` (and `CHIRKLE_TEST_ADMIN=email:password` to turn PocketBase's
   rate limits off, as `tests/support/pocketbase.ts` does); skipped without it:
@@ -161,7 +197,8 @@ fields are cleaned here all the same.)
   - `internal/api` also: files from disk and their limits, banning (a moderator only; the session ends), an export
     made and downloaded, deleting the account (a wrong password refused), pins (only whoever may pin; an edit shows in the pin, a delete unpins).
   - `internal/ui` also: pins by keys (P to a pin far back, p to pin and unpin, the line's count, a refusal for someone
-    who may not pin).
+    who may not pin); Enter on a message with a file downloads it, opens it from the temporary folder under a name
+    chirk made, and the folder goes on Close.
 - `chirk update` against a fake Release: --check, a dev build refused, the binary replaced, a bad checksum refused.
 
 CI's `cli` job builds the server, starts it on an empty data directory, runs all of them, checks gofmt and
@@ -215,5 +252,9 @@ with `--force`.
    Left for later: what a load started just before switching accounts answers is not told apart from the new
    account's (the realtime is, by generation); `update` doesn't check the build provenance (it needs `gh`), only the
    checksums from the same Release.
+5. **Done (2026-11-29):** files drawn by name and opened here (§5): video and audio streamed to mpv by URL, the rest
+   downloaded to a temporary folder and opened with the kind's command or the system's opener, removed afterwards;
+   commands per kind in `open.json`; the link copied where there is no display. Left for later: terminal image
+   previews (kitty, sixel), and Windows can't remove a file a viewer still holds (the next start's sweep does).
 
 Left out on purpose: collections, the media grid, avatars (names only), `/stats`.
