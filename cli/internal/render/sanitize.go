@@ -9,7 +9,8 @@ import (
 
 // Clean removes what a terminal would act on rather than show: C0 and C1 control characters (ESC, CSI, OSC, BEL,
 // CR, backspace…), DEL, and the bidi controls that make text read in another order than it is written
-// (U+202A–202E, U+2066–2069, U+200E/F, U+061C). Newlines are kept and tabs become spaces.
+// (U+202A–202E, U+2066–2069, U+200E/F, U+061C), and planes 15–16's private use, which previews are drawn with
+// (preview.go). Newlines are kept and tabs become spaces.
 func Clean(s string) string {
 	if s == "" {
 		return s
@@ -26,6 +27,9 @@ func Clean(s string) string {
 			// control: dropped
 		case r >= 0x202a && r <= 0x202e, r >= 0x2066 && r <= 0x2069, r == 0x200e, r == 0x200f, r == 0x061c:
 			// bidi control: dropped
+		case r >= 0xf0000:
+			// planes 15 and 16, private use: what previews are drawn with (kitty's placeholders, the markers of
+			// the cells Sixel and iTerm2 pictures are painted over), never someone's to send
 		default:
 			b.WriteRune(r)
 		}

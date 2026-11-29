@@ -16,6 +16,11 @@ func TestClean(t *testing.T) {
 		{"DEL", "a\x7fb", "ab"},
 		{"bidi override", "file‮gnp.exe", "filegnp.exe"},
 		{"bidi isolate", "⁦x⁩", "x"},
+		// Someone's kitty placeholder would show the picture with that id; a marker would have a Sixel picture
+		// painted where they chose.
+		{"kitty placeholder", "a\U0010EEEE̅̍b", "a̅̍b"},
+		{"preview markers", "a\U000F0000\U000F8000b", "ab"},
+		{"braille blank kept", "a⠀b", "a⠀b"},
 	} {
 		if got := Clean(tt.in); got != tt.want {
 			t.Errorf("%s: Clean(%q) = %q, want %q", tt.name, tt.in, got, tt.want)

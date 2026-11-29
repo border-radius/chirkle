@@ -107,6 +107,8 @@ type App struct {
 	focused    bool     // the terminal has the focus (as far as it reports)
 	notifyMode string   // off | bell | osc9 | osc777
 	gen        int      // which account's realtime the events are from
+
+	pv previews // pictures under files (preview.go)
 }
 
 // New makes the app for a client (logged in or a guest) and the accounts file.
@@ -123,7 +125,7 @@ func New(c *api.Client, cfg *config.File, site api.Site) *App {
 		compose: ta, links: os.Getenv("TERM") != "dumb" && os.Getenv("CHIRKLE_NO_HYPERLINKS") == "",
 		events: make(chan api.Event, 256), conn: make(chan api.Status, 8),
 		drafts: config.LoadDrafts(), hidden: map[string]string{}, opened: map[string]string{},
-		focused: true, notifyMode: notifyMode(), opener: media.New(c.Base),
+		focused: true, notifyMode: notifyMode(), opener: media.New(c.Base), pv: newPreviews(),
 	}
 	if c.Token() == "" {
 		f := newAuthForm(site, modeLogin)
@@ -167,7 +169,7 @@ type (
 )
 
 func (a *App) Init() tea.Cmd {
-	cmds := []tea.Cmd{tea.RequestBackgroundColor, textarea.Blink}
+	cmds := []tea.Cmd{tea.RequestBackgroundColor, textarea.Blink, a.previewInit()}
 	if a.auth == nil {
 		cmds = append(cmds, a.start())
 	}
@@ -311,11 +313,14 @@ func (a *App) rs(room string) *roomState {
 // ── update ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if cmd, ok := a.previewMsg(msg); ok {
+		return a, cmd
+	}
 	switch m := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.w, a.h = m.Width, m.Height
 		a.layout()
-		return a, nil
+		return a, a.previewResized()
 	case tea.BackgroundColorMsg:
 		a.st = render.NewStyles(m.IsDark())
 		a.compose.SetStyles(textarea.DefaultStyles(m.IsDark()))
@@ -857,6 +862,8 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 		return a.startAccounts()
 	case "N":
 		return a.toggleNotify()
+	case "M":
+		return a.togglePreviews()
 	case "i":
 		a.setFocus(focusComposer)
 		return nil
@@ -1141,6 +1148,7 @@ func (a *App) layout() {
 func (a *App) msgHeight() int { return max(3, a.h-1-1-a.compose.Height()-1) } // header, status, composer, rule
 
 func (a *App) View() tea.View {
+	a.previewFrameStart()
 	var content string
 	switch {
 	case a.w == 0:
@@ -1151,7 +1159,7 @@ func (a *App) View() tea.View {
 	default:
 		content = a.mainView()
 	}
-	v := tea.NewView(content)
+	v := tea.NewView(a.previewFrameEnd(content))
 	v.AltScreen = true
 	v.ReportFocus = true // notifications wait for the terminal not to be looked at
 	v.WindowTitle = render.OneLine(a.site.Title)
@@ -1356,7 +1364,11 @@ func (a *App) roomView(w, h int) string {
 		if l.msg >= 0 && l.msg == s.sel {
 			mark = a.st.Selected.Render("▌ ")
 		}
-		out = append(out, mark+l.text)
+		text := l.text
+		if strings.HasPrefix(text, "\x00pv") { // a preview's row, filled in now it is on screen (preview.go)
+			text = a.previewRow(text)
+		}
+		out = append(out, mark+text)
 	}
 	if len(out) > mh {
 		out = out[len(out)-mh:]
@@ -1396,7 +1408,8 @@ func (a *App) messageLines(s *roomState, w int, me string) []msgLine {
 		if header && prev != nil {
 			lines = append(lines, msgLine{"", -1})
 		}
-		o := render.Options{Me: me, MyHandle: a.myHandle(), Width: w, Hyperlinks: a.links, FileURL: a.c.FileURL, Styles: a.st, Header: header}
+		o := render.Options{Me: me, MyHandle: a.myHandle(), Width: w, Hyperlinks: a.links, FileURL: a.c.FileURL, Styles: a.st, Header: header,
+			Preview: a.previewLines}
 		drawn := render.Lines(o, *m)
 		if r := a.room(m.Room); r != nil && !m.Deleted && r.Pinned(m.ID) && len(drawn) > 0 {
 			// Pinned (§45): said after its first line, the header when it has one.
@@ -1505,6 +1518,7 @@ func (a *App) helpView() string {
 		{"b  B", "Ban / unban the author (moderators)"},
 		{"U", "Accounts: switch, add, another server"},
 		{"N", "Notifications of DMs, mentions and replies on / off"},
+		{"M", "Previews of images and videos on / off"},
 		{"L  S", "Log in / sign up (as a guest)"},
 		{"q  ctrl+c", "Quit"},
 	}

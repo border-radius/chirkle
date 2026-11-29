@@ -19,6 +19,7 @@ import (
 	"github.com/border-radius/chirkle/cli/internal/api"
 	"github.com/border-radius/chirkle/cli/internal/config"
 	"github.com/border-radius/chirkle/cli/internal/media"
+	"github.com/border-radius/chirkle/cli/internal/preview"
 	"github.com/border-radius/chirkle/cli/internal/ui"
 )
 
@@ -157,7 +158,11 @@ func tui(server string) error {
 	media.Sweep()
 	app := ui.New(c, cfg, site)
 	defer app.Close()
-	_, err = tea.NewProgram(app).Run()
+	// Pictures are written around the frames (internal/preview); the kitty ones sent are deleted at the end.
+	gfx := preview.NewGfx(os.Stdout)
+	app.SetGfx(gfx)
+	_, err = tea.NewProgram(app, tea.WithOutput(gfx)).Run()
+	_, _ = os.Stdout.WriteString(app.ClosePreviews())
 	return err
 }
 

@@ -152,3 +152,21 @@ func TestOpeningAFile(t *testing.T) {
 		t.Errorf("the folder stayed: %v", err)
 	}
 }
+
+// A download's progress ticks stop with it: one replaced (opened again, or cancelled) doesn't keep a second
+// chain of redraws going beside the new one's.
+func TestDownloadTicks(t *testing.T) {
+	var a App
+	old, cur := &download{cancel: func() {}}, &download{cancel: func() {}}
+	a.dl = cur
+	if a.downloadMsg(downloadTick{old}) != nil {
+		t.Error("the replaced download's ticks go on")
+	}
+	if a.downloadMsg(downloadTick{cur}) == nil {
+		t.Error("the current download's ticks stopped")
+	}
+	a.dl = nil
+	if a.downloadMsg(downloadTick{cur}) != nil {
+		t.Error("ticks go on after it finished")
+	}
+}

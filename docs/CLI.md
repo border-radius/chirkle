@@ -2,7 +2,8 @@
 
 `chirk` connects to a Chirkle server from a terminal: read rooms and take part, everything from the keyboard, and
 make an account there too, with no browser. One static Go binary per platform on the Release page: no Node, no
-package. Images, videos and other files are shown by name and open in a program on this computer (§5).
+package. Images, videos and other files are shown by name, previewed in the terminal, and open in a program on
+this computer (§5).
 
 It is the third client of the API (docs/API.md), after the web and the Android app: a server change must keep it
 working too.
@@ -10,7 +11,7 @@ working too.
 ## 1. Shape
 
 A Go module of its own, `cli/` (`github.com/border-radius/chirkle/cli`), in this repo, so its tests read `shared/`.
-No PocketBase dependency: its own small REST and realtime client keeps the binary at about 9.5 MB, built with
+No PocketBase dependency: its own small REST and realtime client keeps the binary at about 10.5 MB, built with
 `CGO_ENABLED=0`. The UI is Bubble Tea v2, Bubbles and Lip Gloss (`charm.land/*/v2`).
 
 ```
@@ -20,6 +21,7 @@ cli/
   internal/contract/    copy of shared/contract.json's fields and limits     contract_test.go: compared with it
   internal/render/      messages → terminal lines; Clean (§5); links
   internal/media/       opening links and files here: stream, or download to a temp folder   media_test.go
+  internal/preview/     previews in the terminal: half blocks, kitty, Sixel, iTerm2          preview_test.go
   internal/config/      saved accounts, drafts
   internal/text/        "@handle" rules                                      mentions_test.go: shared/vectors/mentions.json
   internal/emoji/       emoji by name (names.txt: the web's list)           emoji_test.go: the same as web/src/lib/emoji-names.ts
@@ -118,6 +120,7 @@ Rooms on the left at 90 columns and more; below, one pane at a time. `?` lists t
 | b, B | messages | Ban / unban the selected message's author (moderators; asks y/n) |
 | U | | Accounts: switch, log in or sign up here or on another server |
 | N | | Notifications on / off |
+| M | | Previews of images and videos on / off (§5) |
 | Esc | | Back |
 | q, Ctrl+C | | Quit |
 
@@ -128,6 +131,7 @@ Ada · 14:02 (edited)
 ↳ Bob: the quoted text…
 The text, wrapped, links underlined (OSC 8, clickable where the terminal can)
 [image] cat.png 640×480
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀   its preview: up to 36 × 8 cells (below)
   ◦ example.org · Link preview title
 👍 3  🎉 1
 ```
@@ -144,7 +148,47 @@ lines, the "New" line over the first unread message, "Message deleted", "↪ For
 backspace), DEL and the bidi controls, from texts, names, room names, previews and file names, before anything is
 styled: otherwise anyone who can post could retitle the window, rewrite the screen or set the clipboard. This is the
 console's `xss` spec, `render/sanitize_test.go`. (The server already strips ESC from message text; names and other
-fields are cleaned here all the same.)
+fields are cleaned here all the same.) It also drops private use in planes 15–16, which previews are drawn with:
+someone's kitty placeholder would show the picture with that id, a marker would have a Sixel picture painted where
+they put it.
+
+### Previews of images and videos (`internal/preview`)
+
+Under an image's or a video's line, its picture: the server's `480x240f` thumbnail of an image (jpg, jpeg, png, gif,
+webp: the ones it makes thumbnails of; not avif), a video's poster frame (`/api/chat/posters/{message}/{file}`, a
+forward's from its source). At most 36 × 8 cells, its shape from `file_dims` (else 4:3, a video 16:9) on cells twice
+as tall as wide, so it is as tall before its picture has come, and in every mode. Only what is on screen is fetched
+(the rows are sentinels until roomView draws them), four at a time; 48 pictures are kept, at most 480 × 480, the
+least recently drawn going first. A failure (a new video's poster isn't made yet) is asked for again after 15 s,
+then twice as long each time up to 10 minutes, with no rows kept for it meanwhile. M turns previews off and on.
+
+How they are drawn, found at start (until the answers come, half blocks):
+
+| Mode | Where | How |
+|---|---|---|
+| `kitty` | kitty, Ghostty (the kitty graphics query answers OK; not Konsole, which has no placeholders) | The picture is sent once (`a=t`, PNG), placed virtually (`U=1`) at its cells, and the cells are U+10EEEE with the row's and column's diacritics in the 8-bit colour that is its id (16–255): text, so the renderer scrolls and redraws it. In tmux, sent through passthrough (`allow-passthrough on`). Deleted when let go and at the end |
+| `sixel` | foot, xterm, Windows Terminal, Konsole (Sixel in the device attributes, DA1, and a cell size from XTWINOPS 16t or 14t) | Painted over the cells after each frame (below) |
+| `iterm2` | iTerm2 and WezTerm, by `TERM_PROGRAM` (or `LC_TERMINAL=iTerm2`, over SSH); not in tmux | Painted as Sixel is, as OSC 1337 inline PNGs filling the cells |
+| `blocks` | anything else, and whenever unsure | `▀` in 24-bit colour, two pixels a cell: plain styled text |
+
+`CHIRKLE_IMAGES=off|blocks|kitty|sixel|iterm2` sets it instead.
+
+Sixel and iTerm2 pictures are not text, so Bubble Tea's renderer knows nothing of them; they are painted around it.
+A preview's rows are reserved with a marker at each end (private-use characters naming the picture and the row), and
+View finds them in the finished frame (`preview.Extract`, counting columns as the renderer does: by grapheme once the
+terminal answers mode 2027, else by wcwidth): wherever the layout put them, beside the room list or not,
+and a row counts only with both markers the picture's width apart, so a popup over it or a row scrolled off leaves
+that part out. The markers and the cells between become U+2800, a blank that isn't a space: the renderer never
+clears it with an erase to the end of the line, and rewrites it when anything else takes its place, which removes a
+picture that moved. The program's output is `preview.Gfx`, the terminal's file with a Write around Bubble Tea's:
+kitty's sequences go before a frame, and after one the Sixel and iTerm2 pictures, cursor kept (DECSC/DECRC) and
+synchronised (mode 2026), when the placements changed (and once more after, as the frame written can be the one
+before), the frame cleared the screen, or it wrote over a picture's cells: the renderer rewrites a changed row from
+where it changed and may erase to its end, which takes away the part of a picture beside it, so Gfx follows the
+cursor through each frame (`damage.go`) and paints again the pictures it wrote over; not otherwise, so typing
+doesn't send them again. A picture cut by a popup is painted again in its rows still whole; the rest of it beside
+the popup stays as it was until the popup closes. A Sixel picture's height
+is cut to whole six-pixel bands, so none reaches into the row below. Its encodings are kept for the next frames.
 
 ### Opening links and files (`internal/media`)
 
@@ -181,8 +225,17 @@ console without X or Wayland) the link is copied instead (OSC 52), and so it is 
 - `internal/media`: mpv's arguments and only the server's URLs streamed, `open.json` commands, when there is a
   display, a download's folder (0700), name and progress, its file kept for the system's opener and removed after a
   `{file}` command, Close and the sweep of a dead run's folder.
-- `internal/ui` (no server): the picker by ↑↓, Enter and 1–9, a video to mpv by URL, a link to the browser, the link
-  copied without a display.
+- `internal/preview`: the cells a picture's shape takes; thumbnail and poster URLs (a forward's from its source, none
+  for avif or a PDF); the mode from each terminal's answers and names (kitty, foot, iTerm2 over SSH, tmux,
+  Konsole, `CHIRKLE_IMAGES`); a decompression bomb refused before decoding; the loader's one fetch per picture, a
+  failure's retry and backoff, and the least recently drawn let go with its kitty id; half blocks' colours and
+  widths; kitty's chunks (they make the picture again) and placeholder cells through Bubble Tea's cell buffer, in
+  both width methods; markers found beside an emoji and a popup, in runs; Gfx's kitty queue before a frame,
+  pictures after it (again once, not on an unchanged frame, again after a clear, again when a frame writes over it
+  and not when beside it); the cells a frame writes (cursor moves, erases, repeats, saved cursor); the columns by
+  either width method (❤️ is two cells by graphemes, one by wcwidth); Sixel parts decoded again, whole
+  bands only. The picker by ↑↓, Enter and 1–9, a video to mpv by URL, a link to the browser, the link
+  copied without a display; a replaced download's progress ticks ending.
 - `internal/text`, `internal/emoji`: the shared mention vectors; the web's emoji list, and finding by name as it does.
 - Against a real server, with `CHIRKLE_TEST_SERVER` (and `CHIRKLE_TEST_ADMIN=email:password` to turn PocketBase's
   rate limits off, as `tests/support/pocketbase.ts` does); skipped without it:
@@ -198,7 +251,16 @@ console without X or Wayland) the link is copied instead (OSC 52), and so it is 
     made and downloaded, deleting the account (a wrong password refused), pins (only whoever may pin; an edit shows in the pin, a delete unpins).
   - `internal/ui` also: pins by keys (P to a pin far back, p to pin and unpin, the line's count, a refusal for someone
     who may not pin); Enter on a message with a file downloads it, opens it from the temporary folder under a name
-    chirk made, and the folder goes on Close.
+    chirk made, and the folder goes on Close; a picture sent to a room previewed from the server's thumbnail in
+    each mode (red over blue in half blocks under its line, kitty's send, place and cells in that order and not
+    sent again, Sixel and iTerm2 painted with no marker reaching the terminal), and M turning previews off.
+  - `internal/ui` also (`e2e_test.go`): the whole program in a terminal emulator (charmbracelet/x/vt), for each
+    mode, through Bubble Tea's own renderer and Gfx, with a model of a terminal's pictures (a cell written over
+    loses its part of one; scrolling moves them) and kitty's commands followed. After each step (scrolling by line
+    and page, help, the picker, Jump to, resizes, M, a live picture, typing, a font change for Sixel, and a room
+    with more pictures than are kept) the screen is checked: its text is the frame's cell for cell, each preview is
+    in its file's colour where it is reserved, and no picture is left anywhere else. `CHIRKLE_E2E_DUMP=file`
+    appends what was written there and stops at the first failure.
 - `chirk update` against a fake Release: --check, a dev build refused, the binary replaced, a bad checksum refused.
 
 CI's `cli` job builds the server, starts it on an empty data directory, runs all of them, checks gofmt and
@@ -254,7 +316,14 @@ with `--force`.
    checksums from the same Release.
 5. **Done (2026-11-29):** files drawn by name and opened here (§5): video and audio streamed to mpv by URL, the rest
    downloaded to a temporary folder and opened with the kind's command or the system's opener, removed afterwards;
-   commands per kind in `open.json`; the link copied where there is no display. Left for later: terminal image
-   previews (kitty, sixel), and Windows can't remove a file a viewer still holds (the next start's sweep does).
+   commands per kind in `open.json`; the link copied where there is no display. Left for later: Windows can't
+   remove a file a viewer still holds (the next start's sweep does).
+6. **Done (2026-11-29):** previews of images and video posters under their file (§5), as half blocks, kitty
+   placeholders, Sixel or iTerm2 inline images, found from the terminal's answers; M off and on. Checked by tests
+   (the sequences, the renderer's cells, Sixel decoded again) and in a pty; not yet by eye in each terminal, which
+   is what's left: foot, iTerm2, kitty, Ghostty, WezTerm, Windows Terminal, and each inside tmux. Left for later:
+   a picture cut by a popup shows only its whole rows (the rest as it was beside the popup); a failed picture is
+   tried again after its backoff even off screen;
+   animated GIFs (the first frame only); Sixel pictures are sent again whenever the layout moves (scrolling).
 
 Left out on purpose: collections, the media grid, avatars (names only), `/stats`.

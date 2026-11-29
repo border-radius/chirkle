@@ -29,7 +29,7 @@ type (
 		path string
 		err  error
 	}
-	downloadTick struct{}
+	downloadTick struct{ dl *download } // one chain per download: a replaced one's ends
 )
 
 // Close removes the files downloaded for opening (main calls it after the program ends).
@@ -109,11 +109,11 @@ func (a *App) openItem(it media.Item) tea.Cmd {
 	return tea.Batch(func() tea.Msg {
 		p, err := o.Download(ctx, it, dl.progress)
 		return downloaded{dl: dl, path: p, err: err}
-	}, tickDownload())
+	}, tickDownload(dl))
 }
 
-func tickDownload() tea.Cmd {
-	return tea.Tick(250*time.Millisecond, func(time.Time) tea.Msg { return downloadTick{} })
+func tickDownload(dl *download) tea.Cmd {
+	return tea.Tick(250*time.Millisecond, func(time.Time) tea.Msg { return downloadTick{dl} })
 }
 
 // cancelDownload stops the download under way (Esc while one runs).
@@ -127,8 +127,8 @@ func (a *App) cancelDownload() tea.Cmd {
 func (a *App) downloadMsg(msg tea.Msg) tea.Cmd {
 	switch m := msg.(type) {
 	case downloadTick:
-		if a.dl != nil {
-			return tickDownload()
+		if m.dl == a.dl {
+			return tickDownload(m.dl)
 		}
 	case downloaded:
 		if m.dl != a.dl { // cancelled, or replaced by another

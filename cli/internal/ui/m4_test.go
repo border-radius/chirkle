@@ -141,7 +141,9 @@ func TestFilesNotifyBanAccounts(t *testing.T) {
 		t.Fatalf("still attached: %v", d.app.attach)
 	}
 
-	// A DM while the terminal isn't looked at: a notification.
+	// A DM while the terminal isn't looked at: a notification. (What was written raw before it is the start's
+	// questions to the terminal: what pictures it draws, preview.go.)
+	d.raw = nil
 	d.send(tea.BlurMsg{})
 	dm, err := ada.OpenDM(ctx, bob.Me().ID)
 	if err != nil {
@@ -212,6 +214,32 @@ func makeModerator(t *testing.T, base, admin, user string) {
 	res, err = http.DefaultClient.Do(req)
 	if err != nil || res.StatusCode != 200 {
 		t.Fatalf("making a moderator: %v %v", res.Status, err)
+	}
+	res.Body.Close()
+}
+
+// noRateLimits turns the server's rate limits off, as internal/api's TestMain does (a test sending many messages
+// run on its own).
+func noRateLimits(t *testing.T, base string) {
+	t.Helper()
+	admin := os.Getenv("CHIRKLE_TEST_ADMIN")
+	if admin == "" {
+		return
+	}
+	email, pw, _ := strings.Cut(admin, ":")
+	body, _ := json.Marshal(map[string]string{"identity": email, "password": pw})
+	res, err := http.Post(base+"/api/collections/_superusers/auth-with-password", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var auth struct{ Token string }
+	json.NewDecoder(res.Body).Decode(&auth)
+	res.Body.Close()
+	req, _ := http.NewRequest("PATCH", base+"/api/settings", strings.NewReader(`{"rateLimits":{"enabled":false}}`))
+	req.Header.Set("Authorization", auth.Token)
+	req.Header.Set("Content-Type", "application/json")
+	if res, err = http.DefaultClient.Do(req); err != nil || res.StatusCode != 200 {
+		t.Fatalf("turning rate limits off: %v %v", res, err)
 	}
 	res.Body.Close()
 }

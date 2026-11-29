@@ -54,6 +54,9 @@ type Options struct {
 	Styles     Styles
 	// Header: show the author and time (false for a message right after another by the same author).
 	Header bool
+	// Preview, when set, gives the lines drawn under a file's line: its picture (internal/preview), at most width
+	// cells wide.
+	Preview func(m api.Message, file string, width int) []string
 }
 
 var linkRe = regexp.MustCompile(`(?i)\b(?:https?://|www\.)[^\s<>"]+[^\s<>".,;:!?)\]'"]`)
@@ -210,6 +213,9 @@ func Lines(o Options, m api.Message) []string {
 			desc += st.Muted.Render(fmt.Sprintf(" %d×%d", d[0], d[1]))
 		}
 		wrap(desc)
+		if o.Preview != nil {
+			out = append(out, o.Preview(m, f, w)...)
+		}
 	}
 	for _, p := range m.Previews {
 		title := OneLine(p.Title)
