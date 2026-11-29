@@ -523,6 +523,8 @@ func TestDamage(t *testing.T) {
 		{"\x1b[2;3H\x1b[1K", []span{{1, 0, 3}}, false},
 		{"\x1b[2;3H\x1b[5X", []span{{1, 2, 7}}, false},
 		{"\x1b[2;3H-\x1b[4b", []span{{1, 2, 7}}, false},
+		{"\x1b[2;3Hab\x1b[4hc\x1b[4ld", []span{{1, 2, 1 << 14}}, false}, // inserted: the rest of the row moved
+		{"\x1b[3;1Hx", []span{{2, 0, 1}}, false},                        // insert mode reset
 		{"\x1b[2;3H\x1b7\x1b[9;9H\x1b8y", []span{{1, 2, 3}}, false},
 		{"\x1b[?2026h\x1b[5;2H\x1b[3Cz\x1b[?2026l", []span{{4, 4, 5}}, false},
 		{"\x1b[2J", nil, true},

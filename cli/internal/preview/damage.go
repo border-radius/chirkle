@@ -17,6 +17,7 @@ type damage struct {
 	x, y   int
 	sx, sy int // DECSC
 	last   rune
+	insert bool // IRM (CSI 4 h): a character printed pushes the rest of the row right
 	spans  []span
 	all    bool
 	w      int // as wide as the screen can be, for "to the end of the row"
@@ -52,7 +53,11 @@ func (d *damage) print(r rune) {
 	if w == 0 {
 		return // a combining mark or a joiner: part of the cell before
 	}
-	d.touch(d.y, d.x, d.x+w)
+	if d.insert {
+		d.touch(d.y, d.x, d.w)
+	} else {
+		d.touch(d.y, d.x, d.x+w)
+	}
 	d.x += w
 	d.last = r
 }
@@ -119,6 +124,12 @@ func (d *damage) csi(cmd ansi.Cmd, params ansi.Params) {
 		d.x += k
 	case '@', 'P': // characters inserted or deleted: the rest of the row moves
 		d.touch(d.y, d.x, d.w)
+	case 'h', 'l': // insert mode (IRM, 4), which Bubble Tea's renderer sets to insert a few characters
+		for i := range len(params) {
+			if v, _, _ := params.Param(i, 0); v == 4 {
+				d.insert = cmd.Final() == 'h'
+			}
+		}
 	case 'J', 'L', 'M', 'S', 'T', 'r':
 		d.all = true // erased, rows moved: everything again
 	}

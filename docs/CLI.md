@@ -233,8 +233,8 @@ console without X or Wayland) the link is copied instead (OSC 52), and so it is 
   widths; kitty's chunks (they make the picture again) and placeholder cells through Bubble Tea's cell buffer, in
   both width methods; markers found beside an emoji and a popup, in runs; Gfx's kitty queue before a frame,
   pictures after it (again once, not on an unchanged frame, again after a clear, again when a frame writes over it
-  and not when beside it); the cells a frame writes (cursor moves, erases, repeats, saved cursor); the columns by
-  either width method (❤️ is two cells by graphemes, one by wcwidth); Sixel parts decoded again, whole
+  and not when beside it); the cells a frame writes (cursor moves, erases, repeats, saved cursor, insert mode); the
+  columns by either width method (❤️ is two cells by graphemes, one by wcwidth); Sixel parts decoded again, whole
   bands only. The picker by ↑↓, Enter and 1–9, a video to mpv by URL, a link to the browser, the link
   copied without a display; a replaced download's progress ticks ending.
 - `internal/text`, `internal/emoji`: the shared mention vectors; the web's emoji list, and finding by name as it does.

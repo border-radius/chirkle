@@ -80,11 +80,33 @@ const SOURCE: Line[] = [
 /** The room everything is in, oldest first. */
 const ROOM: Line[] = [
   { service: true, by: "", ago: DAY + 300, text: "Maya Chen created the room" },
-  { by: "maya", ago: DAY + 240, tag: "kickoff", pin: true, text: "Kickoff for the 2.5 redesign 🎨 Brief and timeline are in the doc: https://example.com/docs/redesign-2-5", previews: [{ url: "https://example.com/docs/redesign-2-5", title: "Redesign 2.5 — brief & timeline", icon: "data" }] },
-  { by: "maya", ago: DAY + 239, text: "Goals, in short:\n• a calmer message list\n• replies that read at a glance\n• the composer on phones, finally" },
+  {
+    by: "maya",
+    ago: DAY + 240,
+    tag: "kickoff",
+    pin: true,
+    text: "Kickoff for the 2.5 redesign 🎨 Brief and timeline are in the doc: https://example.com/docs/redesign-2-5",
+    previews: [{ url: "https://example.com/docs/redesign-2-5", title: "Redesign 2.5 — brief & timeline", icon: "data" }],
+  },
+  {
+    by: "maya",
+    ago: DAY + 239,
+    text: "Goals, in short:\n• a calmer message list\n• replies that read at a glance\n• the composer on phones, finally",
+  },
   { by: "leo", ago: DAY + 200, tag: "palette", files: ["photo", "photo2", "photo3"], text: "First pass at the palette, three directions" },
-  { by: "sam", ago: DAY + 190, reply: "palette", text: "The middle one! It holds up in dark mode too", reactions: [["💯", ["leo", "maya"]]] },
-  { by: "alex", ago: DAY + 120, tag: "mine", text: "Agreed on the middle one. Let's lock it by Friday so engineering can start on tokens." },
+  {
+    by: "sam",
+    ago: DAY + 190,
+    reply: "palette",
+    text: "The middle one! It holds up in dark mode too",
+    reactions: [["💯", ["leo", "maya"]]],
+  },
+  {
+    by: "alex",
+    ago: DAY + 120,
+    tag: "mine",
+    text: "Agreed on the middle one. Let's lock it by Friday so engineering can start on tokens.",
+  },
   { by: "yuki", ago: DAY + 60, tag: "oops", text: "Ignore this, wrong room", delete: true },
   { by: "amara", ago: DAY + 55, reply: "oops", text: "😄 happens to the best of us" },
 
@@ -99,16 +121,42 @@ const ROOM: Line[] = [
   { by: "leo", ago: 80, tag: "shots", files: ["photo", "tall", "photo2", "photo3", "photo", "photo2"], text: "" },
   { by: "amara", ago: 70, reply: "shots", text: "These are gorgeous. Is the tall one the mobile sidebar?" },
   { by: "leo", ago: 69, text: "Yes! Swipe in from the left" },
-  { by: "sam", ago: 60, text: "Links for later: https://example.org/research/reading-patterns and https://news.example.net/design-systems-2026", previews: [{ url: "https://example.org/research/reading-patterns", title: "How people read chat: eye-tracking findings", icon: "data" }, { url: "https://news.example.net/design-systems-2026", title: "The state of design systems, 2026", icon: "letter" }] },
+  {
+    by: "sam",
+    ago: 60,
+    text: "Links for later: https://example.org/research/reading-patterns and https://news.example.net/design-systems-2026",
+    previews: [
+      { url: "https://example.org/research/reading-patterns", title: "How people read chat: eye-tracking findings", icon: "data" },
+      { url: "https://news.example.net/design-systems-2026", title: "The state of design systems, 2026", icon: "letter" },
+    ],
+  },
   { by: "maya", ago: 45, text: "🎉", reactions: [["🎉", ["alex", "leo", "sam", "priya", "yuki"]]] },
   { by: "yuki", ago: 30, reply: "walk", text: "Updated the recording with the skip button, same link" },
-  { by: "priya", ago: 22, text: "Heads-up @sam_rivera and @leo_fischer: design crit moved to 4pm", reactions: [["👍", ["sam", "leo", "alex"]], ["🙏", ["amara"]], ["👀", ["maya"]]] },
-  { by: "amara", ago: 12, text: "This is a longer message to see how text wraps across several lines in the list. It goes on a bit, talking about spacing, rhythm, and how the eye moves from one name to the next when a room is busy and everyone is talking at once." },
+  {
+    by: "priya",
+    ago: 22,
+    text: "Heads-up @sam_rivera and @leo_fischer: design crit moved to 4pm",
+    reactions: [
+      ["👍", ["sam", "leo", "alex"]],
+      ["🙏", ["amara"]],
+      ["👀", ["maya"]],
+    ],
+  },
+  {
+    by: "amara",
+    ago: 12,
+    text: "This is a longer message to see how text wraps across several lines in the list. It goes on a bit, talking about spacing, rhythm, and how the eye moves from one name to the next when a room is busy and everyone is talking at once.",
+  },
   { by: "sam", ago: 4, text: "@alex_morgan quick one: can I take the empty-state illustrations?" },
   { by: "sam", ago: 3, text: "No rush" },
 ];
 
-const pb = await startPocketBase({ publicDir: join(root, "pb_public"), fixtureRoute: true, env: { FFMPEG }, ...(KEEP ? { port: 8199 } : {}) });
+const pb = await startPocketBase({
+  publicDir: join(root, "pb_public"),
+  fixtureRoute: true,
+  env: { FFMPEG },
+  ...(KEEP ? { port: 8199 } : {}),
+});
 let browser: Browser | undefined;
 let stopped = false;
 async function stop() {
@@ -127,7 +175,8 @@ try {
   for (const p of PEOPLE) {
     const api = createApi(createClient(pb.url));
     const user = await api.signUp({ email: `${p.key}@example.com`, password: PASSWORD, name: p.name });
-    if (p.avatar) await api.setAvatar(new File([await render(browser, avatarHtml(p.avatar), 256, 256)], `${p.key}.png`, { type: "image/png" }));
+    if (p.avatar)
+      await api.setAvatar(new File([await render(browser, avatarHtml(p.avatar), 256, 256)], `${p.key}.png`, { type: "image/png" }));
     apis.set(p.key, api);
     ids.set(p.key, user.id);
   }
@@ -309,7 +358,8 @@ async function freeze(): Promise<string> {
     if (el.scrollTop > 0) copies[i]!.setAttribute("data-scroll-bottom", String(el.scrollHeight - el.clientHeight - el.scrollTop));
     if (el === document.activeElement && el !== document.body) copies[i]!.setAttribute("data-focus", "");
   });
-  for (const el of doc.querySelectorAll("script, link[rel=stylesheet], link[rel=modulepreload], link[rel=preload], style, noscript")) el.remove();
+  for (const el of doc.querySelectorAll("script, link[rel=stylesheet], link[rel=modulepreload], link[rel=preload], style, noscript"))
+    el.remove();
   for (const img of doc.querySelectorAll("img")) {
     const src = img.getAttribute("src");
     if (src && !src.startsWith("data:")) img.setAttribute("src", await toData(new URL(src, location.href).href));
@@ -322,7 +372,8 @@ async function freeze(): Promise<string> {
     v.removeAttribute("src");
     v.removeAttribute("autoplay");
   }
-  for (const el of doc.querySelectorAll("[style*='url(']")) el.setAttribute("style", await inlineUrls(el.getAttribute("style")!, location.href));
+  for (const el of doc.querySelectorAll("[style*='url(']"))
+    el.setAttribute("style", await inlineUrls(el.getAttribute("style")!, location.href));
   for (const a of doc.querySelectorAll("a[href]")) a.setAttribute("href", "#");
   doc.removeAttribute("data-theme");
   const head = doc.querySelector("head")!;
@@ -339,8 +390,26 @@ async function freeze(): Promise<string> {
 }
 
 function afternoon(): string {
-  const zones = ["Pacific/Honolulu", "America/Los_Angeles", "America/Chicago", "America/New_York", "America/Sao_Paulo", "Atlantic/Azores", "Europe/London", "Europe/Berlin", "Europe/Athens", "Asia/Dubai", "Asia/Kolkata", "Asia/Bangkok", "Asia/Shanghai", "Asia/Tokyo", "Australia/Sydney", "Pacific/Auckland"];
-  const hour = (tz: string) => Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(new Date()));
+  const zones = [
+    "Pacific/Honolulu",
+    "America/Los_Angeles",
+    "America/Chicago",
+    "America/New_York",
+    "America/Sao_Paulo",
+    "Atlantic/Azores",
+    "Europe/London",
+    "Europe/Berlin",
+    "Europe/Athens",
+    "Asia/Dubai",
+    "Asia/Kolkata",
+    "Asia/Bangkok",
+    "Asia/Shanghai",
+    "Asia/Tokyo",
+    "Australia/Sydney",
+    "Pacific/Auckland",
+  ];
+  const hour = (tz: string) =>
+    Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(new Date()));
   return zones.reduce((a, b) => (Math.abs(hour(b) - 15) < Math.abs(hour(a) - 15) ? b : a));
 }
 
@@ -361,10 +430,26 @@ async function makeMedia(b: Browser): Promise<Record<Kind, [string, string, Uint
   ff("walkthrough.mp4", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24:duration=4", "-pix_fmt", "yuv420p", "-c:v", "libx264");
   ff("notes.ogg", "-f", "lavfi", "-i", "sine=frequency=440:duration=6", "-c:a", "libopus");
   return {
-    photo: ["dusk.png", "image/png", await render(b, sceneHtml(["#2b1055", "#d4418e", "#ffb36b"], ["#5b2a6e", "#3a1a52", "#1f0f33"]), 1200, 800)],
-    photo2: ["meadow.png", "image/png", await render(b, sceneHtml(["#a8e6ff", "#d9f5ff", "#fff7d6"], ["#9ccc65", "#689f38", "#33691e"]), 1200, 800)],
-    photo3: ["lagoon.png", "image/png", await render(b, sceneHtml(["#0f3057", "#00587a", "#7fd1c7"], ["#00587a", "#08435e", "#04293a"]), 1200, 800)],
-    tall: ["sidebar.png", "image/png", await render(b, sceneHtml(["#1b2a49", "#465881", "#c9d1e5"], ["#3a4a6b", "#26334f", "#121a2c"]), 600, 1200)],
+    photo: [
+      "dusk.png",
+      "image/png",
+      await render(b, sceneHtml(["#2b1055", "#d4418e", "#ffb36b"], ["#5b2a6e", "#3a1a52", "#1f0f33"]), 1200, 800),
+    ],
+    photo2: [
+      "meadow.png",
+      "image/png",
+      await render(b, sceneHtml(["#a8e6ff", "#d9f5ff", "#fff7d6"], ["#9ccc65", "#689f38", "#33691e"]), 1200, 800),
+    ],
+    photo3: [
+      "lagoon.png",
+      "image/png",
+      await render(b, sceneHtml(["#0f3057", "#00587a", "#7fd1c7"], ["#00587a", "#08435e", "#04293a"]), 1200, 800),
+    ],
+    tall: [
+      "sidebar.png",
+      "image/png",
+      await render(b, sceneHtml(["#1b2a49", "#465881", "#c9d1e5"], ["#3a4a6b", "#26334f", "#121a2c"]), 600, 1200),
+    ],
     video: ["walkthrough.mp4", "video/mp4", new Uint8Array(await readFile(join(dir, "walkthrough.mp4")))],
     audio: ["notes.ogg", "audio/ogg", new Uint8Array(await readFile(join(dir, "notes.ogg")))],
     pdf: ["redesign-spec.pdf", "application/pdf", new TextEncoder().encode(minimalPdf())],

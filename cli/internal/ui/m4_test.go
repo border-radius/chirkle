@@ -218,19 +218,25 @@ func makeModerator(t *testing.T, base, admin, user string) {
 	res.Body.Close()
 }
 
-// noRateLimits turns the server's rate limits off, as internal/api's TestMain does (a test sending many messages
-// run on its own).
-func noRateLimits(t *testing.T, base string) {
-	t.Helper()
-	admin := os.Getenv("CHIRKLE_TEST_ADMIN")
-	if admin == "" {
-		return
+// TestMain turns the server's rate limits off before any test runs, as internal/api's TestMain does: without it, a
+// test run before the limits are off gets PocketBase's 2 logins per 3 s ("Too Many Requests").
+func TestMain(m *testing.M) {
+	if err := noRateLimits(os.Getenv("CHIRKLE_TEST_SERVER"), os.Getenv("CHIRKLE_TEST_ADMIN")); err != nil {
+		fmt.Fprintln(os.Stderr, "turning rate limits off:", err)
+		os.Exit(1)
+	}
+	os.Exit(m.Run())
+}
+
+func noRateLimits(base, admin string) error {
+	if base == "" || admin == "" {
+		return nil
 	}
 	email, pw, _ := strings.Cut(admin, ":")
 	body, _ := json.Marshal(map[string]string{"identity": email, "password": pw})
 	res, err := http.Post(base+"/api/collections/_superusers/auth-with-password", "application/json", bytes.NewReader(body))
 	if err != nil {
-		t.Fatal(err)
+		return err
 	}
 	var auth struct{ Token string }
 	json.NewDecoder(res.Body).Decode(&auth)
@@ -238,8 +244,12 @@ func noRateLimits(t *testing.T, base string) {
 	req, _ := http.NewRequest("PATCH", base+"/api/settings", strings.NewReader(`{"rateLimits":{"enabled":false}}`))
 	req.Header.Set("Authorization", auth.Token)
 	req.Header.Set("Content-Type", "application/json")
-	if res, err = http.DefaultClient.Do(req); err != nil || res.StatusCode != 200 {
-		t.Fatalf("turning rate limits off: %v %v", res, err)
+	if res, err = http.DefaultClient.Do(req); err != nil {
+		return err
 	}
 	res.Body.Close()
+	if res.StatusCode != 200 {
+		return fmt.Errorf("PATCH /api/settings: %s", res.Status)
+	}
+	return nil
 }

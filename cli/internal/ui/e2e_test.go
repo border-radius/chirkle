@@ -86,6 +86,7 @@ var (
 	apcRe     = regexp.MustCompile(`\x1b_G([^;\x1b]*)(?:;([^\x1b]*))?\x1b\\`)
 	rasterRe  = regexp.MustCompile(`^"1;1;(\d+);(\d+)`)
 	itermWHRe = regexp.MustCompile(`width=(\d+);height=(\d+)`)
+	irmRe     = regexp.MustCompile(`\x1b\[4h((?:[^\x1b]|\x1b\[[0-9;:]*m)*)\x1b\[4l`)
 )
 
 func (ft *fakeTerm) Write(b []byte) (int, error) {
@@ -107,6 +108,12 @@ func (ft *fakeTerm) Write(b []byte) (int, error) {
 	ft.mark()
 	// The output isn't a raw tty here (its Fd is /dev/null), so the renderer counts on the tty turning \n into
 	// \r\n (ONLCR), as a cooked one does.
+	// The emulator ignores insert mode (IRM), which the renderer sets to insert a few characters: as many blanks
+	// inserted (ICH) before them do the same.
+	b = irmRe.ReplaceAllFunc(b, func(m []byte) []byte {
+		in := irmRe.FindSubmatch(m)[1]
+		return append([]byte(fmt.Sprintf("\x1b[%d@", ansi.GraphemeWidth.StringWidth(string(in)))), in...)
+	})
 	ft.emu.Write(bytes.ReplaceAll(b, []byte("\n"), []byte("\r\n")))
 	ft.unmark()
 	for _, m := range paintRe.FindAllStringSubmatch(s, -1) {
@@ -571,7 +578,6 @@ func TestPreviewsInATerminal(t *testing.T) {
 		t.Skip("CHIRKLE_TEST_SERVER not set (see internal/api/server_test.go)")
 	}
 	t.Setenv("CHIRKLE_CONFIG", filepath.Join(t.TempDir(), "accounts.json"))
-	noRateLimits(t, base)
 	ctx := context.Background()
 	tag := fmt.Sprint(time.Now().UnixNano() % 1e9)
 	signUp := func(name string) *api.Client {
