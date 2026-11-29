@@ -245,7 +245,7 @@ func Lines(o Options, m api.Message) []string {
 	if m.Failed != nil {
 		out = append(out, st.Error.Render(ansi.Truncate("⚠ not sent: "+OneLine(m.Failed.Error())+" (r: retry)", w, "…")))
 	}
-	return out
+	return closeLines(out)
 }
 
 func host(u string) string {
@@ -275,4 +275,42 @@ func Day(created string) string {
 		return ""
 	}
 	return t.Local().Format("Monday, 2 January 2006")
+}
+
+var (
+	osc8Re = regexp.MustCompile("\x1b]8;[^;\x07\x1b]*;([^\x07\x1b]*)(?:\x07|\x1b\\\\)")
+	sgrRe  = regexp.MustCompile("\x1b\\[[0-9;:]*m")
+)
+
+// closeLines ends each line's hyperlink (OSC 8) and style (SGR) at its end and opens them again at the next line's
+// start, where wrapping (or truncating) cut them: ansi.Wrap breaks a link between its last character and that
+// character's reset. A line is drawn beside others (the room list, a popup), and a link or style left open takes them
+// in: clickable, underlined, in the link's colour.
+func closeLines(lines []string) []string {
+	link, sgr := "", ""
+	for i, l := range lines {
+		if sgr != "" {
+			l = sgr + l
+		}
+		if link != "" {
+			l = ansi.SetHyperlink(link) + l
+		}
+		for _, m := range osc8Re.FindAllStringSubmatch(l, -1) {
+			link = m[1]
+		}
+		sgr = ""
+		if ms := sgrRe.FindAllString(l, -1); len(ms) > 0 {
+			if last := ms[len(ms)-1]; last != "\x1b[m" && last != "\x1b[0m" {
+				sgr = last // lipgloss writes a style whole, so the last one is all that is open
+			}
+		}
+		if sgr != "" {
+			l += "\x1b[m"
+		}
+		if link != "" {
+			l += ansi.ResetHyperlink()
+		}
+		lines[i] = l
+	}
+	return lines
 }

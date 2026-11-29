@@ -221,7 +221,8 @@ console without X or Wayland) the link is copied instead (OSC 52), and so it is 
 
 - `internal/contract`: the copy equals `shared/contract.json`.
 - `internal/render`: Clean, files by name (no URL drawn) and their kind by the stored name, wrapping within the
-  width, links found in text.
+  width, links found in text; a link wrapped over lines a hyperlink on each, it and its style closed at each line's
+  end (else it ran into what is drawn beside it: the room list, underlined and clickable).
 - `internal/media`: mpv's arguments and only the server's URLs streamed, `open.json` commands, when there is a
   display, a download's folder (0700), name and progress, its file kept for the system's opener and removed after a
   `{file}` command, Close and the sweep of a dead run's folder.
@@ -261,6 +262,10 @@ console without X or Wayland) the link is copied instead (OSC 52), and so it is 
     with more pictures than are kept) the screen is checked: its text is the frame's cell for cell, each preview is
     in its file's colour where it is reserved, and no picture is left anywhere else. `CHIRKLE_E2E_DUMP=file`
     appends what was written there and stops at the first failure.
+  - `internal/ui` also (`screenshots_test.go`, with `CHIRKLE_SCREENSHOTS=<folder>`; `npm run screenshots:cli`): the
+    README's screenshots, `docs/cli-{light,dark}.svg`: its own throwaway server with the people and room of
+    `scripts/screenshots.ts`, the program in the emulator, and its frame drawn as SVG (text by cell, lines and
+    blocks as paths, the preview as the picture).
 - `chirk update` against a fake Release: --check, a dev build refused, the binary replaced, a bad checksum refused.
 
 CI's `cli` job builds the server, starts it on an empty data directory, runs all of them, checks gofmt and

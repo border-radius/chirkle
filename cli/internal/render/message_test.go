@@ -85,3 +85,28 @@ func TestLinksInText(t *testing.T) {
 		t.Errorf("Links = %v", got)
 	}
 }
+
+// A link wrapped over lines is a hyperlink on each, it and its style closed at each line's end: a line is drawn beside others (the
+// room list), which a link left open would take in.
+func TestWrappedLink(t *testing.T) {
+	o := opts()
+	o.Hyperlinks, o.Width = true, 30
+	url := "https://example.com/i18n/onboarding/a-long-path"
+	lines := Lines(o, api.Message{Text: "Tracking here: " + url + " ok"})
+	var linked int
+	for i, l := range lines {
+		ms := osc8Re.FindAllStringSubmatch(l, -1)
+		if len(ms) > 0 && ms[len(ms)-1][1] != "" {
+			t.Errorf("line %d ends inside a link: %q", i, l)
+		}
+		if s := sgrRe.FindAllString(l, -1); len(s) > 0 && s[len(s)-1] != "\x1b[m" {
+			t.Errorf("line %d ends inside a style: %q", i, l)
+		}
+		if len(ms) > 0 && ms[0][1] == url {
+			linked++
+		}
+	}
+	if linked < 2 {
+		t.Errorf("the link on %d lines, want each it is wrapped over: %q", linked, lines)
+	}
+}

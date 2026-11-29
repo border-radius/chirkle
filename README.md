@@ -130,6 +130,7 @@ The PocketBase admin UI is at http://127.0.0.1:8090/_/ (create a superuser with
 | `npm run test:e2e` | Playwright end-to-end tests against the production build |
 | `npm run schema:snapshot` | Rewrite `docs/schema.snapshot.json` (every collection's API rules, fields and indexes, and the rate limits) after a migration changes them; `test:int` fails while it is out of date |
 | `npm run screenshots` | Rewrite the README screenshots (`docs/screenshot-*.png`, `docs/collections-*.png`): a throwaway server with made-up people, messages and collections, photographed in Chromium after `npm run build` |
+| `npm run screenshots:cli` | Rewrite the console client's README screenshots (`docs/cli-*.svg`): a throwaway server with the same people and room, the client run in a terminal emulator and drawn as SVG (needs Go and `npm run setup`) |
 | `npm run check` | typecheck + lint + lint:sinks + test + test:int + build (what CI runs before e2e) |
 | `npm run doctor` | Is this machine ready for the tests? Go, the server binary, ffmpeg, versitygw, free space in `TMPDIR`, stray test servers, free e2e ports, and a browser that starts and draws text (`-- --browsers=chromium,firefox,webkit`). The e2e setup runs it first |
 
@@ -192,6 +193,23 @@ cd android
 ```
 
 Design: [`docs/ANDROID.md`](docs/ANDROID.md). What it has of the web app's features: [`android/PARITY.md`](android/PARITY.md).
+
+## Console client
+
+`chirk` is Chirkle in a terminal: rooms, DMs, replies, mentions, reactions, search and pins, everything from the
+keyboard, and an account made there too, with no browser. Images and video posters are previewed in the terminal
+(kitty, Ghostty, foot, iTerm2, WezTerm, or as colored half blocks anywhere else), and Enter opens a file in a program
+on your computer.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/cli-dark.svg">
+  <img alt="The console client in a terminal: the rooms on the left with unread dots and mention counts, and the design room on the right with a reply, an @mention of you, emoji reactions and a photo previewed under its file name" src="docs/cli-light.svg">
+</picture>
+
+One static binary per platform, attached to every [Release](https://github.com/border-radius/chirkle/releases)
+(`chirk_<version>_<os>_<arch>.tar.gz`, `.zip` on Windows); `chirk update` replaces it with the latest. Run `chirk`,
+give it your server's address and log in or sign up; `?` lists the keys. To work on it (`cli/`, Go), see
+[`docs/CLI.md`](docs/CLI.md): its tests run against a real server.
 
 ## Releasing
 
