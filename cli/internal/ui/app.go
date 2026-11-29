@@ -1254,14 +1254,15 @@ func (a *App) roomsView(w, h int) string {
 			lines = append(lines, a.st.Muted.Render(sec))
 			section = sec
 		}
-		lead := "# "
+		// Two columns each: "＃" is fullwidth, the lock and the globe are wide emoji.
+		lead := "＃"
 		switch {
 		case r.IsDM():
 			lead = "@ "
 		case r.Visibility == "private":
 			lead = "🔒"
 		case r.Visibility == "open":
-			lead = "◎ "
+			lead = "🌐"
 		}
 		mark := ""
 		if n := a.unread.Rooms[r.ID]; n > 0 {
@@ -1372,6 +1373,9 @@ func (a *App) roomView(w, h int) string {
 				last = i
 			}
 		}
+		if s.sel == 0 && first >= 0 {
+			first = 0 // the first message: with the day above it, and the start or "loading…"
+		}
 		if first >= 0 {
 			bottom := total - s.offset // one past the last visible line
 			if last >= bottom {
@@ -1395,6 +1399,7 @@ func (a *App) roomView(w, h int) string {
 			out = append(out, a.st.Muted.Render("  the start of the room"))
 		}
 	}
+	marked := len(out) == 1 // "loading…" or the start, above the first line: kept when the lines don't all fit
 	for _, l := range lines[start:end] {
 		mark := "  "
 		if l.msg >= 0 && l.msg == s.sel {
@@ -1406,7 +1411,10 @@ func (a *App) roomView(w, h int) string {
 		}
 		out = append(out, mark+text)
 	}
-	if len(out) > mh {
+	switch {
+	case len(out) > mh && marked:
+		out = out[:mh]
+	case len(out) > mh:
 		out = out[len(out)-mh:]
 	}
 	for len(out) < mh {
