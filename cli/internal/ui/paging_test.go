@@ -106,3 +106,62 @@ func TestScrollingLoadsOlder(t *testing.T) {
 		t.Errorf("%d messages loaded, want %d", len(s.items), n)
 	}
 }
+
+// A room with unread messages opens at the first of them, the "New" line near the top, and stays unread until its
+// bottom is seen: fewer than the server counts (the page has them) and more ("100+": the server says where).
+func TestOpensAtNew(t *testing.T) {
+	base := os.Getenv("CHIRKLE_TEST_SERVER")
+	if base == "" {
+		t.Skip("CHIRKLE_TEST_SERVER not set")
+	}
+	for _, n := range []int{80, 150} {
+		t.Run(fmt.Sprint(n), func(t *testing.T) {
+			t.Setenv("CHIRKLE_CONFIG", filepath.Join(t.TempDir(), "accounts.json"))
+			ctx := context.Background()
+			tag := fmt.Sprint(time.Now().UnixNano() % 1e9)
+			bob, _ := api.New(base) // signed up first: all that follows is unread for him
+			if _, err := bob.SignUp(ctx, api.SignUpInput{Name: "Bob" + tag, Email: "bob" + tag + "@example.com", Password: "correct horse"}); err != nil {
+				t.Fatal(err)
+			}
+			ada, _ := api.New(base)
+			if _, err := ada.SignUp(ctx, api.SignUpInput{Name: "Ada" + tag, Email: "ada" + tag + "@example.com", Password: "correct horse"}); err != nil {
+				t.Fatal(err)
+			}
+			room, err := ada.CreateRoom(ctx, "new-"+tag, "public")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i := range n {
+				if _, err := ada.Send(ctx, api.NewID(), room.ID, fmt.Sprintf("unread %03d", i), ""); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			site, _ := bob.Site(ctx)
+			cfg, _ := config.Load()
+			d := newDriver(t, New(bob, cfg, site))
+			d.listed(room.ID)
+			d.poll("the unread count", func() bool { return d.app.unread.Rooms[room.ID] > 0 })
+			d.key('k', tea.ModCtrl)
+			d.keys("new-" + tag)
+			d.key(tea.KeyEnter, 0)
+			screen := d.until("── New ──")
+			s := d.app.rs(room.ID)
+			d.while("loading…")
+			screen = ansi.Strip(d.app.View().Content)
+			if !strings.Contains(screen, "unread 000") {
+				t.Errorf("the first unread message isn't on screen:\n%s", screen)
+			}
+			if strings.Contains(screen, fmt.Sprintf("unread %03d", n-1)) || s.offset == 0 && !s.newer {
+				t.Errorf("opened at the bottom (offset %d):\n%s", s.offset, screen)
+			}
+			if i := strings.Index(screen, "── New ──"); i < 0 || strings.Count(screen[:i], "\n") > d.app.msgHeight()/2 {
+				t.Errorf("the New line isn't near the top:\n%s", screen)
+			}
+			u, err := bob.Unread(ctx)
+			if err != nil || u.Rooms[room.ID] == 0 {
+				t.Errorf("marked read without the bottom seen: %+v %v", u.Rooms, err)
+			}
+		})
+	}
+}

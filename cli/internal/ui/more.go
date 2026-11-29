@@ -162,6 +162,8 @@ type (
 		room, target string
 		items        []api.Message
 		older, newer bool
+		unread       bool   // opened at the first unread message (openAtUnread), not gone to one
+		newFrom      string // that message: the "New" line goes over it
 		err          error
 	}
 )
@@ -459,13 +461,22 @@ func (a *App) goTo(room, id, created string) tea.Cmd {
 			return windowLoaded{room: room, err: err}
 		}
 		items := append(append(before, m), after...)
-		return windowLoaded{room, id, items, len(before) == around, len(after) == around, nil}
+		return windowLoaded{room: room, target: id, items: items, older: len(before) == around, newer: len(after) == around}
 	})
 }
 
 func (a *App) gotWindow(m windowLoaded) tea.Cmd {
 	s := a.rs(m.room)
 	s.loading = false
+	if m.err != nil && m.unread {
+		if api.IsStatus(m.err, 401) && a.c.Token() != "" {
+			return a.sessionEnded()
+		}
+		// The room opens at the latest instead (its "New" line wherever the count puts it).
+		s.loading = true
+		return tea.Batch(a.say("Couldn't find the first unread message: "+apiMessage(m.err)),
+			a.loadPage(m.room, api.Latest, nil, pageSize))
+	}
 	if m.err != nil {
 		if api.IsStatus(m.err, 404) {
 			return a.say("That message is gone")
@@ -473,12 +484,15 @@ func (a *App) gotWindow(m windowLoaded) tea.Cmd {
 		return a.say("Couldn't go there: " + apiMessage(m.err))
 	}
 	s.items = append(m.items, s.pendingOnly()...)
-	s.loaded, s.first, s.newer, s.newFrom, s.offset = true, !m.older, m.newer, "", 0
+	s.loaded, s.first, s.newer, s.newFrom, s.offset = true, !m.older, m.newer, m.newFrom, 0
 	s.sel = -1
 	for i := range s.items {
 		if s.items[i].ID == m.target {
 			s.sel = i
 		}
+	}
+	if m.room == a.open {
+		a.scrollToNew(s)
 	}
 	return a.markRead()
 }

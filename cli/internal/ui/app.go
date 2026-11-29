@@ -49,6 +49,7 @@ type roomState struct {
 	atTop   bool   // the first line drawn is the window's first (set by View)
 	draft   string
 	newer   bool // the window doesn't reach the latest (gone to a message further back): ↓ loads more, G the latest
+	toNew   bool // opening with unread messages: once the page comes, scrolled to the "New" line
 }
 
 // App is the program's model.
@@ -83,6 +84,7 @@ type App struct {
 	conn    chan api.Status
 	stopRT  context.CancelFunc
 	started bool
+	counted bool // the unread counts came (or failed) since start: the first room opens only then, at its "New" line
 
 	// Taking part (actions.go).
 	replyTo   *api.Message // the message the composer answers
@@ -184,7 +186,7 @@ func (a *App) start() tea.Cmd {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	a.stopRT = cancel
-	a.started = true
+	a.started, a.counted = true, false
 	c := a.c
 	go func() {
 		subs := []api.Subscription{
@@ -332,6 +334,10 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if api.IsStatus(m.err, 401) && a.c.Token() != "" {
 			return a, a.sessionEnded()
 		}
+		if m.what == "unread" && !a.counted {
+			a.counted = true
+			return a, tea.Batch(a.openFirst(), a.say(fmt.Sprintf("Couldn't load %s: %s", m.what, render.OneLine(m.err.Error()))))
+		}
 		return a, a.say(fmt.Sprintf("Couldn't load %s: %s", m.what, render.OneLine(m.err.Error())))
 	}
 
@@ -348,15 +354,10 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch m := msg.(type) {
 	case roomsLoaded:
 		a.rooms = m.rooms
-		if a.open == "" {
-			if rs := a.order(); len(rs) > 0 {
-				return a, a.openRoom(rs[0].ID, false)
-			}
-		}
-		return a, nil
+		return a, a.openFirst()
 	case unreadLoaded:
-		a.unread = m.u
-		return a, nil
+		a.unread, a.counted = m.u, true
+		return a, a.openFirst()
 	case pageLoaded:
 		return a, a.pageLoaded(m)
 	case changesLoaded:
@@ -530,9 +531,94 @@ func (a *App) openRoom(id string, toComposer bool) tea.Cmd {
 	if s.loaded || s.loading {
 		return a.markRead()
 	}
-	s.loading = true
 	n := a.unread.Rooms[id]
+	if n >= unreadCap { // "100+": which message is the first unread, only the server knows
+		return a.openAtUnread(id)
+	}
+	s.loading, s.toNew = true, n > 0
 	return a.loadPage(id, api.Latest, nil, min(200, max(pageSize, n+10)))
+}
+
+// openFirst opens the first room of the list at start, once the rooms and the unread counts (none for a guest) are
+// both in: opened before the counts, it would show the bottom and mark everything read.
+func (a *App) openFirst() tea.Cmd {
+	if a.open != "" || (!a.counted && a.c.Token() != "") {
+		return nil
+	}
+	if rs := a.order(); len(rs) > 0 {
+		return a.openRoom(rs[0].ID, false)
+	}
+	return nil
+}
+
+// unreadCap is where the server stops counting a room's unread messages (server/unread.go).
+const unreadCap = 100
+
+// nthUnread is the id of the n-th unread message from the end of items, as the server counts them: other people's,
+// not deleted. "" when items don't go back that far.
+func nthUnread(items []api.Message, n int, me string) string {
+	for i := len(items) - 1; i >= 0; i-- {
+		m := items[i]
+		if m.Author == me || m.Deleted || m.Pending || m.Failed != nil {
+			continue
+		}
+		if n--; n == 0 {
+			return m.ID
+		}
+	}
+	return ""
+}
+
+// openAtUnread opens a room at its first unread message (docs/CLI.md §4, as the web does, DESIGN.md §18.5): a window
+// from a few messages before it to a page after, the "New" line near the top. Nothing unread after all: the latest.
+func (a *App) openAtUnread(room string) tea.Cmd {
+	s := a.rs(room)
+	s.loading, s.toNew = true, false
+	c := a.c
+	const before = pageSize / 5
+	return func() tea.Msg {
+		ctx := context.Background()
+		at, err := c.FirstUnread(ctx, room)
+		if err != nil {
+			return windowLoaded{room: room, unread: true, err: err}
+		}
+		if at == nil {
+			items, err := c.Page(ctx, room, api.Latest, nil, "", pageSize)
+			return pageLoaded{room, api.Latest, items, err}
+		}
+		m, err := c.Message(ctx, at.ID)
+		if err != nil {
+			return windowLoaded{room: room, unread: true, err: err}
+		}
+		older, err := c.Page(ctx, room, api.Older, at, "", before)
+		if err != nil {
+			return windowLoaded{room: room, unread: true, err: err}
+		}
+		newer, err := c.Page(ctx, room, api.Newer, at, "", pageSize)
+		if err != nil {
+			return windowLoaded{room: room, unread: true, err: err}
+		}
+		items := append(append(older, m), newer...)
+		return windowLoaded{room: room, items: items, older: len(older) == before, newer: len(newer) == pageSize,
+			unread: true, newFrom: m.ID}
+	}
+}
+
+// scrollToNew scrolls the open room so its "New" line is a quarter of the way down the messages (as the web does);
+// when everything from it on fits, the bottom stays. Scrolled up, the room isn't marked read until the bottom is seen.
+func (a *App) scrollToNew(s *roomState) {
+	if s.newFrom == "" {
+		return
+	}
+	lines := a.messageLines(s, a.msgWidth()-2, a.me())
+	for i, l := range lines {
+		if l.msg >= 0 && s.items[l.msg].ID == s.newFrom {
+			mh := a.msgHeight()
+			top := max(0, i-1-mh/4) // the line drawn first: some of what came before, the "New" line above i
+			s.sel, s.offset = -1, max(0, len(lines)-top-mh)
+			return
+		}
+	}
 }
 
 func (a *App) pageLoaded(m pageLoaded) tea.Cmd {
@@ -553,8 +639,17 @@ func (a *App) pageLoaded(m pageLoaded) tea.Cmd {
 		}
 		s.loaded, s.newer = true, false
 		s.first = len(m.items) < pageSize && a.unread.Rooms[m.room] < pageSize
-		if n := a.unread.Rooms[m.room]; n > 0 && n <= len(s.items) {
-			s.newFrom = s.items[len(s.items)-n].ID
+		if n := a.unread.Rooms[m.room]; n > 0 {
+			s.newFrom = nthUnread(s.items, n, a.me())
+		}
+		if s.toNew {
+			s.toNew = false
+			switch {
+			case s.newFrom != "" && m.room == a.open:
+				a.scrollToNew(s)
+			case s.newFrom == "" && a.unread.Rooms[m.room] > 0 && !s.first:
+				return a.openAtUnread(m.room) // the first unread is further back than the page
+			}
 		}
 	case api.Older:
 		if len(m.items) < pageSize {
@@ -1033,11 +1128,15 @@ func (a *App) topShown(s *roomState) bool {
 	case s.sel > 0:
 		return false
 	}
-	w := a.w
+	return s.offset+a.msgHeight() >= len(a.messageLines(s, a.msgWidth()-2, a.me()))
+}
+
+// msgWidth is the room view's width, beside the room list or not.
+func (a *App) msgWidth() int {
 	if a.wide() {
-		w -= sidebarWidth + 1
+		return a.w - sidebarWidth - 1
 	}
-	return s.offset+a.msgHeight() >= len(a.messageLines(s, w-2, a.me()))
+	return a.w
 }
 
 func (a *App) composerKey(k tea.KeyPressMsg) tea.Cmd {

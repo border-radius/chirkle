@@ -72,6 +72,21 @@ func (c *Client) Unread(ctx context.Context) (Unread, error) {
 	return out, c.do(ctx, "GET", "/api/chat/unread", nil, nil, &out)
 }
 
+// FirstUnread reads where the room's oldest unread message is, for you (DESIGN.md §18.5); nil when nothing is unread.
+func (c *Client) FirstUnread(ctx context.Context, room string) (*Cursor, error) {
+	var out struct {
+		ID      string `json:"id"`
+		Created string `json:"created"`
+	}
+	if err := c.do(ctx, "GET", "/api/chat/unread/"+url.PathEscape(room), nil, nil, &out); err != nil {
+		return nil, err
+	}
+	if out.ID == "" {
+		return nil, nil
+	}
+	return &Cursor{Created: out.Created, ID: out.ID}, nil
+}
+
 // MarkRead marks a room read up to the message created at `at` (DESIGN.md §18.2).
 func (c *Client) MarkRead(ctx context.Context, room, at string) error {
 	return c.do(ctx, "POST", "/api/chat/reads", nil, map[string]string{"room": room, "at": at}, nil)
