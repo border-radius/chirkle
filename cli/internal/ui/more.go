@@ -524,10 +524,7 @@ func (a *App) loadNewer() tea.Cmd {
 	room, c, at := a.open, a.c, api.Cursor{Created: last.Created, ID: last.ID}
 	return func() tea.Msg {
 		items, err := c.Page(context.Background(), room, api.Newer, &at, "", pageSize)
-		if err != nil {
-			return failed{"messages", err}
-		}
-		return pageLoaded{room, api.Newer, items}
+		return pageLoaded{room, api.Newer, items, err}
 	}
 }
 

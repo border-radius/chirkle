@@ -143,6 +143,7 @@ type (
 		room  string
 		kind  api.PageKind
 		items []api.Message
+		err   error // the page didn't come; the room's loading ends either way, so scrolling can ask again
 	}
 	changesLoaded struct {
 		room  string
@@ -240,10 +241,7 @@ func (a *App) loadPage(room string, kind api.PageKind, at *api.Cursor, limit int
 	c := a.c
 	return func() tea.Msg {
 		items, err := c.Page(context.Background(), room, kind, at, "", limit)
-		if err != nil {
-			return failed{"messages", err}
-		}
-		return pageLoaded{room, kind, items}
+		return pageLoaded{room, kind, items, err}
 	}
 }
 
@@ -540,6 +538,12 @@ func (a *App) openRoom(id string, toComposer bool) tea.Cmd {
 func (a *App) pageLoaded(m pageLoaded) tea.Cmd {
 	s := a.rs(m.room)
 	s.loading = false
+	if m.err != nil {
+		if api.IsStatus(m.err, 401) && a.c.Token() != "" {
+			return a.sessionEnded()
+		}
+		return a.say("Couldn't load messages: " + render.OneLine(m.err.Error()))
+	}
 	switch m.kind {
 	case api.Latest:
 		keep := s.pendingOnly()
@@ -559,6 +563,12 @@ func (a *App) pageLoaded(m pageLoaded) tea.Cmd {
 		s.items = append(slices.Clone(m.items), s.items...)
 		if s.sel >= 0 {
 			s.sel += len(m.items)
+		}
+		// Still at the top (the page didn't fill the screen): the next page.
+		if m.room == a.open {
+			if cmd := a.loadOlderIfAtTop(); cmd != nil {
+				return tea.Batch(cmd, a.markRead())
+			}
 		}
 	case api.Newer:
 		for _, x := range m.items {
@@ -996,12 +1006,38 @@ func (a *App) messagesKey(key string) tea.Cmd {
 			return a.askBan(sel, key == "b")
 		}
 	}
-	if s.atTop && !s.first && !s.loading && len(s.items) > 0 && (s.offset > 0 || s.sel == 0) {
-		s.loading = true
-		f := s.items[0]
-		return tea.Batch(cmd, a.loadPage(a.open, api.Older, &api.Cursor{Created: f.Created, ID: f.ID}, pageSize))
+	if older := a.loadOlderIfAtTop(); older != nil {
+		return tea.Batch(cmd, older)
 	}
 	return tea.Batch(cmd, a.markRead())
+}
+
+// loadOlderIfAtTop reads the page before the window when the open room is scrolled to its top. The top is judged
+// from the scroll as it is now, not as last drawn (s.atTop), so the key that reaches the top loads, not the one after.
+func (a *App) loadOlderIfAtTop() tea.Cmd {
+	s := a.rs(a.open)
+	if s.first || s.loading || len(s.items) == 0 || !(s.offset > 0 || s.sel == 0) || !a.topShown(s) {
+		return nil
+	}
+	s.loading = true
+	f := s.items[0]
+	return a.loadPage(a.open, api.Older, &api.Cursor{Created: f.Created, ID: f.ID}, pageSize)
+}
+
+// topShown says whether the window's first line is on screen at the current scroll. The message area is taken as
+// tall as msgHeight (it is less under a pin line), which at worst loads a little early.
+func (a *App) topShown(s *roomState) bool {
+	switch {
+	case s.atTop || s.sel == 0:
+		return true
+	case s.sel > 0:
+		return false
+	}
+	w := a.w
+	if a.wide() {
+		w -= sidebarWidth + 1
+	}
+	return s.offset+a.msgHeight() >= len(a.messageLines(s, w-2, a.me()))
 }
 
 func (a *App) composerKey(k tea.KeyPressMsg) tea.Cmd {
