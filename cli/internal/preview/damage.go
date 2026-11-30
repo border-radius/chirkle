@@ -16,6 +16,7 @@ type damage struct {
 	p      *ansi.Parser
 	x, y   int
 	sx, sy int // DECSC
+	top    int // the scroll region's first row (DECSTBM): a reverse index there scrolls, elsewhere it moves up
 	last   rune
 	insert bool // IRM (CSI 4 h): a character printed pushes the rest of the row right
 	spans  []span
@@ -130,7 +131,10 @@ func (d *damage) csi(cmd ansi.Cmd, params ansi.Params) {
 				d.insert = cmd.Final() == 'h'
 			}
 		}
-	case 'J', 'L', 'M', 'S', 'T', 'r':
+	case 'r': // DECSTBM: the scroll region, and the cursor home
+		d.top, d.x, d.y = n(0, 1)-1, 0, 0
+		d.all = true
+	case 'J', 'L', 'M', 'S', 'T':
 		d.all = true // erased, rows moved: everything again
 	}
 }
@@ -151,7 +155,10 @@ func (d *damage) esc(cmd ansi.Cmd) {
 		if cmd.Final() == 'D' || cmd.Final() == 'E' {
 			d.y++
 		}
-		if cmd.Final() == 'M' || cmd.Final() == 'c' {
+		switch {
+		case cmd.Final() == 'M' && d.y > d.top:
+			d.y-- // the renderer's cursor up one row: nothing moves
+		case cmd.Final() == 'M' || cmd.Final() == 'c':
 			d.all = true
 		}
 	}

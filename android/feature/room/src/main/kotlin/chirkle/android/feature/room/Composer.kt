@@ -201,14 +201,14 @@ fun Composer(vm: RoomViewModel, placeholder: String, focus: FocusRequester, onCo
                         )
                     }
                 }
+                // The field stays at the same place in the tree either way, only the buttons move: called from two
+                // branches, it was a new field at every flip, which lost the focus and hid the keyboard.
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.Bottom) {
+                    field(Modifier.weight(1f))
+                    if (!wrapped) buttons()
+                }
                 if (wrapped) {
-                    field(Modifier.fillMaxWidth())
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { buttons() }
-                } else {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.Bottom) {
-                        field(Modifier.weight(1f))
-                        buttons()
-                    }
                 }
                 if (vm.attachments.isNotEmpty() || vm.items.isNotEmpty() || vm.preparing.isNotEmpty()) {
                     LazyRow(Modifier.padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

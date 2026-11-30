@@ -65,6 +65,7 @@ type fakeTerm struct {
 	next         rune
 	last         time.Time
 	writes       int
+	paints       int // Sixel and iTerm2 pictures painted
 
 	// kitty
 	kData   map[int]string // id → base64 sent (a=t, all chunks)
@@ -181,6 +182,7 @@ func (ft *fakeTerm) paint(x, y int, seq string) {
 		cols, _ = strconv.Atoi(m[1])
 		rows, _ = strconv.Atoi(m[2])
 	}
+	ft.paints++
 	pic := &picture{seq: seq, x: x, y: y, cols: cols, rows: rows}
 	for dy := range rows {
 		for dx := range cols {
@@ -711,7 +713,23 @@ func TestPreviewsInATerminal(t *testing.T) {
 		e.keys("G")
 		e.check("the latest")
 		e.keys("i")
-		e.keys("typing over")
+		e.check("the composer")
+		// Typing changes only the composer: no picture is painted again (each paint is a blink). The first character
+		// may change more (the placeholder goes), so the count starts after it.
+		e.keys("t")
+		e.settle()
+		e.ft.mu.Lock()
+		before := e.ft.paints
+		e.ft.mu.Unlock()
+		for _, r := range "yping over" {
+			e.keys(string(r))
+			e.settle()
+		}
+		e.ft.mu.Lock()
+		if n := e.ft.paints - before; n > 0 && mode.Painted() {
+			t.Errorf("typing 10 characters painted pictures %d times", n)
+		}
+		e.ft.mu.Unlock()
 		e.check("typing")
 		e.key(tea.KeyEscape, 0)
 		if mode == preview.Sixel {

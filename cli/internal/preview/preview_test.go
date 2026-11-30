@@ -529,7 +529,12 @@ func TestDamage(t *testing.T) {
 		{"\x1b[?2026h\x1b[5;2H\x1b[3Cz\x1b[?2026l", []span{{4, 4, 5}}, false},
 		{"\x1b[2J", nil, true},
 		{"\x1b[3L", nil, true},
-		{"\x1bM", nil, true},
+		{"\x1b[1;1H\x1bM", nil, true},                 // a reverse index at the top scrolls
+		{"\x1b[5;1H\x1bMx", []span{{3, 0, 1}}, false}, // below it, the cursor goes up a row
+		{"\x1b[3;9r", nil, true},
+		{"\x1b[3;1H\x1bM", nil, true}, // the top of the scroll region
+		{"\x1b[4;1H\x1bMx", []span{{2, 0, 1}}, false},
+		{"\x1b[r", nil, true},
 	} {
 		spans, all := d.written([]byte(c.in))
 		if all != c.all || fmt.Sprint(spans) != fmt.Sprint(c.spans) {
