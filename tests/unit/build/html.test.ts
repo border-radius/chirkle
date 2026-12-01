@@ -133,6 +133,7 @@ describe("viewerDefine", () => {
         "assets/account-MN34.css",
         "assets/sidebar-forms-OP56.css",
         "assets/pins-QR78.css",
+        "assets/search-ST90.css",
       ),
     ).toEqual({
       VIEWER_CSS: '"/assets/viewer-AB12.css"',
@@ -144,6 +145,7 @@ describe("viewerDefine", () => {
       ACCOUNT_CSS: '"/assets/account-MN34.css"',
       FORMS_CSS: '"/assets/sidebar-forms-OP56.css"',
       PINS_CSS: '"/assets/pins-QR78.css"',
+      SEARCH_CSS: '"/assets/search-ST90.css"',
     });
   });
 });

@@ -1,0 +1,1 @@
+A new room header on the web: a frosted floating bar, in the top-right corner on desktop and across the top on phones, so more of the conversation shows. The pinned message sits inside it, search opens in it with results just below, and a shared room shows 🔗 after its name (hover or tap it to see where it is shared). Message toolbars are frosted too.

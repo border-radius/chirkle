@@ -28,19 +28,29 @@ describe("linked instances in the room view (§33.10)", () => {
     expect(isAddress("@b.example")).toBe(false);
   });
 
-  it("the header says where else the room is held, and when its home is down", async () => {
+  it("the header's 🔗 says where else the room is held, and when its home is down", async () => {
     const room = await newRoom();
     await setShared(room.id, { with: ["b.example", "c.example"] });
     await mount(room);
-    const note = () => root.querySelector<HTMLElement>(".room-header .room-shared")!;
-    await vi.waitFor(() => expect(note().textContent).toBe("Shared with b.example, c.example"));
-    expect(note().hidden).toBe(false);
+    const badge = () => root.querySelector<HTMLElement>(".room-header h1 .shared-badge");
+    const note = () => badge()?.getAttribute("aria-label");
+    await vi.waitFor(() => expect(note()).toBe("Shared with b.example, c.example"));
+    // After the name, a tooltip on hover or focus, read out as an image with the note.
+    expect(badge()!.previousElementSibling!.classList.contains("name")).toBe(true);
+    expect([badge()!.textContent, badge()!.dataset.tip, badge()!.getAttribute("role"), badge()!.tabIndex]).toEqual([
+      "🔗",
+      "Shared with b.example, c.example",
+      "img",
+      0,
+    ]);
 
     const plain = await newRoom();
     await setShared(plain.id, {});
     await setShared(room.id, { home: "a.example", with: ["a.example"], down: true });
     await me.api.setArchived(room.id, false); // a save, so the change reaches the view live
-    await vi.waitFor(() => expect(note().textContent).toBe("Shared with a.example · a.example can't be reached right now"));
+    await vi.waitFor(() => expect(note()).toBe("Shared with a.example · a.example can't be reached right now"));
+    await mount(plain);
+    expect(badge()).toBeNull();
   });
 
   it("an author on another instance says which", async () => {

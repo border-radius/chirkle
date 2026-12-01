@@ -252,8 +252,9 @@ pass at once. File fetches for messages that arrived are queued the same way.
 
 ## 33.10 Clients
 
-- **Web:** a stand-in's instance in their name menu ("On b.example") and on their name in search results; "Shared with
-  b.example" under the room header, with "a.example can't be reached right now" when the home is down; in the access
+- **Web:** a stand-in's instance in their name menu ("On b.example") and on their name in search results; a 🔗 after
+  a shared room's name saying "Shared with b.example" in a tooltip (on hover, keyboard focus or a tap, and to screen
+  readers), with "a.example can't be reached right now" when the home is down; in the access
   dialog, where else the room's messages are kept, people there listed with their instance, and `name@host` to add
   them; `name@host` in "New message" (`POST /api/chat/remote-users`). To pay for it, the access dialog became a lazy
   chunk (≤ 3 KB, §7.7): `app.js` went from 47.9 KB with it to 45.97 KB, and no budget was raised.

@@ -40,11 +40,12 @@ a bad body, a deleted or service message, an archived room or a full list; 403 f
 
 ## 45.4 The web
 
-- **The pin bar**, under the room header, frosted like it, while the room has pins: the pin icon, "Pinned message"
-  (or "Pinned message 2 of 3") and the message's text. Clicking it goes to that message, however far back (as a
+- **The pin bar**, a segment of the room header pill after the name (a second row of it on a phone; §7, floating
+  header), while the room has pins: the pin icon, the message's text on one line, and "Pinned message" (or "Pinned
+  message 2 of 3") for screen readers. Clicking it goes to that message, however far back (as a
   quote does, §19), and moves on to the next older pin, so clicking again walks through them all. With more than one,
-  a chevron lists them all; whoever may pin gets × (Unpin). Being in the room's top block, it pads the list like the
-  header does (`--head-h`). The pin you just made is the one it shows; pins others make or remove leave it on the one it
+  a chevron lists them all, in a frosted card under the pill (`aria-controls`); whoever may pin gets × (Unpin). Being
+  in the header, it pads the list with it (`--head-h`). The pin you just made is the one it shows; pins others make or remove leave it on the one it
   was showing. It is a lazy chunk with its own stylesheet (the `pins` feature, `web/styles/pins.css`), loaded the first
   time a room has pins: a room without them pays only for Pin in the toolbar (§7.7).
 - **Pin / Unpin** in each message's toolbar, between Forward and Select, for whoever may pin; pressed (accent) while

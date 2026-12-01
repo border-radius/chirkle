@@ -2,10 +2,12 @@
 
 Part of the design document: [index](../DESIGN.md).
 
-A search button (🔍, "Search messages") in the header of every room and DM opens a bar under it: type, and the
+A search button (🔍, "Search messages") in the header of every room and DM opens a field in the header pill, in the
+name's place, with how many were found beside it (not on a phone), and the results as a frosted card under the pill
+(§7, floating header); the lit button closes it again. Type, and the
 room's messages containing **every word** typed show newest first, 50 at a time ("Show older results"). Picking one
 goes to it in the room, highlighted and centred, loading the history around it like a reply's quote (§19.3); the
-results make way, and come back when the field gets focus again. Escape or × closes the bar and gives focus back to
+results make way, and come back when the field gets focus again. Escape or the lit button closes it and gives focus back to
 the button. Guests can search the Open Air rooms they read.
 
 ## 29.1 Data and query

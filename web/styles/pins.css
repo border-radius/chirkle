@@ -89,3 +89,68 @@
 .pin-list button.current {
   background: var(--hover);
 }
+
+/* A segment of the room header pill (the floating header redesign; room.ts puts the bar there): after the room name,
+   set off by a hairline, one line with the pin icon and the "Pinned message" label for screen readers only. On a
+   phone, a second row inside the same pill. The list of all pins is a card under the pill (app/room-top.css). */
+.room-top > .room-header > .pin-bar {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 24rem;
+  margin-right: 0.25rem;
+  padding-left: 0.25rem;
+  border-top: 0;
+  border-left: 1px solid var(--border);
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.room-top > .room-header > .pin-bar .pin-row {
+  padding: 0;
+}
+
+.room-top > .room-header > .pin-bar .pin-main {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  height: 2rem;
+  padding: 0 0.625rem 0 0.5rem;
+}
+
+.room-top > .room-header > .pin-bar .pin-main::before {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.room-top > .room-header > .pin-bar .pin-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.room-top > .room-header > .pin-bar .pin-text {
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 720px) {
+  .room-top > .room-header > .pin-bar {
+    order: 1;
+    flex: 1 0 100%; /* to the pill's edges, past its padding */
+    max-width: none;
+    margin: 0.1875rem -0.1875rem -0.1875rem;
+    padding: 0.1875rem;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+
+  .room-top > .room-header > .pin-bar .pin-main {
+    width: 100%;
+    height: 2.25rem;
+  }
+}

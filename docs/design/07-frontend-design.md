@@ -27,9 +27,9 @@ a segmented Public / Private / Open air choice with a hint, Cancel and Create ro
 
 The Rooms, Direct messages and Collections headings are buttons (`aria-expanded`) that fold their section. A folded section still lists its unread rooms (collections with new items) and the open one, so nothing new is missed. Unfolded, the rooms and DMs with unread messages are listed first (each group in its usual order), so they are at the top either way (2026-10-23). Which sections are folded is kept in this browser (`localStorage`, `chat.folded`).
 
-**The room header** has a back arrow (phones), "#" and the name, a Private or Open Air badge, a private room's members
-(up to three faces and how many, opening the access dialog), and icon buttons for search (§29), media (§30) and the
-menu (⋯). **The menu** has icons, in groups split by lines:
+**The room header** has a back arrow (phones), "#" and the name, a Private or Open Air badge, a shared room's 🔗 (§33.10),
+the pinned message (§45), a private room's members (up to three faces and how many, opening the access dialog), and
+icon buttons for search (§29), media (§30) and the menu (⋯). **The menu** has icons, in groups split by lines:
 
 - **Room access…** (the creator) or **Members (n)** (a member of a private room).
 - **Hide room** (or **Unhide**), for everyone.
@@ -240,7 +240,7 @@ every figure and fails over one; how fast it feels is checked by `scripts/profil
 
 | What | Budget (gzipped) |
 |---|---|
-| **The critical path**: `index.html`, `app.js`, the chunks `app.js` imports (code it shares with lazy features, modulepreloaded beside it) and `app.css` | **≤ 67 KB** (61.44 KB at the change: `app.js` 37.3 KB, six chunks 12.4 KB, `app.css` 11.3 KB, `index.html` 0.6 KB; the sum of the per-file budgets it replaced, `app.js` 49.75, `app.css` 11.30, `index.html` 1.5 KB, was 62.5 KB). Raised to 63.5 KB on 2026-11-16: the critical path had reached 62.53 KB with the QA passes' fixes, and was 62.57 KB with §43 (whose calls and styles load with Settings, not here). Raised to 64 KB on 2026-11-23: it sat at exactly 63.50 KB, and the chipless reactions (§20.3) took it to 63.55 KB. Raised to 65 KB on 2026-11-23: the room view redesign (frosted header and message box, the reply's header and square attachment tiles inside the box, the reply-to-you chip, ghost-line link previews, faces on the scroll button) took it to 64.83 KB. Raised to 66 KB on 2026-11-23: the sidebar improvements (the pinned blurred header, faces of who mentioned you, unread dots, small-caps headings, owners' faces on collections, the borderless you-row) took it to 65.5 KB. The sidebar's creation cards (2026-11-24: new room, New message, new collection) would have taken it to 67.3 KB; their forms and stylesheet load on the first "+" instead (the `forms` feature), leaving it at 65.7 KB. Raised to 66.25 KB on 2026-11-28 (QA pass 44): it had crept to exactly 66.00 KB, and the fixes for QA BUG-295 (a sent video's preview released a minute later) and BUG-298 (a gutter for the room's notice lines) took it to 66.12 KB, with BUG-299 (Save and Cancel when editing on a phone). Raised to 67 KB on 2026-11-29: pinned messages (§45) would have taken it to 67.44 KB; the pin bar and its stylesheet load the first time a room has pins instead (the `pins` feature), leaving the toolbar's Pin, the mark on a pinned message and the call, 66.74 KB |
+| **The critical path**: `index.html`, `app.js`, the chunks `app.js` imports (code it shares with lazy features, modulepreloaded beside it) and `app.css` | **≤ 67 KB** (61.44 KB at the change: `app.js` 37.3 KB, six chunks 12.4 KB, `app.css` 11.3 KB, `index.html` 0.6 KB; the sum of the per-file budgets it replaced, `app.js` 49.75, `app.css` 11.30, `index.html` 1.5 KB, was 62.5 KB). Raised to 63.5 KB on 2026-11-16: the critical path had reached 62.53 KB with the QA passes' fixes, and was 62.57 KB with §43 (whose calls and styles load with Settings, not here). Raised to 64 KB on 2026-11-23: it sat at exactly 63.50 KB, and the chipless reactions (§20.3) took it to 63.55 KB. Raised to 65 KB on 2026-11-23: the room view redesign (frosted header and message box, the reply's header and square attachment tiles inside the box, the reply-to-you chip, ghost-line link previews, faces on the scroll button) took it to 64.83 KB. Raised to 66 KB on 2026-11-23: the sidebar improvements (the pinned blurred header, faces of who mentioned you, unread dots, small-caps headings, owners' faces on collections, the borderless you-row) took it to 65.5 KB. The sidebar's creation cards (2026-11-24: new room, New message, new collection) would have taken it to 67.3 KB; their forms and stylesheet load on the first "+" instead (the `forms` feature), leaving it at 65.7 KB. Raised to 66.25 KB on 2026-11-28 (QA pass 44): it had crept to exactly 66.00 KB, and the fixes for QA BUG-295 (a sent video's preview released a minute later) and BUG-298 (a gutter for the room's notice lines) took it to 66.12 KB, with BUG-299 (Save and Cancel when editing on a phone). Raised to 67 KB on 2026-11-29: pinned messages (§45) would have taken it to 67.44 KB; the pin bar and its stylesheet load the first time a room has pins instead (the `pins` feature), leaving the toolbar's Pin, the mark on a pinned message and the call, 66.74 KB. The floating header (2026-12-01) would have taken it to 67.31 KB; message search's styles load with its chunk instead (`web/styles/search.css`), leaving 66.88 KB |
 | **Any lazy feature's first use**: its chunk, the chunks it imports that the critical path hasn't loaded, and the stylesheet it links | **≤ 16 KB** each (the largest, the emoji picker with its names, 13.6 KB). The features: `FEATURES` in `scripts/lib/build-utils.mjs` (viewer, search, access, media grid, collections, notifications, emoji, inbox, "@" suggestions, settings, login, forward, people search, Jump to, invite page, the sidebar's creation forms, the pin bar) |
 | **The statistics page** (§40): `stats.html`, its script and stylesheet | ≤ 10 KB |
 | Web fonts | **Inter**, self-hosted (`web/fonts/`, OFL): one variable woff2 per script (latin 47 KB, latin-ext, cyrillic, cyrillic-ext, greek), each fetched only when a page uses its characters (`unicode-range`), `font-display: swap`, cached for a year under a hashed name. Until 2026-10-31: none |
@@ -290,6 +290,14 @@ Other rules:
   replaces the box, solid. The scroll button ("New messages", "Jump to latest", "Back to reply") is the same glass and
   shows who it is about: the newest three authors of the messages that came out of sight (not me), or whose reply
   "Back to reply" returns to; "Jump to latest" keeps its arrow.
+  Floating header (2026-12-01, designed in a pixel-exact copy of the room first): the header is a floating toolbar
+  shaped like a message's actions and frosted like the composer (`--field`, `--field-ring`, the 10 px blur), a pill
+  in the top-right corner (at most 46 rem, the name giving way first, then the pin) or across the room 8 px in on a
+  phone, 32 px buttons (40 px on a phone); the space around it takes no clicks. The pin bar is a segment of it, search
+  opens in it, and what would make it grow is a frosted card under it (`.room-top` is a grid: search results, the list
+  of all pins, the header's error, the status line), right-aligned on desktop: siblings of the pill, not children, as a
+  backdrop blur inside another one doesn't frost. A message's toolbar is frosted the same way.
+  (`web/styles/app/room-top.css`.)
 - `prefers-color-scheme` light and dark themes. The profile page's Appearance switch (Auto, Light, Dark) overrides it on
   this device: kept in localStorage (`chat.theme`), not the account, and set as `<html data-theme>` by an inline script
   in `index.html` before the first paint (allowed by its CSP hash, §5.6), so a reload never flashes the other theme.
@@ -310,7 +318,7 @@ Other rules:
 
 When the app is slow there is something to see: a thin (2 px) line in the accent, a short gradient moving left to
 right, over the top of the room list (under the site's name; on a narrow screen under the app bar) and over the top
-of the room (under its header). It takes no room in the layout (`.loadbar`, a 0-height element whose `::before` is
+of the room (along its top edge, clear of the floating header). It takes no room in the layout (`.loadbar`, a 0-height element whose `::before` is
 the line) and is hidden from screen readers (`aria-hidden`; the lists keep their `aria-busy`). With reduced motion
 it stands still as a faint line across the width.
 

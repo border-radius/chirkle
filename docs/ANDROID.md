@@ -1083,6 +1083,18 @@ requires choosing the allowed actions for configurations made after 2026-05-20).
 `release` environment like the APK job; if that environment has protection rules (reviewers, branches), they apply
 to both.
 
+### 28.8 Releases on push (2026-12-01)
+
+Step 3 of §28.7 is automatic now: `release.yml` also runs when CI completes on a push to master. If CI passed and
+`package.json`'s version has no `v` tag yet, its `auto` job publishes the Release `v<version>` on that commit, and the
+rest of the workflow (checks, APK, console client, npm stage) follows in the same run: a Release made with the
+workflow's token starts no other workflow, so `release: published` doesn't fire twice. The notes are the store
+changelog `changelogs/<versionCode>.txt`, then the commit subjects since the previous `v` tag (at most 30, without
+version-bump commits) and a compare link. A push that keeps the version releases nothing.
+
+Bump the version in a commit that doesn't change `.github/workflows/`: the workflow's token may not tag such a commit
+(§28.7), and the job fails. Publishing the Release from the web still works as before.
+
 ## 29. Attachment shapes before they load (2026-10-28)
 
 The server now keeps each image's and video's shape in `messages.file_dims` (DESIGN.md §17.5). `Message.fileDims`

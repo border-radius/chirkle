@@ -3,7 +3,9 @@
 // jump to beginning). A DM shows the other member's avatar and name, and can be closed but never archived; a moderator
 // bans or unbans the other member from its menu (§36). A private or Open
 // Air room says so next to its name (§23.1); a guest only gets "Jump to beginning" (§23.3). A room shared with other
-// instances says where else it is held, and when its home can't be reached (§33.9, §33.7).
+// instances has 🔗 after its name, which says where else it is held, and when its home can't be reached (§33.9, §33.7),
+// in a tooltip. The header floats as a pill (the floating header redesign); its error shows under it, in the room's top
+// block (room.ts places `error`), not as a row inside it.
 
 import type { RoomActions } from "../../actions.ts";
 import { errorMessage } from "../../api.ts";
@@ -16,6 +18,8 @@ import { createActionMenu, type MenuItem } from "../../ui/menu.ts";
 
 export interface RoomHeader {
   readonly el: HTMLElement;
+  /** Why the last action failed, "" (and hidden) otherwise: the room puts it under the header. */
+  readonly error: HTMLElement;
   update(state: { room: Room | undefined; hidden: boolean; me: User | null }): void;
 }
 
@@ -42,7 +46,6 @@ export function createRoomHeader(opts: {
   const { actions, signal } = opts;
   const title = h("h1", { id: opts.titleId });
   const error = h("p", { class: "room-error", role: "alert" });
-  const shared = h("p", { class: "room-shared", hidden: true });
   const menu = createActionMenu({ label: S.ROOM_ACTIONS, signal });
   const search = h("button", {
     type: "button",
@@ -67,12 +70,11 @@ export function createRoomHeader(opts: {
   const el = h("header", { class: "room-header" }, [
     h("a", { href: "/", class: "back ic i-back", "aria-label": S.BACK_TO_ROOMS }),
     // The shared note goes under the name, as a subtitle, so the header keeps its one row (§33.9).
-    h("div", { class: "room-heading" }, [title, shared]),
+    h("div", { class: "room-heading" }, [title]),
     members,
     search,
     media,
     menu.el,
-    error,
   ]);
   /** What the title shows, to rebuild it only when that changes (the avatar is an image). */
   let shown = "";
@@ -225,7 +227,8 @@ export function createRoomHeader(opts: {
     const other = room ? otherMember(room, me) : undefined;
     const text = room ? roomTitle(room, me) : "";
     const vis = room && !other ? visibilityOf(room) : "public";
-    const key = JSON.stringify([text, other?.avatar ?? null, vis]);
+    const note = room ? sharedNote(room) : "";
+    const key = JSON.stringify([text, other?.avatar ?? null, vis, note]);
     if (key !== shown) {
       shown = key;
       const badge =
@@ -237,10 +240,15 @@ export function createRoomHeader(opts: {
               // An icon right after the name (the room view redesign); its word is said.
               h("span", { class: "visually-hidden" }, VISIBILITY[vis].label),
             );
+      // Shared with other instances: 🔗 after the name (and lock or globe), saying where in a tooltip on hover, keyboard
+      // focus or a tap, and to screen readers (the floating header redesign: no subtitle under the name).
+      const sharedBadge = note
+        ? h("span", { class: "shared-badge", tabindex: "0", role: "img", "aria-label": note, dataset: { tip: note } }, "🔗")
+        : "";
       title.replaceChildren(
         ...(other
-          ? [avatar(other, 24, opts.avatarUrl), h("span", {}, text)]
-          : [h("span", { class: "name" }, [h("span", { class: "hash" }, "#"), text.slice(1)]), badge ?? ""]),
+          ? [avatar(other, 24, opts.avatarUrl), h("span", {}, text), sharedBadge]
+          : [h("span", { class: "name" }, [h("span", { class: "hash" }, "#"), text.slice(1)]), badge ?? "", sharedBadge]),
       );
     }
     title.classList.toggle("dm-title", !!other);
@@ -262,16 +270,10 @@ export function createRoomHeader(opts: {
         String(people.length),
       );
     }
-    const note = room ? sharedNote(room) : "";
-    if (shared.textContent !== note) {
-      shared.textContent = note;
-      shared.title = note; // One line, cut short when narrow.
-    }
-    shared.hidden = !note;
     menu.update(items(room, hidden, !!room && canManage(room, me), me));
   }
 
-  return { el, update };
+  return { el, error, update };
 }
 
 /** notify.ts's NOTIFY_KEY. */

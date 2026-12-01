@@ -1,4 +1,5 @@
-// Message search (§29): a bar under the room header that finds the room's (or DM's) messages containing every word
+// Message search (§29): a field in the room header pill (room.ts puts `el` there and `results` under the pill, the
+// floating header redesign) that finds the room's (or DM's) messages containing every word
 // typed, newest first, a page at a time. Picking one goes to it in the room, as a reply's quote does (§19). Matched
 // on `text_key`, the text case folded on the server like names are (§22.1): "привет" finds "Привет".
 //
@@ -8,6 +9,23 @@ import { h } from "../../dom.ts";
 import type { PageQuery } from "../../lib/cursor.ts";
 import type { Message, User } from "../../lib/types.ts";
 import * as S from "../../strings/room-search.ts";
+
+declare const SEARCH_CSS: string;
+
+let sheet: Promise<void> | null = null;
+/** Links search.css once; resolves when it has loaded (or failed, to be tried again next time). */
+export function loadStylesheet(): Promise<void> {
+  sheet ??= new Promise((resolve) => {
+    const failed = () => {
+      link.remove();
+      sheet = null;
+      resolve();
+    };
+    const link = h("link", { rel: "stylesheet", href: SEARCH_CSS, on: { load: () => resolve(), error: failed } });
+    document.head.append(link);
+  });
+  return sheet;
+}
 
 export interface SearchOptions {
   room: string;
@@ -29,8 +47,13 @@ export interface SearchOptions {
 }
 
 export interface Search {
+  /** The field, its status and Close. */
   readonly el: HTMLElement;
+  /** The results: not in `el`, so the room can put them elsewhere (under the header pill). */
+  readonly results: HTMLElement;
   focus(): void;
+  /** Close it, as Close or Escape does. */
+  close(): void;
 }
 
 /** Wait this long (ms) after the last key before searching. */
@@ -114,11 +137,12 @@ export function createSearch(o: SearchOptions): Search {
     {},
     h("button", { type: "button", class: "link", on: { click: () => void run(true) }, signal }, S.SHOW_OLDER_RESULTS),
   );
-  const el = h("div", { class: "room-search ic i-search", role: "search", on: { keydown: (e) => e.key === "Escape" && end(e) }, signal }, [
+  const onKey = (e: KeyboardEvent) => e.key === "Escape" && end(e);
+  const el = h("div", { class: "room-search ic i-search", role: "search", on: { keydown: onKey }, signal }, [
     h("div", { class: "search-bar" }, [input, close]),
     status,
-    results,
   ]);
+  results.addEventListener("keydown", onKey, { signal });
 
   let timer = 0;
   /** The search shown: its words, how many are found, the last one (where more begin). */
@@ -212,8 +236,9 @@ export function createSearch(o: SearchOptions): Search {
     e?.preventDefault();
     scope.abort();
     el.remove();
+    results.remove();
     o.onClose();
   }
 
-  return { el, focus: () => input.focus() };
+  return { el, results, focus: () => input.focus(), close: () => end() };
 }

@@ -68,7 +68,7 @@ if (!existsSync(changelog)) writeFileSync(changelog, "Fixes.\n");
 console.log(`npm package ${oldPkg} → ${version}, app ${oldName} → ${version} (versionCode ${code}).
 Next:
   1. Write the app's release notes in fastlane/metadata/android/en-US/changelogs/${code}.txt (500 characters at most).
-  2. Commit and push.
-  3. On GitHub: Releases → Draft a new release → tag v${version} (create it on publish) → Publish.
-     The Release workflow attaches the APK and stages chirkle@${version} on npm.
+  2. Commit and push to master (not in a commit that changes .github/workflows/).
+  3. Once CI passes, the Release workflow tags v${version}, publishes the Release with a changelog,
+     attaches the APK and the console client, and stages chirkle@${version} on npm.
   4. Approve the staged package on npmjs.com (or: npm stage approve <id>).`);

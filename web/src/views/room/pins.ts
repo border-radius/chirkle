@@ -1,4 +1,5 @@
-// The pin bar (§45): under the room header while the room has pinned messages. It shows one pin at a time, newest
+// The pin bar (§45): a part of the room header pill, after the room name, while the room has pinned messages (the
+// floating header redesign; room.ts puts it there, and its list under the pill). It shows one pin at a time, newest
 // first: its text (or "Attachment"), and "2 of 3" when there are more. Clicking it goes to that message, however far
 // back, and moves on to the next older pin, so clicking again walks through them all. With more than one, a button
 // lists them all, and whoever may pin (lib/rooms.ts canPin) gets an Unpin button. The pins come with the room, so
@@ -13,6 +14,7 @@ import * as S from "../../strings/room-pins.ts";
 declare const PINS_CSS: string;
 
 let sheet: Promise<void> | null = null;
+let lists = 0; // for each bar's list id
 /** Links pins.css once; resolves when it has loaded (or failed, to be tried again next time). */
 export function loadStylesheet(): Promise<void> {
   sheet ??= new Promise((resolve) => {
@@ -29,6 +31,11 @@ export function loadStylesheet(): Promise<void> {
 
 export interface PinBar {
   readonly el: HTMLElement;
+  /**
+   * The list of all pins the chevron opens: the room puts it under the header pill (the floating header redesign), as
+   * the bar itself is a part of the pill. It works wherever it is.
+   */
+  readonly list: HTMLElement;
   update(room: Room | undefined, me: User | null): void;
   /** Shows this pin (one just made): later updates keep it. */
   show(message: string): void;
@@ -42,6 +49,7 @@ export function createPinBar(opts: {
   signal: AbortSignal;
 }): PinBar {
   const { signal } = opts;
+  const listId = `pin-list-${++lists}`;
   const label = h("span", { class: "pin-label" });
   const text = h("span", { class: "pin-text" });
   const main = h("button", { type: "button", class: "pin-main ic i-pin" }, [label, text]);
@@ -51,9 +59,10 @@ export function createPinBar(opts: {
     "aria-label": S.ALL_PINNED_MESSAGES,
     title: S.ALL_PINNED_MESSAGES,
     "aria-expanded": "false",
+    "aria-controls": listId, // the list is under the header pill, not next to it
   });
   const unpin = h("button", { type: "button", class: "icon-button pin-unpin", "aria-label": S.UNPIN, title: S.UNPIN }, "×");
-  const list = h("ul", { class: "pin-list", hidden: true, "aria-label": S.PINNED_MESSAGES });
+  const list = h("ul", { id: listId, class: "pin-list", hidden: true, "aria-label": S.PINNED_MESSAGES });
   const el = h("div", { class: "pin-bar", hidden: true, role: "region", "aria-label": S.PINNED_MESSAGES }, [
     h("div", { class: "pin-row" }, [main, more, unpin]),
     list,
@@ -150,16 +159,15 @@ export function createPinBar(opts: {
     },
     { signal },
   );
-  el.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.key !== "Escape" || list.hidden) return;
-      e.preventDefault();
-      setList(false);
-      more.focus();
-    },
-    { signal },
-  );
+  // On the bar and on the list (which the room puts elsewhere): Escape closes the list.
+  const closeOnEscape = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || list.hidden) return;
+    e.preventDefault();
+    setList(false);
+    more.focus();
+  };
+  el.addEventListener("keydown", closeOnEscape, { signal });
+  list.addEventListener("keydown", closeOnEscape, { signal });
 
   function update(room: Room | undefined, me: User | null) {
     pins = pinsOf(room);
@@ -176,5 +184,5 @@ export function createPinBar(opts: {
     if (pins.some((p) => p.message === message)) draw();
   }
 
-  return { el, update, show };
+  return { el, list, update, show };
 }

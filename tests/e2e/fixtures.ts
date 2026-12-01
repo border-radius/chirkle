@@ -190,7 +190,7 @@ export async function openRoom(browser: Browser, user: User, room: Room, base = 
   const page = await ctx.newPage();
   await login(page, user, base);
   await page.goto(`${base}/r/${room.id}`);
-  if (room.name) await expect(page.locator("header.room-header h1")).toHaveText(`#${room.name}`);
+  if (room.name) await expect(page.locator("header.room-header h1 .name")).toHaveText(`#${room.name}`);
   await expect(page.locator("ol.messages")).toHaveAttribute("aria-busy", "false");
   return page;
 }

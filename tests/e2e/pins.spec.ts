@@ -42,7 +42,9 @@ test("pinned messages (§45): pin from the toolbar, the bar walks them, others s
   await expect(barA).toContainText("Pinned message 2 of 2");
   await expect(barA).toContainText("house rules");
   await barA.getByRole("button", { name: "All pinned messages" }).click();
-  await expect(barA.getByRole("list", { name: "Pinned messages" }).getByRole("button")).toHaveCount(2);
+  // The list is a card under the header pill, not in the bar: the chevron says which (aria-controls).
+  const listA = a.locator(`#${await barA.getByRole("button", { name: "All pinned messages" }).getAttribute("aria-controls")}`);
+  await expect(listA.getByRole("button")).toHaveCount(2);
   await a.keyboard.press("Escape");
 
   // Unpin with ×: one left, for Bob too; Bob sees no ×.

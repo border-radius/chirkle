@@ -14,7 +14,6 @@
 @import "./app/room-list.css";
 @import "./app/menus.css";
 @import "./app/room.css";
-@import "./app/search.css";
 @import "./app/replies.css";
 @import "./app/attachments.css";
 @import "./app/collections.css";
@@ -26,3 +25,4 @@
 @import "./app/access.css";
 @import "./app/motion.css";
 @import "./app/narrow.css";
+@import "./app/room-top.css";

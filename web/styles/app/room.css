@@ -7,7 +7,7 @@
   height: 100%;
 }
 
-/* The header (and the status line and search under it) and the footer float over the list, which scrolls under them
+/* The header (and the cards under it: room-top.css) and the footer float over the list, which scrolls under them
    (the room view redesign); room.ts sets --head-h and --foot-h to their heights. */
 .room-top {
   position: absolute;
@@ -137,11 +137,7 @@
   margin-left: -0.5rem;
 }
 
-.room-header .room-error {
-  flex-basis: 100%;
-}
-
-/* The title, and under it where else a shared room is held (§33.9): a subtitle, keeping the header one row. */
+/* The title (a shared room's 🔗 is in it: room-top.css). */
 .room-heading {
   display: flex;
   flex: 1;
@@ -152,21 +148,6 @@
 
 .room-heading > h1 {
   flex: none;
-}
-
-.room-header .room-shared {
-  overflow: hidden;
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* In line with a DM's name, past its avatar. */
-.room-header h1.dm-title + .room-shared {
-  padding-left: calc(24px + 0.625rem);
 }
 
 .back {
@@ -446,8 +427,9 @@ button.author:active:not(:disabled) {
 }
 
 /* The loading line at the header's foot, not under it. */
+/* Along the room's top edge, clear of the floating header pill. */
 .room-body > .loadbar {
-  top: var(--head-h, 0px);
+  top: 0;
 }
 
 /* ---- Pinned messages (§45): the mark on a pinned message; the pin bar is in pins.css, linked by its chunk ---- */

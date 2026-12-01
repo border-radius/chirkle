@@ -4,6 +4,8 @@
 //   npm run build && node --no-warnings scripts/demo-chat.ts [outDir] [--keep]
 //
 // --keep leaves the server running after the photographs (Ctrl-C stops it); it prints the URL and the login.
+// --data=DIR keeps the server's data in DIR (an empty one) instead of a throwaway directory, to photograph the same
+// messages again later, e.g. before and after a change.
 
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -21,6 +23,7 @@ import { createClient } from "../web/src/pb.ts";
 const root = resolve(import.meta.dirname, "..");
 const args = process.argv.slice(2);
 const KEEP = args.includes("--keep");
+const DATA = args.find((a) => a.startsWith("--data="))?.slice("--data=".length);
 const OUT = resolve(args.find((a) => !a.startsWith("--")) ?? join(root, "demo-shots"));
 const PASSWORD = "password-123";
 const MINUTE = 60_000;
@@ -156,6 +159,7 @@ const pb = await startPocketBase({
   fixtureRoute: true,
   env: { FFMPEG },
   ...(KEEP ? { port: 8199 } : {}),
+  ...(DATA ? { dataDir: resolve(DATA) } : {}),
 });
 let browser: Browser | undefined;
 let stopped = false;

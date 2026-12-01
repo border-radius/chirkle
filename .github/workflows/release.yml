@@ -3,7 +3,13 @@ name: Release
 # One release for the app and the npm package (docs/ANDROID.md §28.7): publish a GitHub Release with a new tag
 # `v<version>`, after `npm run release -- <version>` set that version in package.json and the app. This checks both
 # say it, attaches the signed APK (android-release.yml) and the console client's binaries (docs/CLI.md §7) and stages the npm package; F-Droid finds the v tag itself. A maintainer then approves it on npmjs.com (2FA), which publishes it.
+# Pushing a new version to master is enough: once CI passes on that push, the `auto` job tags v<version> and publishes
+# the Release itself, its notes the store changelog and the commits since the last tag (ANDROID.md §28.8).
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
   release:
     types: [published]
   workflow_dispatch:
@@ -16,16 +22,57 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  group: release-${{ github.event.release.tag_name || inputs.tag || github.event.workflow_run.head_sha }}
 
 jobs:
-  versions:
-    name: Check the versions
-    if: startsWith(github.event.release.tag_name || inputs.tag, 'v')
+  auto:
+    name: Tag and publish a new version
+    # A push to master that passed CI and whose package.json version has no v tag yet.
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      tag: ${{ steps.make.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - id: make
+        run: |
+          v=$(node -p 'require("./package.json").version')
+          tag="v$v"
+          if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+            echo "$tag exists already: nothing to release."; exit 0
+          fi
+          code=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' android/app/build.gradle.kts)
+          prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || true)
+          notes="$RUNNER_TEMP/notes.md"
+          {
+            if [ -f "fastlane/metadata/android/en-US/changelogs/$code.txt" ]; then
+              cat "fastlane/metadata/android/en-US/changelogs/$code.txt"; echo
+            fi
+            echo "### Changes"
+            git log --no-merges --pretty='- %s' ${prev:+"$prev..HEAD"} | grep -v -E '^- (Release|Bump( version)? to) v?[0-9]' | head -n 30 || true
+            if [ -n "$prev" ]; then echo; echo "**Full changelog**: https://github.com/$GITHUB_REPOSITORY/compare/$prev...$tag"; fi
+          } > "$notes"
+          # The token may not tag a commit that changes .github/workflows/ (no `workflows` permission): bump the
+          # version in a commit of its own, or publish that Release by hand.
+          gh release create "$tag" --target "$SHA" --title "$tag" --notes-file "$notes"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  versions:
+    name: Check the versions
+    needs: auto
+    # A Release made with the workflow's token starts no workflow, so the auto job's Release goes on from here.
+    if: ${{ !cancelled() && !failure() && startsWith(needs.auto.outputs.tag || github.event.release.tag_name || inputs.tag, 'v') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      TAG: ${{ needs.auto.outputs.tag || github.event.release.tag_name || inputs.tag }}
     outputs:
       tag: ${{ steps.read.outputs.tag }}
       version: ${{ steps.read.outputs.version }}

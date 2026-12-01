@@ -1,1 +1,1 @@
-Fixes.
+Fixes the keyboard closing while you type: the message box no longer loses focus when your text wraps to a second line or back.

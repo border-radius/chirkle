@@ -41,7 +41,10 @@
   padding: 0.1875rem;
   border: 1px solid var(--border);
   border-radius: 0.625rem;
-  background: var(--raised);
+  /* Frosted like the room header pill and the message box (.composer-box): see-through and blurred. */
+  background: var(--field);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow);
   opacity: 0; /* not visibility:hidden — the buttons must stay in the tab order */
   /* Hidden, it must not catch the pointer: it overlaps the message above, which would light up this one's instead. */

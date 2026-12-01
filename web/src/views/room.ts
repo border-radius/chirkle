@@ -40,6 +40,7 @@ import type { PinBar } from "./room/pins.ts";
 import { reactionFocus } from "./room/reactions.ts";
 import { createReading } from "./room/reading.ts";
 import { createReply } from "./room/reply.ts";
+import type { Search } from "./room/search.ts";
 import { createSelection } from "./room/selection.ts";
 
 /**
@@ -111,7 +112,8 @@ export function createRoomView({
     actions,
     avatarUrl: api.avatarUrl,
     onJumpToBeginning: () => void now(() => ctl.jump("first")),
-    onSearch: () => void openSearch(),
+    // The lit search button closes it again (with search in the header pill, the bar has no Close of its own).
+    onSearch: () => (search ? search.close() : void openSearch()),
     onMedia: () => gallery.openGrid(),
     onAccess: () => void openAccess(),
     onClosed: () => navigate("/"),
@@ -120,8 +122,9 @@ export function createRoomView({
     onBan: (userId, banned) => void setBanned(userId, banned),
     signal,
   });
-  // Pinned messages (§45): the bar under the header, and Pin / Unpin on each message.
-  // A lazy chunk, loaded the first time the room has pins: a slot holds its place in the top block until then.
+  // Pinned messages (§45): the bar in the header pill after the room name, its list of all pins under the pill (the
+  // floating header redesign), and Pin / Unpin on each message.
+  // A lazy chunk, loaded the first time the room has pins: a slot holds its place in the header until then.
   let pinBar: PinBar | null = null;
   let pinBarLoading = false;
   const pinSlot = h("div", { class: "pin-slot", hidden: true });
@@ -138,6 +141,7 @@ export function createRoomView({
         signal,
       });
       pinSlot.replaceWith(pinBar.el);
+      header.el.after(pinBar.list);
       pinBar.update(room(), me());
     } catch {
       // Offline with the chunk not cached: the pins show the next time the room is drawn.
@@ -355,9 +359,12 @@ export function createRoomView({
     active: () => scope.active,
     signal,
   });
-  // The header (with the status line and search under it) and the footer float over the list, frosted, so the messages
-  // scroll under them (the room view redesign); the list is padded by their heights (--head-h, --foot-h).
-  const top = h("div", { class: "room-top" }, [header.el, pinSlot, notice.el]);
+  // The header and the footer float over the list, frosted, so the messages scroll under them (the room view redesign);
+  // the list is padded by their heights (--head-h, --foot-h). The header is a pill holding the pin bar (and search, once
+  // open); what would make it grow shows under it as cards: search results, the list of all pins, its error and the
+  // status line (the floating header redesign). Not inside the pill: a blur inside its blur wouldn't frost them.
+  header.el.querySelector(".room-heading")!.after(pinSlot);
+  const top = h("div", { class: "room-top" }, [header.el, header.error, notice.el]);
   const shell = h("section", { class: "room", "aria-labelledby": `${vid}-title` }, [
     top,
     h("div", { class: "room-body" }, [bar.el, list, pill]),
@@ -620,10 +627,10 @@ export function createRoomView({
   }
 
   /** The search bar (§29), while open. */
-  let search: { el: HTMLElement; focus(): void } | null = null;
+  let search: Search | null = null;
 
   /**
-   * Open the search bar under the header, or focus it when open. A lazy chunk, loaded the first time; if it can't be
+   * Open the search bar in the header pill, its results under it, or focus it when open. A lazy chunk, loaded the first time; if it can't be
    * (offline, or a new version was deployed), say so.
    */
   async function openSearch() {
@@ -631,7 +638,8 @@ export function createRoomView({
     // While the chunk loads: what is typed meanwhile, for the field once it shows, as Jump to keeps it (QA BUG-243).
     const held = holdKeys(signal);
     try {
-      const { createSearch } = await import("./room/search.ts");
+      const { createSearch, loadStylesheet } = await import("./room/search.ts");
+      await loadStylesheet();
       const toggle = shell.querySelector<HTMLElement>(".search-toggle");
       if (!scope.active || search) return; // opened meanwhile (it has focus)
       const r = room();
@@ -650,7 +658,9 @@ export function createRoomView({
         },
         signal,
       });
-      header.el.after(search.el);
+      // The field takes the room name's place in the pill; the results go under the pill (the floating header redesign).
+      header.el.querySelector(".room-heading")!.after(search.el);
+      header.el.after(search.results);
       toggle?.setAttribute("aria-expanded", "true");
       search.focus();
       typeInto(search.el.querySelector("input"), held.take());

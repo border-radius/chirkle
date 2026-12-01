@@ -19,8 +19,11 @@ export const ENTRIES = Object.freeze({ js: "web/src/main.ts", css: "web/styles/a
  */
 export const VIEWER = Object.freeze({ js: "web/src/views/room/viewer.ts", css: "web/styles/viewer.css" });
 
-/** Message search (§29): a lazy chunk too. Its few styles are in app.css. */
-export const SEARCH = Object.freeze({ js: "web/src/views/room/search.ts" });
+/**
+ * Message search (§29): a lazy chunk with a stylesheet it links (`SEARCH_CSS`), out of app.css since the floating header
+ * redesign styled it in the header pill.
+ */
+export const SEARCH = Object.freeze({ js: "web/src/views/room/search.ts", css: "web/styles/search.css" });
 
 /** The room access dialog (§23.2, §33.10): a lazy chunk and a stylesheet it links (`ACCESS_CSS`). */
 export const ACCESS = Object.freeze({ js: "web/src/views/room/access.ts", css: "web/styles/access.css" });
@@ -144,6 +147,7 @@ export const STATIC_DIR = "web/public";
  * @param {string} accountCssPath Settings' "Your data" and "Delete account" cards' (§43)
  * @param {string} formsCssPath the sidebar's creation cards' (§23.1, §31)
  * @param {string} pinsCssPath the pin bar's (§45)
+ * @param {string} searchCssPath message search's (§29)
  */
 export const viewerDefine = (
   cssPath,
@@ -155,6 +159,7 @@ export const viewerDefine = (
   accountCssPath,
   formsCssPath,
   pinsCssPath,
+  searchCssPath,
 ) => ({
   VIEWER_CSS: JSON.stringify(`/${cssPath}`),
   MEDIA_CSS: JSON.stringify(`/${mediaCssPath}`),
@@ -165,6 +170,7 @@ export const viewerDefine = (
   ACCOUNT_CSS: JSON.stringify(`/${accountCssPath}`),
   FORMS_CSS: JSON.stringify(`/${formsCssPath}`),
   PINS_CSS: JSON.stringify(`/${pinsCssPath}`),
+  SEARCH_CSS: JSON.stringify(`/${searchCssPath}`),
 });
 
 /**

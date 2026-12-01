@@ -18,6 +18,7 @@ import {
   OUTDIR,
   PINS,
   PROFILE,
+  SEARCH,
   STATIC_DIR,
   STATS,
   STATS_OPTIONS,
@@ -61,6 +62,7 @@ const ctx = await esbuild.context({
     { in: PROFILE.css, out: "account" },
     { in: FORMS.css, out: "sidebar-forms" },
     { in: PINS.css, out: "pins" },
+    { in: SEARCH.css, out: "search" },
   ],
   define: viewerDefine(
     "assets/viewer.css",
@@ -72,6 +74,7 @@ const ctx = await esbuild.context({
     "assets/account.css",
     "assets/sidebar-forms.css",
     "assets/pins.css",
+    "assets/search.css",
   ),
   sourcemap: "inline",
   entryNames: "assets/[name]",

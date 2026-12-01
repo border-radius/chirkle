@@ -108,4 +108,22 @@ describe("room view: search (§29)", () => {
     expect(field()).toBeNull();
     expect(document.activeElement).toBe(toggle());
   });
+
+  it("opens in the header pill, its results under the pill, and the lit search button closes it", async () => {
+    const room = await newRoom();
+    await seedMessages(room.id, me.user.id, 3, { text: (i) => `hit ${i}` });
+    await mount(room);
+    toggle().click();
+    await vi.waitFor(() => expect(field()).not.toBeNull());
+    expect(field()!.closest(".room-header")).not.toBeNull();
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    search("hit");
+    await vi.waitFor(() => expect(results()).toHaveLength(3));
+    // Not in the pill: its own frosted card next to it.
+    expect(root.querySelector(".room-header")!.nextElementSibling).toBe(root.querySelector(".search-results"));
+    toggle().click();
+    expect(field()).toBeNull();
+    expect(root.querySelector(".search-results")).toBeNull();
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  });
 });
