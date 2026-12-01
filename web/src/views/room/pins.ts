@@ -61,7 +61,8 @@ export function createPinBar(opts: {
     "aria-expanded": "false",
     "aria-controls": listId, // the list is under the header pill, not next to it
   });
-  const unpin = h("button", { type: "button", class: "icon-button pin-unpin", "aria-label": S.UNPIN, title: S.UNPIN }, "×");
+  // The x icon, not a "×" character: a glyph sits on the text's baseline, lower than the icons beside it.
+  const unpin = h("button", { type: "button", class: "icon-button pin-unpin ic i-x", "aria-label": S.UNPIN, title: S.UNPIN });
   const list = h("ul", { id: listId, class: "pin-list", hidden: true, "aria-label": S.PINNED_MESSAGES });
   const el = h("div", { class: "pin-bar", hidden: true, role: "region", "aria-label": S.PINNED_MESSAGES }, [
     h("div", { class: "pin-row" }, [main, more, unpin]),
