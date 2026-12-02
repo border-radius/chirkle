@@ -768,6 +768,41 @@
           "additionalProperties": false
         }
       ]
+    },
+    "unreadCounts": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/time"
+        },
+        "rooms": {
+          "$ref": "#/$defs/counts"
+        },
+        "ids": {
+          "$ref": "#/$defs/ids"
+        },
+        "inbox": {
+          "$ref": "#/$defs/count"
+        },
+        "inbox_from": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/profile"
+          }
+        },
+        "mentions": {
+          "$ref": "#/$defs/counts"
+        }
+      },
+      "required": [
+        "at",
+        "rooms",
+        "ids",
+        "inbox",
+        "mentions"
+      ],
+      "additionalProperties": false
     }
   },
   "routes": {
@@ -973,39 +1008,7 @@
     "GET /api/chat/unread": {
       "$comment": "Unread counts by room, the rooms with an unread message counted by id only (ids), the inbox's count, who its newest rows are from (inbox_from: at most 3, newest first; since 2026-11-23) and mentions by room (server/unread.go).",
       "schema": {
-        "type": "object",
-        "properties": {
-          "at": {
-            "$ref": "#/$defs/time"
-          },
-          "rooms": {
-            "$ref": "#/$defs/counts"
-          },
-          "ids": {
-            "$ref": "#/$defs/ids"
-          },
-          "inbox": {
-            "$ref": "#/$defs/count"
-          },
-          "inbox_from": {
-            "type": "array",
-            "maxItems": 3,
-            "items": {
-              "$ref": "#/$defs/profile"
-            }
-          },
-          "mentions": {
-            "$ref": "#/$defs/counts"
-          }
-        },
-        "required": [
-          "at",
-          "rooms",
-          "ids",
-          "inbox",
-          "mentions"
-        ],
-        "additionalProperties": false
+        "$ref": "#/$defs/unreadCounts"
       },
       "examples": [
         {
@@ -1060,7 +1063,7 @@
       ]
     },
     "POST /api/chat/reads": {
-      "$comment": "Your read position in a room, after the mark (server/reads.go).",
+      "$comment": "Your read position in a room, after the mark (server/reads.go); with counts: true in the body, also the unread counts as GET /api/chat/unread gives them, taken once the mark is in (since 2026-12-02, PERF.md §16).",
       "schema": {
         "type": "object",
         "properties": {
@@ -1069,6 +1072,9 @@
           },
           "last_read_at": {
             "$ref": "#/$defs/time"
+          },
+          "counts": {
+            "$ref": "#/$defs/unreadCounts"
           }
         },
         "required": [

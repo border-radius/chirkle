@@ -127,21 +127,46 @@ export function createComposer(opts: {
   // so a long room or person name was cut off mid-word.
   let placeholder = "";
   let measure: CanvasRenderingContext2D | null | undefined;
+  /**
+   * The room for the placeholder and its font, as the ResizeObserver last saw them (-1: not yet). Setting a placeholder
+   * while rendering then lays nothing out: measuring the box there made the browser lay the page out in the middle of
+   * every room switch (PERF.md §16).
+   */
+  let room = -1;
+  let font = "";
+  /** A ResizeObserver reports the box (once laid out, and on every change after): the placeholder is fitted there. */
+  const observed = typeof ResizeObserver === "function";
+  const pad = (css: CSSStyleDeclaration) => (Number.parseFloat(css.paddingLeft) || 0) + (Number.parseFloat(css.paddingRight) || 0);
+  // Not the `font` shorthand: it reads "" while font-feature-settings is set (BUG-191).
+  const fontOf = (css: CSSStyleDeclaration) => `${css.fontStyle} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
   function fitPlaceholder() {
     let text = placeholder;
-    measure ??= document.createElement("canvas").getContext?.("2d");
-    const width = textarea.clientWidth - 12;
-    if (measure && width > 0) {
-      // Not the `font` shorthand: it reads "" while font-feature-settings is set (BUG-191).
+    let width = room;
+    if (width < 0 && !observed) {
+      // No ResizeObserver: measure now.
       const css = getComputedStyle(textarea);
-      measure.font = `${css.fontStyle} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+      width = textarea.clientWidth - 12;
+      font = fontOf(css);
+    }
+    measure ??= document.createElement("canvas").getContext?.("2d");
+    if (measure && width > 0) {
+      measure.font = font;
       while (text.length > 1 && measure.measureText(text === placeholder ? text : `${text}…`).width > width) text = text.slice(0, -1);
       if (text !== placeholder) text = `${text.trimEnd()}…`;
     }
     if (textarea.placeholder !== text) textarea.placeholder = text;
   }
-  if (typeof ResizeObserver === "function") {
-    const resizes = new ResizeObserver(fitPlaceholder);
+  if (observed) {
+    const resizes = new ResizeObserver((entries?: ResizeObserverEntry[]) => {
+      const box = entries?.[entries.length - 1]?.contentRect;
+      if (box && box.width > 0) {
+        // The content box comes with the entry; the padding and font are styles, not layout.
+        const css = getComputedStyle(textarea);
+        room = box.width + pad(css) - 12;
+        font = fontOf(css);
+      } else room = -1;
+      fitPlaceholder();
+    });
     resizes.observe(textarea);
     signal.addEventListener("abort", () => resizes.disconnect());
   }

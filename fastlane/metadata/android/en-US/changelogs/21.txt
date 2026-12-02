@@ -1,0 +1,1 @@
+A faster web app: after a reload your rooms show at once, switching rooms takes half the requests, and a burst of messages in other rooms no longer redraws the room list and the tab's icon for each one. With Data Saver on, fewer rooms are loaded ahead. The server can now send the unread counts with a read mark, and answers an unchanged room list without downloading it again.

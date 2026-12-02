@@ -134,20 +134,29 @@ type inboxPerson struct {
 // account for: the client adds the live ones it gets that aren't among them (§18.3, QA BUG-106). `inbox`: the inbox's
 // unseen rows, `inbox_from` who the newest of them are from (inboxFromSQL); `mentions`: per room, the unread mentions of and replies to the caller (§41).
 func unreadRoute(e *core.RequestEvent) error {
-	user := e.Auth
+	counts, err := unreadCounts(e.App, e.Auth)
+	if err != nil {
+		return err
+	}
+	return e.JSON(http.StatusOK, counts)
+}
+
+// unreadCounts: GET /api/chat/unread's answer for user, taken now. POST /api/chat/reads gives it too, when asked
+// (reads.go): the apps refetched the counts after many of their marks.
+func unreadCounts(app core.App, user *core.Record) (map[string]any, error) {
 	at := types.NowDateTime().String()
 	var rows []struct {
 		Room string `db:"room"`
 		N    int    `db:"n"`
 		ID   string `db:"id"`
 	}
-	err := e.App.DB().NewQuery(countsSQL).Bind(dbx.Params{
+	err := app.DB().NewQuery(countsSQL).Bind(dbx.Params{
 		"me":    user.Id,
 		"since": user.GetString("created"),
 		"from":  time.Now().UTC().Add(-accountedFor).Format("2006-01-02 15:04:05.000Z"),
 	}).All(&rows)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	rooms := map[string]int{}
 	ids := []string{}
@@ -158,11 +167,11 @@ func unreadRoute(e *core.RequestEvent) error {
 			rooms[r.Room] = r.N
 		}
 	}
-	inbox, from, mentions, err := inboxCounts(e.App, user)
+	inbox, from, mentions, err := inboxCounts(app, user)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return e.JSON(http.StatusOK, map[string]any{"at": at, "rooms": rooms, "ids": ids, "inbox": inbox, "inbox_from": from, "mentions": mentions})
+	return map[string]any{"at": at, "rooms": rooms, "ids": ids, "inbox": inbox, "inbox_from": from, "mentions": mentions}, nil
 }
 
 // inboxCounts: how many inbox rows user hasn't seen (at most inboxCap): newer than when they last looked at the inbox,

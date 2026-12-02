@@ -42,6 +42,8 @@ var pageKinds = map[string]pageKind{
 }
 
 // roomsRoute: GET /api/chat/rooms → every room the caller can see, by name. Guests: the Open Air rooms (§23.3).
+// Answered with an ETag, as pages are: the web app keeps the list and asks with it, so an unchanged one is a 304
+// (PERF.md §16).
 func roomsRoute(e *core.RequestEvent) error {
 	v := viewerOf(e.Auth)
 	var ids []string
@@ -65,7 +67,7 @@ func roomsRoute(e *core.RequestEvent) error {
 	if err := apis.EnrichRecords(e, items); err != nil {
 		return err
 	}
-	return writePicked(e, e.Request.URL.Query().Get("fields"), items)
+	return tagged(e, map[string]string{"fields": e.Request.URL.Query().Get("fields")}, items)
 }
 
 // messagesRoute: GET /api/chat/rooms/{room}/messages?kind=latest|first|older|newer|changed → the messages. `older` and

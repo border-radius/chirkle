@@ -87,7 +87,7 @@ describe("unread counts (§18.3)", () => {
       await sleep(READ_WINDOW_MS);
       const marks = vi.spyOn(me.api, "markRead");
       await other.api.react(mine.id, "👍", true);
-      await vi.waitFor(() => expect(marks).toHaveBeenCalledWith(r.id, mine.created), { timeout: 5000 });
+      await vi.waitFor(() => expect(marks).toHaveBeenCalledWith(r.id, mine.created, true), { timeout: 5000 }); // with the counts (PERF.md §16)
       await sleep(READ_WINDOW_MS);
       expect(store.get().inbox).toBe(0);
       await other.api.react(there.id, "👍", true);

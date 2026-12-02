@@ -154,11 +154,11 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
   // A session that ran out while the app was closed was never ended (endSession): what it left goes now.
   const expired = api.forgetExpired();
   const store = createStore<AppState>({ ...initialState(), user: api.currentUser(), away: document.visibilityState === "hidden" });
-  const sync = createSync({ api, store });
+  const cache = createCache();
+  const sync = createSync({ api, store, cache });
   const unread = createUnread({ api, store });
   const collections = createCollections({ api, store });
   const drafts = createDrafts(() => store.get().user?.id ?? "");
-  const cache = createCache();
   if (expired) {
     drafts.clear(expired);
     forgetCached(cache);

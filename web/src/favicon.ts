@@ -17,31 +17,6 @@ export const badgeLabel = (n: number): string => (n <= 0 ? "" : n > 99 ? "99+" :
 
 /** The app icon, a speech bubble (`web/public/icons/icon.svg`, which `index.html` names too): the favicon as it is. */
 export const ICON = "/icons/icon.svg";
-let icon: HTMLImageElement | undefined;
-
-/** The icon with a red badge holding `label`, drawn on a canvas: a PNG data: URL. */
-export async function badgedIcon(label: string): Promise<string> {
-  icon ??= Object.assign(new Image(), { src: ICON });
-  await icon.decode();
-  const c = document.createElement("canvas");
-  c.width = c.height = 64;
-  const g = c.getContext("2d") as CanvasRenderingContext2D;
-  g.scale(2, 2);
-  g.drawImage(icon, 0, 0, 32, 32);
-  // Wider for more digits; the text is the largest that fits.
-  const w = label.length === 1 ? 20 : label.length === 2 ? 26 : 32;
-  g.beginPath();
-  g.roundRect(32 - w, 0, w, 20, 10);
-  g.fillStyle = "#d1213b";
-  g.fill();
-  g.lineWidth = 1.5;
-  g.strokeStyle = g.fillStyle = "#fff";
-  g.stroke();
-  g.font = `700 ${label.length === 3 ? 13 : 16}px Arial,Helvetica,sans-serif`;
-  g.textAlign = "center";
-  g.fillText(label, 32 - w / 2, 15);
-  return c.toDataURL();
-}
 
 /** The tab's title: the unread count, the open room and the site's title, e.g. "(3) #general – Chirkle". */
 export function tabTitle(s: AppState, label: string): string {
@@ -50,14 +25,22 @@ export function tabTitle(s: AppState, label: string): string {
   return label ? `(${label}) ${title}` : title;
 }
 
+/** At most one new icon in this long: a burst of messages in a background tab drew and encoded one each (PERF.md §16). */
+export const ICON_GAP_MS = 500;
+/** Drawn by a chunk of its own, loaded once there is a count: not on the first load's path (PERF.md §16). */
+const iconFor = (label: string): Promise<string> => import("./favicon-badge.ts").then((m) => m.badgedIcon(ICON, label)).catch(() => ICON);
+
 /** Keep the favicon and the title in step with the unread counts. Returns a function that stops it. */
 export function startFavicon(store: Store<AppState>, doc: Document = document): () => void {
   const title = doc.title;
   let shown: string | null = null;
+  /** When the icon last changed, and the change waiting for ICON_GAP_MS to pass. */
+  let iconAt = Number.NEGATIVE_INFINITY;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
   // Firefox ignores a new href on the icon's <link>, so each change puts in a fresh one, once its icon is drawn and
   // only if no newer count came in meanwhile. The count is on it as `data-badge` too.
   const setIcon = async (label: string) => {
-    const href = label ? await badgedIcon(label).catch(() => ICON) : ICON;
+    const href = label ? await iconFor(label) : ICON;
     if (label !== shown) return;
     const link = doc.createElement("link");
     link.rel = "icon";
@@ -70,7 +53,19 @@ export function startFavicon(store: Store<AppState>, doc: Document = document): 
     const label = badgeLabel(totalUnread(s));
     if (label !== shown) {
       shown = label;
-      void setIcon(label);
+      // The title changes at once; the icon at most every ICON_GAP_MS, with the latest count.
+      if (!waiting) {
+        const wait = iconAt + ICON_GAP_MS - performance.now();
+        if (wait <= 0) {
+          iconAt = performance.now();
+          void setIcon(label);
+        } else
+          waiting = setTimeout(() => {
+            waiting = undefined;
+            iconAt = performance.now();
+            if (shown !== null) void setIcon(shown);
+          }, wait);
+      }
     }
     const t = tabTitle(s, label);
     if (doc.title !== t) doc.title = t;
@@ -90,6 +85,8 @@ export function startFavicon(store: Store<AppState>, doc: Document = document): 
   });
   return () => {
     off();
+    clearTimeout(waiting);
+    waiting = undefined;
     doc.title = title;
     shown = "";
     void setIcon("");

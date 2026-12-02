@@ -549,6 +549,27 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
     );
   }
 
+  /**
+   * New counts are drawn at most once a frame: the first at once, those that come before the next frame together in
+   * it. A burst of messages in other rooms (or in this one, with the tab away) rebuilt the list once each (PERF.md §16);
+   * a hidden tab, which has no frames, draws the latest when it shows again.
+   */
+  const counts = { frame: 0, dirty: false };
+  function renderCounts() {
+    if (counts.frame) {
+      counts.dirty = true;
+      return;
+    }
+    render();
+    counts.frame = requestAnimationFrame(() => {
+      counts.frame = 0;
+      if (counts.dirty) {
+        counts.dirty = false;
+        renderCounts();
+      }
+    });
+  }
+
   function render() {
     if (!scope.active) return;
     if (guest()) return renderGuest();
@@ -635,7 +656,11 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
     const row = nav.querySelector<HTMLElement>('a[aria-current="page"]');
     if (id && !row?.offsetParent) return;
     revealed = id;
-    if (!row) return;
+    if (row) bringIntoSight(row);
+  }
+
+  /** Scroll the list just enough for `row` to be whole in sight. */
+  function bringIntoSight(row: HTMLElement) {
     const r = row.getBoundingClientRect();
     const n = nav.getBoundingClientRect();
     // The sidebar's header floats over the top of the list (its padding): a row under it is out of sight too.
@@ -699,20 +724,24 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
           if (
             s.rooms !== prev.rooms ||
             s.hidden !== prev.hidden ||
-            s.unread !== prev.unread ||
-            s.inbox !== prev.inbox ||
-            s.inboxFrom !== prev.inboxFrom ||
-            s.mentions !== prev.mentions ||
             s.activeRoomId !== prev.activeRoomId ||
             s.collections !== prev.collections ||
             s.activeCollectionId !== prev.activeCollectionId ||
             s.user !== prev.user ||
             s.roomsStatus !== prev.roomsStatus
-          )
+          ) {
+            counts.dirty = false;
             render();
+          } else if (s.unread !== prev.unread || s.inbox !== prev.inbox || s.inboxFrom !== prev.inboxFrom || s.mentions !== prev.mentions)
+            renderCounts();
           if (s.site !== prev.site || s.user !== prev.user) renderEnds();
         }),
       );
+      scope.defer(() => {
+        cancelAnimationFrame(counts.frame);
+        counts.frame = 0;
+        counts.dirty = false;
+      });
       // A room's page is asked for as its link is pressed, or once the pointer rests on it (PERF.md §5).
       const roomOf = (e: Event) => (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="/r/"]')?.pathname.slice(3);
       let resting: ReturnType<typeof setTimeout> | undefined;
@@ -735,6 +764,19 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
         on,
       );
       nav.addEventListener("pointerout", () => clearTimeout(resting), on);
+      // A row clicked to open it is brought into sight now, while the list is laid out still: after the render that
+      // follows, measuring it made the browser lay out the whole list again on every switch (PERF.md §16).
+      nav.addEventListener(
+        "click",
+        (e) => {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          const link = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="/r/"], a[href^="/c/"]');
+          if (!link) return;
+          bringIntoSight(link);
+          revealed = link.pathname.slice(3);
+        },
+        on,
+      );
       scope.defer(() => clearTimeout(resting));
       renderAlert();
       render();

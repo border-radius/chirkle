@@ -600,3 +600,53 @@ text, two authors):
 
 Real messages repeat less than these, so expect less than 10× on pages; the assets' numbers are the build's own. A
 proxy in front that compresses already sees no change: it gets the compressed answer, or asks for identity.
+
+## 16. 2026-12-02: the web client, fewer layouts and requests
+
+A profile (§4's scenarios with Chrome's CPU profiler, its samples mapped to sources through `pb_public/assets/*.map`,
+plus the requests each scenario made) found layouts forced in the middle of room switches, a rebuild of the room list
+and a new favicon for every incoming message, a reload that waited for the room list as if it were the first visit,
+and two requests on each switch that the store or the answer before them already had. What was changed:
+
+- **The header and footer heights** (`views/room.ts`): the ResizeObserver read one height, wrote it, then read the
+  other, which laid the page out a second time; both are read first, and written only when changed.
+- **The composer's placeholder** (`room/composer.ts`) is fitted with the box and font its ResizeObserver reports,
+  not measured while rendering (which laid the page out in every switch).
+- **The open room's row** (`views/rooms.ts` `reveal`): a row clicked to open it is brought into sight at the click,
+  while the list is laid out still, not measured after the render that follows.
+- **The favicon** (`favicon.ts`) changes at most every 500 ms, with the latest count, and is drawn by a chunk of its
+  own (`favicon-badge.ts`), loaded once there is a count. The title still changes at once.
+- **New counts in the room list** are drawn at most once a frame (the first at once), as the room view draws its
+  changes (§5); a hidden tab, which has no frames, draws the latest when it shows.
+- **The room list is kept** (`cache.ts` `putList`, `sync.ts`): after a reload the sidebar shows it while the server
+  answers, and it is asked for with its ETag (`GET /api/chat/rooms` has one now, as pages have, `server/lists.go`), so an
+  unchanged list is a `304`. The tag is in localStorage, so it goes with the first request, before IndexedDB answers.
+- **No room fetched on a switch** (`room/controller.ts`) when the loaded list has it: its live events keep it current.
+- **The counts come with the read mark** (`POST /api/chat/reads` with `counts: true`, `server/reads.go`), where the
+  web refetched them right after; and the tab's own mark, coming back as a `room_reads` event once another room is
+  open, is no longer taken for a read on another device (which refetched the counts on every switch).
+- **Warming 10 rooms instead of 30 with Data Saver on** (`prefetch.ts` `warmCount`; Chromium only).
+
+Tried and left out, by measurement: **`content-visibility: auto` on the message rows** (behind `@supports
+(overflow-anchor: auto)`, for Safari's lack of scroll anchoring): 8 s of history scrolling had the same layout time and
+long tasks (2,196 against 2,097 ms) at 4×: the list's cost is styles and painting, not layout. **`overflow-anchor`
+instead of `restoreAnchor`**: the list has it already; the manual restore stays for Safari.
+
+Numbers (§4, `npm run profile:web`, 4× CPU, 80 ms latency; this machine, the client before and after; ms):
+
+| | Before | After |
+|---|---|---|
+| Cold load: rooms / messages shown | 998 / 1,345 | 850 / 1,100 |
+| Reload: rooms / messages shown | 963 / 963 | 694 / 694 |
+| Switch to a room not visited yet (median) | 240 | 201 |
+| Switch back to one of the last 3 rooms | 139 | 111 |
+| Switch after resting on the link 250 ms | 209 | 148 |
+| History scroll frames p50 / p95 | 26 / 71 | 24 / 67 |
+| 60 incoming messages: long tasks | 1,964 | 1,933 |
+| Requests per switch to a room not visited yet | 4 | 2 |
+| Requests per switch back to a kept room | 2 | 1 |
+
+The 60 messages' scripting went from about 600 to 120 ms (favicon 262 → 35 ms, room list 157 → 84 ms); their long
+tasks hardly moved because what is left is the browser's own style recalculation (about 580 ms, 30 recalculations):
+a next candidate is the `#app:has(…)` selectors, whose subject is the app's root. Numbers move by 10–30% between runs
+(§5): the requests are exact.

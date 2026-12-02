@@ -56,6 +56,8 @@ only.
 
 Since 2026-11-10 (mentions, DESIGN.md §41) `users` has `handle` (in `fields.user`; set by its owner, refused with the reason when taken or malformed) and `messages` has `mentions` (in `fields.message`; the server's, what a client sends with a create is replaced, an update changing it is refused). `inbox` and `inbox_reads` have no API rules.
 
+Since 2026-12-02 `POST /api/chat/reads` takes `counts: true`: its answer then also has `counts`, what `GET /api/chat/unread` answers, taken once the mark is stored. The web asks with the marks after which it used to refetch the counts (docs/PERF.md §16); without it the answer is as before.
+
 Since 2026-11-22 `room_reads` has `reactions_seen_at` (DESIGN.md §41.4): when you last marked the room read (`POST /api/chat/reads`, even at the same position); a reaction to a message read there before then is not new in the inbox. Apps read it from no field: they mark again when a reaction comes in on `chat/inbox` for the room open.
 
 Since 2026-11-09 (usage statistics, DESIGN.md §40) `site` has `no_stats` (hidden), and the realtime subscribe
@@ -102,7 +104,7 @@ escapes, at most 20 searches at once per person or guest IP, then one every 2 s,
 (signed in; other people's DMs, replies to you and, since 2026-11-10, mentions of you, and every message of the `every` rooms; rooms you can't see left
 out). All answer a plain array of
 records, with `expand` and `fields` as the records API takes them, and see what its rules let the caller see (a room you can't
-see has no messages). A message page also has an `ETag` (of its body, `expand` and `fields`) and `Cache-Control: no-store`: asked again with `If-None-Match`, an unchanged page is `304` with no body, so a client that kept the page shows it as it is (the web, since 2026-11-03, docs/PERF.md §5; the app doesn't ask). The app falls back to the records API when a route answers 404 (a server from before the
+see has no messages). A message page also has an `ETag` (of its body, `expand` and `fields`) and `Cache-Control: no-store`: asked again with `If-None-Match`, an unchanged page is `304` with no body, so a client that kept the page shows it as it is (the web, since 2026-11-03, docs/PERF.md §5; the app doesn't ask). So does the room list, since 2026-12-02 (the web keeps it and asks with its tag on every load, docs/PERF.md §16). The app falls back to the records API when a route answers 404 (a server from before the
 routes; it can talk to servers it doesn't control). `tests/integration/lists.test.ts` and `search.test.ts` check each
 answer against the records API's answer for the filter it replaces; the app's `LegacyServerTest` runs the same session
 against a current server and one without the routes (or an old release's hooks, `-Pchirkle.legacyHooks=…`).

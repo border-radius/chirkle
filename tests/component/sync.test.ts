@@ -3,7 +3,7 @@ import { ApiError } from "../../web/src/api.ts";
 import type { Room } from "../../web/src/lib/types.ts";
 import { type AppState, createStore, initialState, markHidden, type Store, upsertRoom } from "../../web/src/store.ts";
 import { createSync, type Sync } from "../../web/src/sync.ts";
-import { instrument, intercept, newApi, type SignedUp, signedUp, subscribed, uniq } from "../support/api.ts";
+import { instrument, intercept, memoryCache, newApi, type SignedUp, signedUp, subscribed, uniq } from "../support/api.ts";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -39,6 +39,63 @@ describe("sync (room list + hidden rows)", () => {
     await ready();
     expect(store.get().rooms.get(r.id)).toEqual(r);
     expect(store.get().hidden.get(r.id)).toBe(row.id);
+  });
+
+  describe("the kept list (PERF.md §16)", () => {
+    it("keeps the list with its tag; the next start shows it while loading, and an unchanged list is a 304", async () => {
+      const r = await me.api.createRoom(`room-${uniq()}`);
+      const row = await me.api.hideRoom(r.id);
+      const cache = memoryCache();
+      sync = createSync({ api: me.api, store, cache });
+      sync.start();
+      await ready();
+      await vi.waitFor(() => expect(cache.listTag(me.user.id)).toMatch(/^"[0-9a-f]{32}"$/));
+      const kept = (await cache.getList(me.user.id))!;
+      expect(kept.rooms.map((x) => x.id)).toContain(r.id);
+      expect(kept.hidden).toContainEqual([r.id, row.id]);
+      expect(await cache.getList("someone-else")).toBeUndefined();
+      sync.stop();
+
+      // A reload: the kept list shows before the server answers, which it does without a body.
+      store = createStore<AppState>({ ...initialState(), user: me.user });
+      let answer: () => void = () => {};
+      const held = new Promise<void>((resolve) => (answer = resolve));
+      let sent: string | undefined;
+      intercept(me.api, "listRooms", (original) => async (signal, k) => {
+        sent = k?.tag;
+        await held;
+        return original(signal, k);
+      });
+      sync = createSync({ api: me.api, store, cache });
+      sync.start();
+      await vi.waitFor(() => expect(store.get().rooms.get(r.id)).toEqual(r));
+      expect(store.get().hidden.get(r.id)).toBe(row.id);
+      expect(store.get().roomsStatus).toBe("loading");
+      expect(sent).toBe(kept.tag);
+      answer();
+      await ready();
+      expect(store.get().rooms.get(r.id)).toEqual(r);
+    });
+
+    it("a tag whose list is gone (storage cleared) asks again without it", async () => {
+      await me.api.createRoom(`room-${uniq()}`);
+      const cache = memoryCache();
+      sync = createSync({ api: me.api, store, cache });
+      sync.start();
+      await ready();
+      await vi.waitFor(() => expect(cache.listTag(me.user.id)).toBeDefined());
+      sync.stop();
+      const tag = cache.listTag(me.user.id);
+      vi.spyOn(cache, "getList").mockResolvedValue(undefined);
+      vi.spyOn(cache, "listTag").mockReturnValue(tag);
+      const lists = vi.spyOn(me.api, "listRooms");
+      store = createStore<AppState>({ ...initialState(), user: me.user });
+      sync = createSync({ api: me.api, store, cache });
+      sync.start();
+      await ready();
+      expect(lists).toHaveBeenCalledTimes(1);
+      expect(store.get().rooms.size).toBeGreaterThan(0);
+    });
   });
 
   it("counts its load in listLoads while it is out (§7.9)", async () => {

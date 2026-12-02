@@ -22,15 +22,34 @@ export interface Kept {
   tag?: string | undefined;
 }
 
+/**
+ * The room list and your hidden rooms as the last load got them, with the list's ETag (PERF.md §16): after a reload the
+ * sidebar shows them while the server answers, and an unchanged list comes without a body.
+ */
+export interface KeptList {
+  rooms: Room[];
+  /** [room, hidden_rooms row id] pairs. */
+  hidden: [string, string][];
+  tag: string;
+}
+
 export interface Cache {
   /** The room as `user` ("" for a guest) last saw it, if kept. */
   get(user: string, roomId: string): Promise<Kept | undefined>;
   put(user: string, roomId: string, kept: Kept): void;
   /** The room as kept in memory, at once: undefined when it is only in IndexedDB (or not kept). */
   peek(user: string, roomId: string): Kept | undefined;
-  /** Forget every room. */
+  /** The room list as `user` last loaded it, if kept. */
+  getList(user: string): Promise<KeptList | undefined>;
+  /** The kept list's tag, at once (from localStorage): the list is asked for with it before IndexedDB has answered. */
+  listTag(user: string): string | undefined;
+  putList(user: string, list: KeptList): void;
+  /** Forget every room, and the list. */
   clear(): void;
 }
+
+/** The room list's key in the store: no room id is empty. */
+const LIST = "";
 
 const STORE = "rooms";
 
@@ -94,6 +113,9 @@ export function createCache(name = "chat"): Cache {
       return Promise.resolve(undefined); // the connection was closed (the browser does that, e.g. when storage is cleared)
     }
   };
+  /** The kept list's tag and whose it is, in localStorage: read at once, unlike IndexedDB. */
+  const TAG = `${name}.list`;
+  let list: (KeptList & { user: string }) | undefined;
   try {
     // Nothing left (null) throws here.
     const [roomId, row] = JSON.parse(localStorage.getItem(LEFT) as string) as [string, Kept & { user: string }];
@@ -116,8 +138,32 @@ export function createCache(name = "chat"): Cache {
       void run("readwrite", (s) => s.put(row, roomId));
       if (leaving) left([roomId, row]);
     },
+    async getList(user) {
+      const kept = list ?? (await run<(KeptList & { user: string }) | undefined>("readonly", (s) => s.get(LIST)));
+      return kept?.user === user ? kept : undefined;
+    },
+    listTag(user) {
+      try {
+        const kept = JSON.parse(localStorage.getItem(TAG) as string) as { user: string; tag: string };
+        return kept.user === user ? kept.tag : undefined;
+      } catch {
+        return undefined;
+      }
+    },
+    putList(user, kept) {
+      const row = { ...kept, user };
+      list = row;
+      void run("readwrite", (s) => s.put(row, LIST));
+      try {
+        localStorage.setItem(TAG, JSON.stringify({ user, tag: kept.tag }));
+      } catch {}
+    },
     clear() {
       mem.clear();
+      list = undefined;
+      try {
+        localStorage.removeItem(TAG);
+      } catch {}
       left();
       void run("readwrite", (s) => s.clear());
     },

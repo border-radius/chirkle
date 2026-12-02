@@ -4,7 +4,7 @@
 import { inject, vi } from "vitest";
 import { createRoomActions } from "../../web/src/actions.ts";
 import { type Api, createApi } from "../../web/src/api.ts";
-import type { Cache, Kept } from "../../web/src/cache.ts";
+import type { Cache, Kept, KeptList } from "../../web/src/cache.ts";
 import { createCollections } from "../../web/src/collections.ts";
 import type { Ctx } from "../../web/src/context.ts";
 import { createDrafts } from "../../web/src/drafts.ts";
@@ -293,8 +293,16 @@ export function viewContext(api: Api, store: Store<AppState>, navigate: (hash: s
 /** cache.ts without IndexedDB (happy-dom has none): the same contract, in a Map. */
 export function memoryCache(): Cache & { rooms: Map<string, Kept & { user: string }> } {
   const rooms = new Map<string, Kept & { user: string }>();
+  let list: (KeptList & { user: string }) | undefined;
   return {
     rooms,
+    async getList(user) {
+      return list?.user === user ? structuredClone(list) : undefined;
+    },
+    listTag: (user) => (list?.user === user ? list.tag : undefined),
+    putList(user, kept) {
+      list = { ...structuredClone(kept), user };
+    },
     async get(user, roomId) {
       const kept = rooms.get(roomId);
       return kept?.user === user ? kept : undefined;
@@ -304,7 +312,10 @@ export function memoryCache(): Cache & { rooms: Map<string, Kept & { user: strin
       return kept?.user === user ? kept : undefined;
     },
     put: (user, roomId, kept) => void rooms.set(roomId, { ...structuredClone(kept), user }),
-    clear: () => rooms.clear(),
+    clear: () => {
+      rooms.clear();
+      list = undefined;
+    },
   };
 }
 

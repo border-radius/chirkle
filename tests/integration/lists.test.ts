@@ -101,6 +101,27 @@ describe("the room list and message pages as routes", () => {
     expect((await get(changed.headers.get("etag")!, other.pb.authStore.token)).status).not.toBe(304);
   });
 
+  it("the room list has an ETag too: unchanged is 304, a change is a new tag (PERF.md §16)", async () => {
+    const listUrl = `${me.pb.baseURL}/api/chat/rooms?fields=id,name`;
+    const get = (tag = "") =>
+      fetch(listUrl, { headers: { Authorization: me.pb.authStore.token, ...(tag ? { "If-None-Match": tag } : {}) } });
+    // Other files create public rooms meanwhile, which are in this list too: one quiet moment is enough.
+    let unchanged = false;
+    for (let i = 0; i < 5 && !unchanged; i++) {
+      const first = await get();
+      expect(first.status).toBe(200);
+      expect(first.headers.get("cache-control")).toBe("no-store");
+      const again = await get(first.headers.get("etag")!);
+      unchanged = again.status === 304 && (await again.text()) === "";
+    }
+    expect(unchanged).toBe(true);
+    const before = (await get()).headers.get("etag")!;
+    await me.pb.collection("rooms").update(room.id, { name: `renamed-${uniq()}` });
+    const after = await get(before);
+    expect(after.status).toBe(200);
+    expect(after.headers.get("etag")).not.toBe(before);
+  });
+
   it("only messages that may have attachments, with files=1", async () => {
     expect(ids(await route({ files: "1" }))).toEqual([sent[3]!.id]);
   });

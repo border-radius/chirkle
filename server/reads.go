@@ -134,8 +134,10 @@ func reactionsUnseen(app core.App, read *core.Record) bool {
 	return err != nil || n > 0
 }
 
-// route: POST /api/chat/reads { room, at? }: the caller has read `room` up to `at` (a message's `created`; default
-// now). Never moves the read position back, and never past now. Idempotent. → { room, last_read_at }. It also notes
+// route: POST /api/chat/reads { room, at?, counts? }: the caller has read `room` up to `at` (a message's `created`; default
+// now). Never moves the read position back, and never past now. Idempotent. → { room, last_read_at }, and with
+// `counts: true` also `counts`: GET /api/chat/unread's answer, taken once the mark is stored (one request where the web
+// app made two, PERF.md §16). It also notes
 // that they were reading the room now (reactions_seen_at): the reactions to messages they have read there, so far, are
 // seen (§41.4); the apps mark again, at the same position, when one comes in while they read.
 func (r *reads) route(e *core.RequestEvent) error {
@@ -166,9 +168,21 @@ func (r *reads) route(e *core.RequestEvent) error {
 			at = now
 		}
 	}
+	withCounts, _ := info.Body["counts"].(bool)
+	answer := func(lastRead string) error {
+		out := map[string]any{"room": roomID, "last_read_at": lastRead}
+		if withCounts {
+			counts, err := unreadCounts(e.App, user)
+			if err != nil {
+				return err
+			}
+			out["counts"] = counts
+		}
+		return e.JSON(http.StatusOK, out)
+	}
 	// Already read that far, and no reaction since the last mark: nothing to write.
 	if row, _ := findRead(e.App, user.Id, roomID); row != nil && !at.After(row.GetDateTime("last_read_at")) && !reactionsUnseen(e.App, row) {
-		return e.JSON(http.StatusOK, map[string]string{"room": roomID, "last_read_at": row.GetString("last_read_at")})
+		return answer(row.GetString("last_read_at"))
 	}
 	m := &readMark{user: user.Id, room: roomID, at: at, seen: now, done: make(chan readDone, 1)}
 	select {
@@ -181,5 +195,5 @@ func (r *reads) route(e *core.RequestEvent) error {
 	if d.err != nil {
 		return errors.Join(errors.New("marking a room read"), d.err)
 	}
-	return e.JSON(http.StatusOK, map[string]string{"room": roomID, "last_read_at": d.at})
+	return answer(d.at)
 }

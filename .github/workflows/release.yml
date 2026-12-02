@@ -4,7 +4,7 @@ name: Release
 # `v<version>`, after `npm run release -- <version>` set that version in package.json and the app. This checks both
 # say it, attaches the signed APK (android-release.yml) and the console client's binaries (docs/CLI.md §7) and stages the npm package; F-Droid finds the v tag itself. A maintainer then approves it on npmjs.com (2FA), which publishes it.
 # Pushing a new version to master is enough: once CI passes on that push, the `auto` job tags v<version> and publishes
-# the Release itself, its notes the store changelog and the commits since the last tag (ANDROID.md §28.8).
+# the Release itself, its notes the version's section of CHANGELOG.md (ANDROID.md §28.8).
 on:
   workflow_run:
     workflows: [CI]
@@ -48,17 +48,12 @@ jobs:
           if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
             echo "$tag exists already: nothing to release."; exit 0
           fi
-          code=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' android/app/build.gradle.kts)
           prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || true)
           notes="$RUNNER_TEMP/notes.md"
-          {
-            if [ -f "fastlane/metadata/android/en-US/changelogs/$code.txt" ]; then
-              cat "fastlane/metadata/android/en-US/changelogs/$code.txt"; echo
-            fi
-            echo "### Changes"
-            git log --no-merges --pretty='- %s' ${prev:+"$prev..HEAD"} | grep -v -E '^- (Release|Bump( version)? to) v?[0-9]' | head -n 30 || true
-            if [ -n "$prev" ]; then echo; echo "**Full changelog**: https://github.com/$GITHUB_REPOSITORY/compare/$prev...$tag"; fi
-          } > "$notes"
+          # The notes are what CHANGELOG.md says of this version, not the commits: a version without its section
+          # isn't released (write it, push again).
+          node scripts/release-notes.mjs "$v" > "$notes" || { echo "::error::CHANGELOG.md has no section for $v"; exit 1; }
+          if [ -n "$prev" ]; then printf '\n**Full changelog**: https://github.com/%s/compare/%s...%s\n' "$GITHUB_REPOSITORY" "$prev" "$tag" >> "$notes"; fi
           # The token may not tag a commit that changes .github/workflows/ (no `workflows` permission): bump the
           # version in a commit of its own, or publish that Release by hand.
           gh release create "$tag" --target "$SHA" --title "$tag" --notes-file "$notes"

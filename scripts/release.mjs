@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // `npm run release -- <version>`: give the npm package and the Android app the next version (docs/ANDROID.md §28.7).
 // Sets package.json's version and the app's versionName, adds one to versionCode, and starts the store changelog for
-// it. Then commit, push, and publish a GitHub Release with the new tag v<version>: release.yml does the rest.
+// it, and the version's section in CHANGELOG.md (the GitHub Release's notes, docs/ANDROID.md §28.8). Then write both,
+// commit and push to master: release.yml does the rest.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -12,6 +13,7 @@ const PKG = join(ROOT, "package.json");
 const GRADLE = join(ROOT, "android/app/build.gradle.kts");
 const RECIPE = join(ROOT, "android/fdroid/com.chirkle.android.yml");
 const CHANGELOGS = join(ROOT, "fastlane/metadata/android/en-US/changelogs");
+const CHANGELOG = join(ROOT, "CHANGELOG.md");
 
 /** @param {string} message @returns {never} */
 function fail(message) {
@@ -65,10 +67,19 @@ writeFileSync(RECIPE, recipe);
 const changelog = join(CHANGELOGS, `${code}.txt`);
 if (!existsSync(changelog)) writeFileSync(changelog, "Fixes.\n");
 
+// The new version's section, above the others ("Fixes." until written: the Release workflow refuses that).
+const log = existsSync(CHANGELOG) ? readFileSync(CHANGELOG, "utf8") : "# Changelog\n";
+if (!log.split("\n").some((l) => l === `## ${version}` || l.startsWith(`## ${version} `))) {
+  const section = `## ${version} (${new Date().toISOString().slice(0, 10)})\n\nFixes.\n\n`;
+  const at = log.search(/^## /m);
+  writeFileSync(CHANGELOG, at < 0 ? `${log.trimEnd()}\n\n${section}` : log.slice(0, at) + section + log.slice(at));
+}
+
 console.log(`npm package ${oldPkg} → ${version}, app ${oldName} → ${version} (versionCode ${code}).
 Next:
-  1. Write the app's release notes in fastlane/metadata/android/en-US/changelogs/${code}.txt (500 characters at most).
+  1. Write the app's release notes in fastlane/metadata/android/en-US/changelogs/${code}.txt (500 characters at most),
+     and the version's section in CHANGELOG.md (the GitHub Release's notes).
   2. Commit and push to master (not in a commit that changes .github/workflows/).
-  3. Once CI passes, the Release workflow tags v${version}, publishes the Release with a changelog,
+  3. Once CI passes, the Release workflow tags v${version}, publishes the Release with its CHANGELOG.md section,
      attaches the APK and the console client, and stages chirkle@${version} on npm.
   4. Approve the staged package on npmjs.com (or: npm stage approve <id>).`);

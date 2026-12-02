@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../web/src/api.ts";
 import { newId } from "../../web/src/lib/id.ts";
 import type { Room } from "../../web/src/lib/types.ts";
-import { createPrefetch, type Prefetch } from "../../web/src/prefetch.ts";
+import { createPrefetch, type Prefetch, warmCount } from "../../web/src/prefetch.ts";
 import { type AppState, bumpUnread, clearUnread, createStore, initialState, type Store } from "../../web/src/store.ts";
 import { type Controls, instrument, intercept, memoryCache, type SignedUp, seedMessages, signedUp, uniq } from "../support/api.ts";
 
@@ -232,5 +232,14 @@ describe("prefetching rooms with unread messages (§7.5)", () => {
     store.set(bumpUnread(room.id));
     await sleep(100);
     expect(net.calls("page")).toBe(0);
+  });
+});
+
+describe("how many rooms are warmed (PERF.md §16)", () => {
+  const nav = (connection?: object) => ({ connection }) as unknown as Navigator;
+  it("30, or 10 with Data Saver on", () => {
+    expect(warmCount(nav())).toBe(30);
+    expect(warmCount(nav({ effectiveType: "4g" }))).toBe(30);
+    expect(warmCount(nav({ effectiveType: "4g", saveData: true }))).toBe(10);
   });
 });

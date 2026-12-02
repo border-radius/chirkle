@@ -4,10 +4,20 @@
 // Unread counts have their own service (unread.ts).
 
 import type { Api } from "./api.ts";
+import type { Cache, KeptList } from "./cache.ts";
+import type { Room } from "./lib/types.ts";
 import { createScope, type Scope } from "./scope.ts";
 import { type AppState, listLoad, markHidden, removeRoom, type Store, unmarkHidden, upsertRoom } from "./store.ts";
 
 type Update = ReturnType<typeof upsertRoom>;
+
+/**
+ * The rooms as a list load or a live event gave them: current while the list is loaded. Not one an action's answer
+ * gave (a DM opened, a room created): it may be older than the events that came before it, e.g. without the `shared`
+ * a linked instance added meanwhile. A room view fetches the room only when the store's copy isn't one of these
+ * (PERF.md §16).
+ */
+export const listed = new WeakSet<Room>();
 
 export interface Sync {
   /** Load and subscribe, as whoever is logged in now (or as a guest). */
@@ -18,7 +28,11 @@ export interface Sync {
   reload(): Promise<void>;
 }
 
-export function createSync({ api, store }: { api: Api; store: Store<AppState> }): Sync {
+/**
+ * With `cache`, the room list is kept (PERF.md §16): the first load shows the kept one (still "loading") while the
+ * server answers, and asks with its ETag, so an unchanged list comes without a body.
+ */
+export function createSync({ api, store, cache }: { api: Api; store: Store<AppState>; cache?: Cache }): Sync {
   /** The current run; callbacks hold on to theirs, so a restart can't revive them. */
   let scope: Scope | null = null;
 
@@ -43,8 +57,10 @@ export function createSync({ api, store }: { api: Api; store: Store<AppState> })
    * opened doesn't vanish (QA BUG-107).
    */
   let changed = { rooms: new Set<string>(), hidden: new Set<string>() };
+  /** Set while the kept list goes into the store: that is no change a load's answer must give way to. */
+  let seeding = false;
   const track = (st: AppState, prev: AppState) => {
-    if (inFlight)
+    if (inFlight && !seeding)
       for (const k of ["rooms", "hidden"] as const)
         for (const id of new Set([...st[k].keys(), ...prev[k].keys()])) if (st[k].get(id) !== prev[k].get(id)) changed[k].add(id);
   };
@@ -54,15 +70,47 @@ export function createSync({ api, store }: { api: Api; store: Store<AppState> })
     return answer;
   }
 
+  /** Show the kept list, unless a load answered first or the store has rooms already (a live event, another run). */
+  function seed(s: Scope, seq: number, kept: KeptList | undefined) {
+    const now = store.get();
+    if (!kept || !s.active || applied >= seq || now.roomsStatus === "ready" || now.rooms.size || now.hidden.size) return;
+    seeding = true;
+    try {
+      store.set({ rooms: new Map(kept.rooms.map((x) => [x.id, x])), hidden: new Map(kept.hidden) });
+    } finally {
+      seeding = false;
+    }
+  }
+
   async function load(s: Scope) {
     const seq = ++issued;
     if (!inFlight++) changed = { rooms: new Set<string>(), hidden: new Set<string>() };
-    if (store.get().roomsStatus !== "ready") store.set({ roomsStatus: "loading" });
+    const first = store.get().roomsStatus !== "ready";
+    if (first) store.set({ roomsStatus: "loading" });
     store.set(listLoad(1));
+    const user = api.currentUser()?.id ?? "";
+    const kept = cache?.getList(user).catch(() => undefined);
+    if (first) void kept?.then((k) => seed(s, seq, k));
+    const sent = cache?.listTag(user);
+    let tag = "";
     try {
-      const [rooms, hidden] = await Promise.all([api.listRooms(s.signal), guest ? [] : api.listHidden(s.signal)]);
+      const [rooms, hidden] = await Promise.all([
+        api.listRooms(
+          s.signal,
+          kept && {
+            tag: sent,
+            items: async () => {
+              const k = await kept;
+              return k && k.tag === sent ? k.rooms : undefined;
+            },
+            got: (t) => (tag = t),
+          },
+        ),
+        guest ? [] : api.listHidden(s.signal),
+      ]);
       if (!s.active || seq < applied) return;
       applied = seq;
+      for (const r of rooms) listed.add(r);
       // One store update: one by one, a room the answer lacks would vanish and come back, which views see as a room
       // returning (§23.4).
       const now = store.get();
@@ -71,6 +119,14 @@ export function createSync({ api, store }: { api: Api; store: Store<AppState> })
         hidden: settle(new Map(hidden.map((x) => [x.room, x.id])), now.hidden, changed.hidden),
         roomsStatus: "ready",
       });
+      // Kept as the server gave it, when it changed (rewritten on every load, it would cost a write per reconnect).
+      if (cache && kept && tag) {
+        const pairs = hidden.map((x): [string, string] => [x.room, x.id]);
+        void kept.then((k) => {
+          if (api.currentUser()?.id !== user) return;
+          if (!k || k.tag !== tag || JSON.stringify(k.hidden) !== JSON.stringify(pairs)) cache.putList(user, { rooms, hidden: pairs, tag });
+        });
+      }
     } catch {
       if (s.active && seq >= applied) store.set({ roomsStatus: "error" });
     } finally {
@@ -86,7 +142,12 @@ export function createSync({ api, store }: { api: Api; store: Store<AppState> })
       scope = s;
       guest = !api.currentUser();
       s.defer(store.subscribe(track));
-      s.sub(api.subscribeRooms((action, room) => apply(s, action === "delete" ? removeRoom(room.id) : upsertRoom(room))));
+      s.sub(
+        api.subscribeRooms((action, room) => {
+          if (action !== "delete") listed.add(room);
+          apply(s, action === "delete" ? removeRoom(room.id) : upsertRoom(room));
+        }),
+      );
       if (!guest) {
         s.sub(api.subscribeHidden((action, row) => apply(s, action === "delete" ? unmarkHidden(row.id) : markHidden(row.room, row.id))));
       }

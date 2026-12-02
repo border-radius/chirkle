@@ -371,9 +371,21 @@ export function createRoomView({
     footer.el,
   ]);
   if (typeof ResizeObserver === "function") {
+    // Both read before either is written, and written only when changed: a write between the reads made the browser lay
+    // the page out a second time (PERF.md §16).
+    let headH = -1;
+    let footH = -1;
     const heights = new ResizeObserver(() => {
-      shell.style.setProperty("--head-h", `${top.offsetHeight}px`);
-      shell.style.setProperty("--foot-h", `${footer.el.offsetHeight}px`);
+      const head = top.offsetHeight;
+      const foot = footer.el.offsetHeight;
+      if (head !== headH) {
+        headH = head;
+        shell.style.setProperty("--head-h", `${head}px`);
+      }
+      if (foot !== footH) {
+        footH = foot;
+        shell.style.setProperty("--foot-h", `${foot}px`);
+      }
     });
     heights.observe(top);
     heights.observe(footer.el);

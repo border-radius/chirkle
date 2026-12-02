@@ -42,6 +42,12 @@ const DELAY_MS = 1000;
 const GAP_MS = 250;
 /** Rooms not kept yet that are fetched once the room list is in: the first ones it lists (DMs, then rooms). */
 const WARM = 30;
+/**
+ * How many rooms to warm: 10 with Data Saver on (PERF.md §16), each being a page of messages downloaded. Only Chromium
+ * says (the Network Information API); the others get WARM.
+ */
+export const warmCount = (nav: Navigator = navigator): number =>
+  (nav as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ? 10 : WARM;
 /** Between two fetches of a room, unless it had no unread messages (or one was deleted) since (QA BUG-108). */
 const REFETCH_MS = 30_000;
 
@@ -158,7 +164,7 @@ export function createPrefetch({
         if (warmed || st.roomsStatus !== "ready") return;
         warmed = true;
         const { dms, rooms } = roomSections(st);
-        for (const r of [...dms, ...rooms].slice(0, WARM)) cold.add(r.id);
+        for (const r of [...dms, ...rooms].slice(0, warmCount())) cold.add(r.id);
         schedule();
       };
       s.defer(

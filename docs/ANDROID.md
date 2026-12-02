@@ -1088,9 +1088,11 @@ to both.
 Step 3 of §28.7 is automatic now: `release.yml` also runs when CI completes on a push to master. If CI passed and
 `package.json`'s version has no `v` tag yet, its `auto` job publishes the Release `v<version>` on that commit, and the
 rest of the workflow (checks, APK, console client, npm stage) follows in the same run: a Release made with the
-workflow's token starts no other workflow, so `release: published` doesn't fire twice. The notes are the store
-changelog `changelogs/<versionCode>.txt`, then the commit subjects since the previous `v` tag (at most 30, without
-version-bump commits) and a compare link. A push that keeps the version releases nothing.
+workflow's token starts no other workflow, so `release: published` doesn't fire twice. The notes are the version's
+section of `CHANGELOG.md` (`scripts/release-notes.mjs`) and a compare link; since 2026-12-02 not the commit subjects,
+which said too little. `npm run release` starts the section ("Fixes."); a version whose section is missing or still
+says only that isn't released: the job fails until it is written and pushed. A push that keeps the version releases
+nothing. The store changelog `changelogs/<versionCode>.txt` stays the app's short "What's new" (500 characters).
 
 Bump the version in a commit that doesn't change `.github/workflows/`: the workflow's token may not tag such a commit
 (§28.7), and the job fails. Publishing the Release from the web still works as before.

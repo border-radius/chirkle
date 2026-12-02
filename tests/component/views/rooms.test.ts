@@ -396,8 +396,9 @@ describe("rooms view (§7.1)", () => {
       expect(badges(a)).toEqual(["badge: 1 mention of you or reply, 2 unread"]);
       expect(badges(b)).toEqual(["dot: 1 unread"]);
       // Read: no count, no dot.
+      // New counts are drawn once a frame (PERF.md §16): the second change in one shows in the next.
       store.set({ unread: new Map([[b.id, 1]]) });
-      expect(badges(a)).toEqual([]);
+      await vi.waitFor(() => expect(badges(a)).toEqual([]));
     });
 
     it("shows the faces of who the newest are from, rather than a count, while some are new", async () => {
@@ -412,7 +413,7 @@ describe("rooms view (§7.1)", () => {
       expect(link().querySelector(".faces")!.getAttribute("title")).toBe("From Maya Chen and Sam Rivera");
       // Seen: nothing.
       store.set({ inbox: 0, inboxFrom: [] });
-      expect(link().textContent).toBe("Mentions & replies");
+      await vi.waitFor(() => expect(link().textContent).toBe("Mentions & replies"));
     });
   });
 
@@ -523,7 +524,7 @@ describe("rooms view (§7.1)", () => {
       expect(row(open)).not.toBeNull();
       expect(fold("dms").getAttribute("aria-expanded")).toBe("true"); // the others stay as they were
       store.set({ unread: new Map() });
-      expect(row(busy)).toBeNull();
+      await vi.waitFor(() => expect(row(busy)).toBeNull());
 
       view!.unmount();
       await mount();

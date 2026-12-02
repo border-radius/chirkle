@@ -120,7 +120,7 @@ The PocketBase admin UI is at http://127.0.0.1:8090/_/ (create a superuser with
 | `npm start` | Production build, then the server (`scripts/start.mjs`, the package's `chirkle` command): PocketBase on http://127.0.0.1:8090 with `pb_data/` |
 | `npm run dev` | Unminified watch build into `pb_public/` + `pocketbase serve --dev` |
 | `npm run build` | Production build (hashed assets) into `pb_public/`; fails if over the size budget |
-| `npm run release -- <version>` | Gives the npm package and the Android app the next version and starts the app's changelog; then publish a GitHub Release tagged `v<version>` ([Releasing](#releasing)) |
+| `npm run release -- <version>` | Gives the npm package and the Android app the next version and starts its notes in `CHANGELOG.md` and the app's changelog; pushing it to master releases it ([Releasing](#releasing)) |
 | `npm run typecheck` | `tsc` (strict) for the frontend, tests and scripts, plus `pb_hooks/` + `pb_migrations/` against PocketBase's generated types (`types/pocketbase.d.ts`, written by `scripts/pb-types.sh`) |
 | `npm run lint` | Biome: formatting, lint rules, import order (`npm run format` applies the fixes) |
 | `npm run lint:sinks` | Fails if frontend code uses `innerHTML` & co. (XSS guard) |
@@ -214,10 +214,11 @@ give it your server's address and log in or sign up; `?` lists the keys. To work
 ## Releasing
 
 One version for the npm package and the Android app. `npm run release -- 0.2.0` sets it in `package.json` and
-`android/app/build.gradle.kts` (versionCode + 1) and creates `fastlane/…/changelogs/<versionCode>.txt` to fill in.
-Commit, push, then publish a GitHub Release with the new tag `v0.2.0`. The Release workflow
-(`.github/workflows/release.yml`) checks the versions, attaches the signed APK and
-stages `chirkle@0.2.0` on npm; approve it on npmjs.com (2FA) to publish it. Setup and details:
+`android/app/build.gradle.kts` (versionCode + 1), and starts its section in [`CHANGELOG.md`](CHANGELOG.md) (the
+Release's notes) and `fastlane/…/changelogs/<versionCode>.txt` (the app's short "What's new") to fill in. Commit and
+push to master: once CI passes, the Release workflow (`.github/workflows/release.yml`) tags `v0.2.0`, publishes the
+Release with that section as its notes, attaches the signed APK and stages `chirkle@0.2.0` on npm; approve it on
+npmjs.com (2FA) to publish it. Setup and details:
 [`docs/ANDROID.md` §28.7](docs/ANDROID.md#287-one-release-for-the-app-and-the-npm-package-2026-11-08).
 
 ## Telegram integration

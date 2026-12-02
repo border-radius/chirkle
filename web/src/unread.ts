@@ -2,7 +2,7 @@
 // is logged in. The room view only reports what it shows (`open(roomId).seen(created, caughtUp)`); this module owns the
 // counting, the batching of reads, retries, and whose session a read belongs to.
 
-import { type Api, ApiError } from "./api.ts";
+import { type Api, ApiError, type UnreadCounts } from "./api.ts";
 import { createScope, type Scope } from "./scope.ts";
 import { type AppState, bumpUnread, clearUnread, listLoad, type Store } from "./store.ts";
 
@@ -43,6 +43,8 @@ export interface UnreadTiming {
 
 const TIMING: UnreadTiming = { refreshMs: 250, readMs: 1000, retryMs: 2000 };
 const MAX_RETRY_MS = 60_000;
+/** How long after a mark its event is taken for its echo (it comes once the mark is stored, PERF.md §16). */
+const ECHO_MS = 10_000;
 
 export function createUnread({ api, store, timing = TIMING }: { api: Api; store: Store<AppState>; timing?: UnreadTiming }): Unread {
   /** The current run; callbacks hold on to theirs, so a restart can't revive them. */
@@ -74,12 +76,24 @@ export function createUnread({ api, store, timing = TIMING }: { api: Api; store:
    * server then has it seen there, not new in the inbox (§41.4).
    */
   const reading = new Map<string, () => boolean>();
+  /**
+   * This tab's latest mark in each room, and when it was sent: its own event comes back (subscribeReads), usually once
+   * another room is open, and was counted as a read on another device: a refetch on every room switch (PERF.md §16).
+   */
+  const marks = new Map<string, { at: string; t: number }>();
 
-  async function load(s: Scope) {
+  const load = (s: Scope) =>
+    counting(
+      s,
+      api.unreadCounts(s.signal).catch(() => null),
+    );
+
+  /** Put the counts `answer` brings in the store: asked for now (the live +1s from now on are noted, see `recent`). */
+  async function counting(s: Scope, answer: Promise<UnreadCounts | null>) {
     inFlight++;
     store.set(listLoad(1));
     try {
-      const res = await api.unreadCounts(s.signal).catch(() => null);
+      const res = await answer;
       if (!res || !s.active || res.at < countedAt) return;
       countedAt = res.at;
       accounted = new Set(res.ids);
@@ -124,7 +138,8 @@ export function createUnread({ api, store, timing = TIMING }: { api: Api; store:
     const live = () => !closed && !!s?.active && s === scope;
 
     const self = {
-      send(): Promise<void> | undefined {
+      /** Resolves true once the answer's counts are in the store, false when they still have to be asked for. */
+      send(): Promise<boolean> | undefined {
         clearTimeout(timer);
         timer = undefined;
         pending.delete(self);
@@ -132,21 +147,39 @@ export function createUnread({ api, store, timing = TIMING }: { api: Api; store:
         const at = readAt;
         const counted = reacted;
         reacted = false;
-        return api.markRead(roomId, at).then(
-          () => {
+        // What is still unread below the screen: the server counts it. So does the inbox's count: a mention or reply
+        // read in its room is seen there too, and a reaction (§41.4). Asked for with the mark, as its answer.
+        marks.set(roomId, { at, t: Date.now() });
+        const recount = () => !caughtUpNow || !!store.get().inbox || counted;
+        const ask = recount();
+        const marked = api.markRead(roomId, at, ask || undefined);
+        const counts =
+          ask && s
+            ? counting(
+                s,
+                marked.then(
+                  (r) => r ?? null,
+                  () => null,
+                ),
+              )
+            : undefined;
+        return marked.then(
+          async (res) => {
             failures = 0;
-            // What is still unread below the screen: the server counts it. So does the inbox's count: a mention or reply
-            // read in its room is seen there too, and a reaction (§41.4).
-            if ((!caughtUpNow || store.get().inbox || counted) && live()) refresh();
+            await counts;
+            if (res) return true;
+            if (recount() && live()) refresh();
+            return false;
           },
           (e: unknown) => {
             // Offline, or the server in trouble: sent again a little later. Nothing else may ask (the room on screen
             // doesn't change), and the room would stay unread everywhere (QA BUG-162). A refusal is final.
             reacted ||= counted;
             const status = e instanceof ApiError ? e.status : 0;
-            if ((status >= 400 && status < 500 && status !== 429) || !live() || timer) return;
+            if ((status >= 400 && status < 500 && status !== 429) || !live() || timer) return false;
             pending.add(self);
             timer = setTimeout(self.send, Math.min(timing.retryMs * 2 ** Math.min(failures++, 5), MAX_RETRY_MS));
+            return false;
           },
         );
       },
@@ -185,7 +218,7 @@ export function createUnread({ api, store, timing = TIMING }: { api: Api; store:
         if (live()) {
           if (caughtUp) store.set(clearUnread(roomId));
           // After the read is in: counted before it, the messages just read would show as unread again.
-          else if (sent) void sent.then(refresh);
+          else if (sent) void sent.then((counted) => counted || refresh());
           else refresh();
         }
         closed = true;
@@ -227,6 +260,9 @@ export function createUnread({ api, store, timing = TIMING }: { api: Api; store:
         api.subscribeReads((_action, row) => {
           // Read in another tab or on another device. The room you are caught up in is already at 0 here, unless the
           // tab is away.
+          // Not the echo of this tab's own mark (no further than it, lately): nothing new to count.
+          const mine = marks.get(row.room);
+          if (mine && row.last_read_at && row.last_read_at <= mine.at && Date.now() - mine.t < ECHO_MS) return;
           if (s.active && (row.room !== following || store.get().away)) refresh();
         }),
       );

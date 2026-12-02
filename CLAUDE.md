@@ -4,10 +4,11 @@
 
 Every change to the product (web, server, Android app, console client, or anything shipped in the npm package) ends
 with one version bump for that piece of work: `npm run release -- <next>` (patch for fixes, minor for new features;
-major only when asked). Then replace the "Fixes." it writes in `fastlane/metadata/android/en-US/changelogs/<code>.txt`
-with a short user-facing summary (500 characters at most). That text heads the GitHub Release notes. Changes to docs,
-tests, CI or tooling alone don't bump. Pushing the new version to master publishes the Release once CI passes
-(docs/ANDROID.md §28.8), so keep a bump out of commits that change `.github/workflows/`.
+major only when asked). Then replace the "Fixes." it writes in two places: the version's section in `CHANGELOG.md`,
+which is the GitHub Release's notes (what changed for users, admins and the apps, in some detail: the commits aren't
+quoted), and `fastlane/metadata/android/en-US/changelogs/<code>.txt`, the app's short "What's new" (500 characters at
+most). Changes to docs, tests, CI or tooling alone don't bump. Pushing the new version to master publishes the Release
+once CI passes (docs/ANDROID.md §28.8), so keep a bump out of commits that change `.github/workflows/`.
 
 ## The Android app (`android/`)
 

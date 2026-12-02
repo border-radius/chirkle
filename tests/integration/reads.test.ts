@@ -212,6 +212,31 @@ describe("POST /api/chat/reads (§18.2)", () => {
     expect((await unread(b))[room.id]).toBe(1);
   });
 
+  it("with `counts: true`, the answer brings the unread counts as they are once the mark is in (PERF.md §16)", async () => {
+    const { a, b, room } = await busyRoom();
+    const elsewhere = await newRoom(a);
+    await post(a, room.id, "one");
+    const two = await post(a, room.id, "two");
+    await post(a, elsewhere.id, "there");
+    const res = await b.pb.send<{
+      room: string;
+      last_read_at: string;
+      counts: { at: string; rooms: Record<string, number>; ids: string[] };
+    }>("/api/chat/reads", { method: "POST", body: { room: room.id, at: two.created, counts: true } });
+    expect(res.last_read_at).toBe(two.created);
+    expect(res.counts.rooms[room.id]).toBeUndefined();
+    expect(res.counts.rooms[elsewhere.id]).toBe(1);
+    expect(Object.keys(res.counts).sort()).toEqual(Object.keys(await counts(b)).sort());
+    // Already read that far (nothing written): counted all the same.
+    const again = await b.pb.send<{ counts?: unknown }>("/api/chat/reads", {
+      method: "POST",
+      body: { room: room.id, at: two.created, counts: true },
+    });
+    expect(again.counts).toBeDefined();
+    // Not asked: not given.
+    expect(await markRead(b, { room: room.id, at: two.created })).toEqual({ room: room.id, last_read_at: two.created });
+  });
+
   it("without `at`, marks everything up to now as read", async () => {
     const { a, b, room } = await busyRoom();
     await post(a, room.id, "one");

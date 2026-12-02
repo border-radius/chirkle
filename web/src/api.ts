@@ -31,7 +31,8 @@ export interface HiddenRow {
 }
 
 /** A room_reads row (§18.1): only which room it is about matters to the client. */
-export type ReadRow = HiddenRow;
+/** A read position's event: `last_read_at` tells this tab's own marks (their echo) from other devices' (PERF.md §16). */
+export type ReadRow = HiddenRow & { last_read_at?: string };
 
 /** Unread messages per room id (rooms without any are left out), as of `at` (server time, §18.2). */
 export interface UnreadCounts {
@@ -132,7 +133,11 @@ export interface Api {
   avatarUrl(user: User, size: AvatarSize): string;
 
   // rooms
-  listRooms(signal?: AbortSignal): Promise<Room[]>;
+  /**
+   * With `kept`, asked for with the ETag of the list kept (PERF.md §16): unchanged, the server sends no body and the list
+   * is `kept.items()` (asked for again without the tag if that has none). Either way the list's tag goes to `kept.got`.
+   */
+  listRooms(signal?: AbortSignal, kept?: KeptRooms): Promise<Room[]>;
   getRoom(id: string, signal?: AbortSignal): Promise<Room>;
   createRoom(name: string, visibility?: Visibility): Promise<Room>;
   setArchived(id: string, archived: boolean): Promise<Room>;
@@ -166,8 +171,11 @@ export interface Api {
   unreadCounts(signal?: AbortSignal): Promise<UnreadCounts>;
   /** The oldest unread message in a room; its id is "" when there is none. */
   firstUnread(room: string, signal?: AbortSignal): Promise<Cursor>;
-  /** You have read `room` up to `at` (a message's `created`). The server never moves it back. */
-  markRead(room: string, at: string): Promise<void>;
+  /**
+   * You have read `room` up to `at` (a message's `created`). The server never moves it back. With `counts`, the answer
+   * brings the unread counts as they are once the mark is in (PERF.md §16): undefined from a server before that.
+   */
+  markRead(room: string, at: string, counts?: boolean): Promise<UnreadCounts | undefined>;
 
   // messages
   /**
@@ -415,6 +423,13 @@ export interface KeptPage {
   got?: (tag: string) => void;
 }
 
+/** The room list kept by the caller (Api.listRooms): its tag, the list itself once needed, and where the tag goes. */
+export interface KeptRooms {
+  tag?: string | undefined;
+  items: () => Promise<readonly Room[] | undefined>;
+  got?: (tag: string) => void;
+}
+
 export function createApi(client: PbClient): Api {
   const rejected = new Set<() => void>();
   /** The client, telling onRejected listeners about changes refused while the session was sent with them. */
@@ -545,7 +560,14 @@ export function createApi(client: PbClient): Api {
       return pb.fileUrl("users", user.id, user.avatar, { thumb: `${size}x${size}` });
     },
 
-    listRooms: (signal) => wrap(pb.send<Room[]>("/api/chat/rooms", { query: ROOM_OPTS, signal })),
+    listRooms: async (signal, kept) => {
+      const get = (sent?: string) =>
+        wrap(pb.send<Room[] | undefined>("/api/chat/rooms", { query: ROOM_OPTS, signal, tag: kept && { sent, got: kept.got } }));
+      const fresh = await get(kept?.tag);
+      if (fresh) return fresh;
+      const items = await kept?.items();
+      return items ? [...items] : ((await get()) ?? []);
+    },
     getRoom: (id, signal) => wrap(rooms.get<Room>(id, ROOM_OPTS, signal)),
     createRoom: async (name, visibility) =>
       wrap(rooms.create<Room>({ name, created_by: me(), ...(visibility ? { visibility } : {}) }, ROOM_OPTS)),
@@ -589,8 +611,11 @@ export function createApi(client: PbClient): Api {
 
     unreadCounts: (signal) => wrap(pb.send<UnreadCounts>("/api/chat/unread", { signal })),
     firstUnread: (room, signal) => wrap(pb.send<Cursor>(`/api/chat/unread/${room}`, { signal })),
-    markRead: async (room, at) => {
-      await wrap(pb.send("/api/chat/reads", { method: "POST", body: { room, at } }));
+    markRead: async (room, at, counts) => {
+      const res = await wrap(
+        pb.send<{ counts?: UnreadCounts }>("/api/chat/reads", { method: "POST", body: counts ? { room, at, counts } : { room, at } }),
+      );
+      return res?.counts;
     },
 
     page: async (q, signal, kept) => {
@@ -676,7 +701,7 @@ export function createApi(client: PbClient): Api {
         }),
       ),
     subscribeInbox: (fn) => wrap(pb.realtime.subscribe("chat/inbox", (d) => fn(d as InboxEvent))),
-    subscribeReads: (fn) => subscribe("room_reads", fn, { fields: HIDDEN_FIELDS }),
+    subscribeReads: (fn) => subscribe("room_reads", fn, { fields: `${HIDDEN_FIELDS},last_read_at` }),
 
     onConnect(fn) {
       // PB_CONNECT only reaches listeners for connections made after they subscribe. If we are already
