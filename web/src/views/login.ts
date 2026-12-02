@@ -264,6 +264,8 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
     mount(el, params) {
       root = el;
       token = params.token ?? "";
+      // For the app's styles: no :has(.auth) on its root (PERF.md §17, app.ts withSidebar).
+      if (el.parentElement) el.parentElement.dataset.auth = "";
       render();
       // The site loaded (or changed) while on this page: its title, and maybe the invite code field.
       offStore =
@@ -275,6 +277,7 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
       offStore();
       ac?.abort();
       ac = null;
+      if (root.parentElement) delete root.parentElement.dataset.auth;
       clear(root);
     },
   };

@@ -1,0 +1,1 @@
+The web app stays smooth while messages pour in: a burst of messages costs a fraction of the work it did, scrolling back through history and switching rooms are lighter too, and each load downloads a little less. The server's collections list can now answer "unchanged" without sending it again.

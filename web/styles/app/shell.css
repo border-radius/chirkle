@@ -39,13 +39,13 @@ html[data-size="large"] {
 }
 
 /* Log in and Sign up are already the login page's own tabs (and its forgot password forms' way back, §39). */
-#app:has(.auth) .guest-links {
+#app[data-auth] .guest-links {
   display: none;
 }
 
 /* Next to the sidebar, which has the same (and on a phone's room page, which has its own header). */
 @media (min-width: 721px) {
-  #app:has(.layout) > .app-bar {
+  #app[data-layout] > .app-bar {
     display: none;
   }
 }

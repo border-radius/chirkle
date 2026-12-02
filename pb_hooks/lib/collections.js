@@ -182,7 +182,7 @@ function list(e) {
     .bind({ me: user.id })
     .all(subs);
   const previews = previewsOf(e.app, [...mine.map((c) => c.id), ...subs.map((c) => c.id)]);
-  return e.json(200, {
+  return tagged(e, {
     mine: mine.map((c) => ({
       id: c.id,
       name: c.name,
@@ -203,6 +203,22 @@ function list(e) {
       preview: previews[c.id] ?? [],
     })),
   });
+}
+
+/**
+ * Answer `body` with an ETag of it (as the message pages and the room list have, server/lists.go): asked again with
+ * it, an unchanged answer is a 304 with no body. The web reads the list once more as soon as its live subscription is
+ * in (QA BUG-170), which is then a 304 (PERF.md §17).
+ * @param {core.RequestEvent} e
+ * @param {unknown} body
+ */
+function tagged(e, body) {
+  const tag = `"${$security.sha256(JSON.stringify(body)).slice(0, 32)}"`;
+  e.response.header().set("ETag", tag);
+  e.response.header().set("Cache-Control", "no-store");
+  const asked = String(e.request.header.get("If-None-Match") || "");
+  if (asked.split(",").some((t) => t.trim() === tag)) return e.noContent(304);
+  return e.json(200, body);
 }
 
 /**

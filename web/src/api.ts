@@ -214,7 +214,11 @@ export interface Api {
   media(room: string, after?: { sent: string; message: string; pos: number }, signal?: AbortSignal): Promise<MediaPage>;
 
   // collections (§31): the rest of their calls are the lazy chunk's (views/collection/calls.ts), through `request`
-  collections(signal?: AbortSignal): Promise<Collections>;
+  /** With `kept` (the last answer and its ETag), an unchanged list comes without a body and is `kept.items` (PERF.md §17). */
+  collections(
+    signal?: AbortSignal,
+    kept?: { tag?: string | undefined; items?: Collections | undefined; got?: (tag: string) => void },
+  ): Promise<Collections>;
   /** You have seen the collection's items up to `at` (an item's `created`; default now). */
   markSeen(collection: string, at?: string): Promise<void>;
   /** What each collection's badge may say. */
@@ -664,7 +668,10 @@ export function createApi(client: PbClient): Api {
     fileUrl: (m, filename, thumb) => pb.fileUrl("messages", m.forward_of || m.id, filename, { thumb }),
     // The file's own URL, on the poster route.
     posterUrl: (m, filename) => api.fileUrl(m, filename).replace("/api/files/messages/", "/api/chat/posters/"),
-    collections: (signal) => wrap(pb.send<Collections>("/api/chat/collections", { signal })),
+    collections: async (signal, kept) =>
+      (await wrap(
+        pb.send<Collections | undefined>("/api/chat/collections", { signal, tag: kept && { sent: kept.items && kept.tag, got: kept.got } }),
+      )) ?? (kept?.items as Collections),
     markSeen: async (collection, at) => {
       await wrap(pb.send("/api/chat/subs/seen", { method: "POST", body: { collection, ...(at ? { at } : {}) } }));
     },

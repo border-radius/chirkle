@@ -4,6 +4,22 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.6.2 (2026-12-02)
+
+The web app stays smooth while messages pour in (docs/PERF.md §17).
+
+- **Much less work per incoming message.** A few style rules on the app's root made the browser restyle the whole page
+  on every change in it. Without them, 60 messages arriving in a burst cost a sixteenth of the styling work they did,
+  and scrolling back through history and switching rooms restyle less too. Nothing looks different.
+- **Fewer downloads on each load.** The tab's unread badge is drawn without fetching the app's icon a second time,
+  and the collections list, read again once its live updates are on, now comes back without a body when unchanged.
+- **A room opened during a reload shows the server's copy as soon as the room list is in**, instead of keeping the copy
+  from your last visit (and removes it if you no longer have access).
+
+For admins and app developers:
+
+- `GET /api/chat/collections` now has an `ETag`: asked again with `If-None-Match`, an unchanged list is a `304`.
+
 ## 0.6.1 (2026-12-02)
 
 A faster web app, measured on a slowed-down browser (docs/PERF.md §16).

@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { badgeLabel, ICON, startFavicon, totalUnread } from "../../web/src/favicon.ts";
+import { BUBBLE, GRADIENT } from "../../web/src/favicon-badge.ts";
 import type { Room } from "../../web/src/lib/types.ts";
 import { type AppState, bumpUnread, clearUnread, createStore, initialState, markHidden } from "../../web/src/store.ts";
 
@@ -9,6 +12,14 @@ describe("favicon unread badge (§22.4)", () => {
   afterEach(() => {
     document.head.querySelector('link[rel="icon"]')?.remove();
     document.title = "";
+  });
+
+  it("the badge draws the icon as icon.svg has it: its bubble and gradient (PERF.md §17)", () => {
+    const svg = readFileSync(join(import.meta.dirname, "../../web/public/icons/icon.svg"), "utf8");
+    expect(svg).toContain(`d="${BUBBLE}"`);
+    expect(svg).toContain(`x1="${GRADIENT.from[0]}" y1="${GRADIENT.from[1]}" x2="${GRADIENT.to[0]}" y2="${GRADIENT.to[1]}"`);
+    expect([...svg.matchAll(/stop-color="([^"]+)"/g)].map((m) => m[1])).toEqual(GRADIENT.stops);
+    expect([...svg.matchAll(/offset="([^"]+)"/g)].map((m) => Number(m[1]))).toEqual([0, 0.25, 0.5, 0.75, 1]);
   });
 
   it("labels: nothing for 0, the number up to 99, then 99+", () => {

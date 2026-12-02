@@ -109,6 +109,26 @@ describe("collections (§31)", () => {
     expect(await status(a.pb.collection("collections").create({ owner: a.user.id, name: "​" }))).toBe(400);
   });
 
+  it("the list has an ETag: asked again with it, unchanged is 304 with no body, a change a new tag (PERF.md §17)", async () => {
+    const a = await newUser();
+    const get = (tag = "") =>
+      fetch(`${a.pb.baseURL}/api/chat/collections`, {
+        headers: { Authorization: a.pb.authStore.token, ...(tag ? { "If-None-Match": tag } : {}) },
+      });
+    const first = await get();
+    expect(first.status).toBe(200);
+    expect(first.headers.get("cache-control")).toBe("no-store");
+    const tag = first.headers.get("etag")!;
+    expect(tag).toMatch(/^"[0-9a-f]{32}"$/);
+    const again = await get(tag);
+    expect(again.status).toBe(304);
+    expect(await again.text()).toBe("");
+    await a.pb.collection("collections").create({ owner: a.user.id, name: "Dogs" });
+    const changed = await get(tag);
+    expect(changed.status).toBe(200);
+    expect(changed.headers.get("etag")).not.toBe(tag);
+  });
+
   it("can be seen by anyone when public, by their owner only when private; only the owner changes them", async () => {
     const a = await newUser();
     const b = await newUser();

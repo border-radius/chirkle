@@ -23,7 +23,7 @@ import type { EarlyPage } from "../../prefetch.ts";
 import type { Scope } from "../../scope.ts";
 import { type AppState, type Store, UNCOUNTED, upsertRoom } from "../../store.ts";
 import * as S from "../../strings/room-controller.ts";
-import { listed } from "../../sync.ts";
+import { listed, provisional } from "../../sync.ts";
 import { createWrites, revokeLocal, stray, takeStrays } from "./writes.ts";
 
 /** How long a message gone to (a quote, a link) stays highlighted; styles/app/messages.css fades it out over this time. */
@@ -390,14 +390,20 @@ export function createRoomController(opts: {
     return merge({ items: [], hasOlder: before.length >= PAGE_SIZE, hasNewer: after.length >= PAGE_SIZE }, [...before, ...after]);
   }
 
+  /** The store's copy of this room is one the loaded list (or a live event) gave. */
+  const listedNow = () => {
+    const { rooms, roomsStatus } = store.get();
+    const r = rooms.get(roomId);
+    return roomsStatus === "ready" && !!r && listed.has(r);
+  };
+
   async function open() {
     const g = ++gen;
     // A room as the loaded list or a live event gave it is current (a reload follows each reconnect): asked for again,
     // it was a request on every switch for what the store had (PERF.md §16). Otherwise (not listed, a DM just opened,
-    // the list kept from last time and not loaded yet) the server says whether it is there, and how.
-    const stored = store.get().rooms.get(roomId);
-    const fresh = store.get().roomsStatus === "ready" && !!stored && listed.has(stored);
-    const roomP = fresh ? Promise.resolve() : api.getRoom(roomId, signal).then((r) => store.set(upsertRoom(r)));
+    // the page loading) the server says whether it is there, and how: beside the list rather than waiting for it, which
+    // measured 80–200 ms slower on a page load (§17).
+    const roomP = listedNow() ? Promise.resolve() : api.getRoom(roomId, signal).then((r) => void store.set(upsertRoom(r)));
     // With unread messages (the room list showed a badge), the room opens at the first of them (§18.5). Before the
     // counts are in (a reload), only the server knows.
     const { unread } = store.get();
@@ -485,7 +491,8 @@ export function createRoomController(opts: {
    */
   async function showKept(g: number, roomP: Promise<unknown>, firstP: Promise<Cursor | null> | null) {
     const kept = await opts.cache?.get(owner, roomId);
-    if (!room() && kept?.room && store.get().roomsStatus !== "ready") store.set(upsertRoom(kept.room));
+    // Until the list is in, which replaces it (PERF.md §17).
+    if (!room() && kept?.room && store.get().roomsStatus !== "ready") provisional(() => store.set(upsertRoom(kept.room!)));
     if (!room()) await roomP.catch(() => {});
     if (!kept?.items.length || g !== gen || phase !== "loading" || !room() || !scope.active) return;
     const shown = merge({ items: [], hasOlder: kept.hasOlder, hasNewer: false }, kept.items);

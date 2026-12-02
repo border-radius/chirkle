@@ -99,6 +99,9 @@ function withSidebar(panes: Panes, sidebar: () => View, main: () => View, layout
         root = el;
         current = params;
         panes.reload = fresh;
+        // Said on the app's root for its styles (the app bar), not found by `#app:has(.layout)`: a :has() on the root
+        // made the browser restyle the page on every change in it, a burst of messages ~15× over (PERF.md §17).
+        if (el.parentElement) el.parentElement.dataset.layout = layoutClass || "page";
         const aside = h("aside", { class: "sidebar" });
         el.replaceChildren(h("div", { class: `layout ${layoutClass}`.trim() }, [aside, content]));
         side.mount(aside, {});
@@ -137,6 +140,7 @@ function withSidebar(panes: Panes, sidebar: () => View, main: () => View, layout
         parked.clear();
         pane.unmount();
         side.unmount();
+        if (root.parentElement) delete root.parentElement.dataset.layout;
         clear(root);
       },
     };

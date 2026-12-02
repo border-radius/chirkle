@@ -650,3 +650,45 @@ The 60 messages' scripting went from about 600 to 120 ms (favicon 262 → 35 ms,
 tasks hardly moved because what is left is the browser's own style recalculation (about 580 ms, 30 recalculations):
 a next candidate is the `#app:has(…)` selectors, whose subject is the app's root. Numbers move by 10–30% between runs
 (§5): the requests are exact.
+
+## 17. 2026-12-02: no `:has()` on the app's root, fewer duplicate requests
+
+What §16 left (its own profile, the same scenarios):
+
+- **`#app:has(.layout)`, `#app:has(.layout:not(.home))`, `#app:has(.auth)`** (the app bar beside the sidebar, the
+  phone's room page, the login page's guest links) were behind nearly all the style recalculation left: removing just
+  these three from the built stylesheet took 60 incoming messages from 593 to 37 ms of it, and their long tasks from
+  1,523 to 52 ms (4× CPU); room switches and history scrolling restyled less too (452 → 362, 399 → 266 ms). Their
+  subject is the root of everything, so a change anywhere in it made the browser restyle the page. The views say it on
+  the root instead: `withSidebar` sets `data-layout` (`home`, or `page`), the login page `data-auth`, and the styles read
+  those (`shell.css`, `narrow.css`, `login.css`). The other `:has()` rules are on a row, a field or a message, and stay.
+- **Collections read twice on every load**: the second read, once the live subscription is in, is on purpose (QA
+  BUG-170, a change between the two would be missed); `GET /api/chat/collections` now has an ETag
+  (`pb_hooks/lib/collections.js`), so it is a `304` with no body.
+- **The icon fetched twice**: the badge drew `icons/icon.svg` from an image, a second request beside the page's own
+  `<link rel="icon">`. `favicon-badge.ts` draws the bubble and its gradient itself (`tests/unit/favicon.test.ts` checks
+  they are icon.svg's).
+- **A room's kept copy kept over the list's answer**: shown while the list loads (the room view's kept page), it
+  counted as a change made meanwhile, which a load's answer gives way to (sync.ts `settle`), so the room stayed as kept
+  (and wasn't "listed", §16: the next open fetched it). Such copies are `provisional()` now: the answer replaces them,
+  or removes a room it no longer lists.
+
+Tried and left out, by measurement: **opening a room on a page load from the room list's answer** instead of fetching
+the room beside it (one request less a load). Builds with and without, alternated, two runs each: 1,342 / 1,363 against
+1,160 / 1,156 ms to the messages on a cold load, 763 / 871 against 698 / 765 ms on a reload: the list is the slower
+answer (with a kept list, IndexedDB is read for it). The room is fetched beside it, as before.
+
+Left as it is: **site settings and hidden rooms are read on every load.** Both show at once from what was kept (site.ts,
+the kept list), each answer is under 0.5 KB and comes beside the room list; they are how changes made between visits
+arrive, and asking without them would need routes of their own. **The layout of a room's first frame**
+(`scrollToBottom` reads the list's height): the browser lays the new room out for that frame anyway; reading it there
+moves that work, it doesn't add any.
+
+Numbers (§4, 4× CPU, 80 ms latency, ms; this machine's runs vary by 10–30%):
+
+| | After §16 | Now |
+|---|---|---|
+| 60 incoming messages: long tasks | 1,933 | 921 |
+| 60 incoming messages: style recalculation (deep profile) | 584 | 37 |
+| History scroll: style recalculation, 8 s | 399 | 270 |
+| Requests per load beside the messages | 9 | 8 (and the collections' second read is a 304) |

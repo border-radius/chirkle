@@ -19,6 +19,21 @@ type Update = ReturnType<typeof upsertRoom>;
  */
 export const listed = new WeakSet<Room>();
 
+/** Set while a provisional() change runs. */
+let quiet = 0;
+/**
+ * Make a change a load's answer replaces rather than gives way to: a copy kept from last time, shown until the list is
+ * in (the kept list, a kept room's own copy). Changes made while a load is out are otherwise taken as newer than it.
+ */
+export function provisional<T>(fn: () => T): T {
+  quiet++;
+  try {
+    return fn();
+  } finally {
+    quiet--;
+  }
+}
+
 export interface Sync {
   /** Load and subscribe, as whoever is logged in now (or as a guest). */
   start(): void;
@@ -57,10 +72,8 @@ export function createSync({ api, store, cache }: { api: Api; store: Store<AppSt
    * opened doesn't vanish (QA BUG-107).
    */
   let changed = { rooms: new Set<string>(), hidden: new Set<string>() };
-  /** Set while the kept list goes into the store: that is no change a load's answer must give way to. */
-  let seeding = false;
   const track = (st: AppState, prev: AppState) => {
-    if (inFlight && !seeding)
+    if (inFlight && !quiet)
       for (const k of ["rooms", "hidden"] as const)
         for (const id of new Set([...st[k].keys(), ...prev[k].keys()])) if (st[k].get(id) !== prev[k].get(id)) changed[k].add(id);
   };
@@ -74,12 +87,7 @@ export function createSync({ api, store, cache }: { api: Api; store: Store<AppSt
   function seed(s: Scope, seq: number, kept: KeptList | undefined) {
     const now = store.get();
     if (!kept || !s.active || applied >= seq || now.roomsStatus === "ready" || now.rooms.size || now.hidden.size) return;
-    seeding = true;
-    try {
-      store.set({ rooms: new Map(kept.rooms.map((x) => [x.id, x])), hidden: new Map(kept.hidden) });
-    } finally {
-      seeding = false;
-    }
+    provisional(() => store.set({ rooms: new Map(kept.rooms.map((x) => [x.id, x])), hidden: new Map(kept.hidden) }));
   }
 
   async function load(s: Scope) {

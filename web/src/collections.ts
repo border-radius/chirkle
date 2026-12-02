@@ -4,6 +4,7 @@
 // refresh() after.
 
 import type { Api, Unsubscribe } from "./api.ts";
+import type { Collections } from "./lib/types.ts";
 import { createScope, type Scope } from "./scope.ts";
 import type { AppState, Store } from "./store.ts";
 
@@ -25,9 +26,15 @@ export function createCollections({ api, store }: { api: Api; store: Store<AppSt
   let live: { key: string; off: Promise<Unsubscribe> } | null = null;
   let issued = 0;
 
+  /** The last answer and its ETag: asked with it, an unchanged list is a 304 (PERF.md §17). */
+  let last: { tag: string; items: Collections } | null = null;
+
   async function load(s: Scope) {
     const seq = ++issued;
-    const res = await api.collections(s.signal).catch(() => null);
+    const had = last;
+    let tag = "";
+    const res = await api.collections(s.signal, { tag: had?.tag, items: had?.items, got: (t) => (tag = t) }).catch(() => null);
+    if (res && tag) last = { tag, items: res };
     if (!res || !s.active || seq !== issued) return;
     store.set({ collections: res });
     follow(s);
@@ -79,6 +86,7 @@ export function createCollections({ api, store }: { api: Api; store: Store<AppSt
       scope?.dispose();
       scope = null;
       live = null;
+      last = null;
     },
     refresh,
     seen(id, at) {

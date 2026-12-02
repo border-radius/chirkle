@@ -28,7 +28,7 @@ export function tabTitle(s: AppState, label: string): string {
 /** At most one new icon in this long: a burst of messages in a background tab drew and encoded one each (PERF.md §16). */
 export const ICON_GAP_MS = 500;
 /** Drawn by a chunk of its own, loaded once there is a count: not on the first load's path (PERF.md §16). */
-const iconFor = (label: string): Promise<string> => import("./favicon-badge.ts").then((m) => m.badgedIcon(ICON, label)).catch(() => ICON);
+const iconFor = (label: string): Promise<string> => import("./favicon-badge.ts").then((m) => m.badgedIcon(label)).catch(() => ICON);
 
 /** Keep the favicon and the title in step with the unread counts. Returns a function that stops it. */
 export function startFavicon(store: Store<AppState>, doc: Document = document): () => void {

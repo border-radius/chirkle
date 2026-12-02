@@ -1,6 +1,6 @@
 /* ---- Login: the logo and the site's name over a card with the Log in / Sign up tabs and the form ---- */
 
-.app-main:has(> .auth) {
+[data-auth] > .app-main {
   display: flex;
   background: var(--page, var(--bg));
 }
