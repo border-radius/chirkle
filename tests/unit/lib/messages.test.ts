@@ -9,6 +9,7 @@ import {
   lastOwnEditable,
   type MessageWindow,
   merge,
+  onlyEmoji,
   quoteText,
   remove,
   startsGroup,
@@ -301,5 +302,14 @@ describe("forwardHeader", () => {
     expect(forwardHeader("hello")).toEqual({ header: "", body: "hello" });
     expect(forwardHeader("hi\n↪ Forwarded from Bob")).toEqual({ header: "", body: "hi\n↪ Forwarded from Bob" });
     expect(forwardHeader("↪ Forwarded from \nx")).toEqual({ header: "", body: "↪ Forwarded from \nx" });
+  });
+});
+
+describe("onlyEmoji (big emoji)", () => {
+  it("is true for a message of emoji alone, one or several, with spaces, flags, skin tones and joiners", () => {
+    for (const t of ["🎉", "👍 ❤️ 😂", "🇫🇷", "👋🏽", "👨‍👩‍👧", " 🔥🔥 "]) expect(onlyEmoji(t), t).toBe(true);
+  });
+  it("is false for text, digits, a keycap without a pictograph or nothing", () => {
+    for (const t of ["hi 👋", "123", "#", "", "   ", "@ada 🎉"]) expect(onlyEmoji(t), t).toBe(false);
   });
 });

@@ -39,12 +39,12 @@ export function createAttachments(opts: {
    */
   const sentRatios = new Map<string, string[]>();
   /** Audio players by message id and file, kept across renders so a new reaction or edit doesn't stop one playing. */
-  const players = new Map<string, HTMLAudioElement>();
+  const players = new Map<string, { el: HTMLElement; audio: HTMLAudioElement }>();
   /** Stops and forgets the players no longer on the page, or (unmounting) all of them. */
   const prune = (all?: unknown) =>
-    players.forEach((el, key) => {
-      if (all || !el.isConnected) {
-        el.pause();
+    players.forEach((p, key) => {
+      if (all || !p.el.isConnected) {
+        p.audio.pause();
         players.delete(key);
       }
     });
@@ -112,8 +112,7 @@ export function createAttachments(opts: {
           images.append(cell(m, name, tile));
           more(tile);
         } else {
-          const chip = fileLink(m, name, "att-file i-file", [attachmentName(m, name)]);
-          others.append(h("li", {}, isAudio(name) ? [chip, " ", player(m, name)] : chip));
+          others.append(h("li", {}, isAudio(name) ? player(m, name) : fileLink(m, name, "att-file i-file", [attachmentName(m, name)])));
         }
       }
     }
@@ -172,13 +171,93 @@ export function createAttachments(opts: {
     );
   }
 
-  /** An audio file's player, kept across redraws (it keeps playing). A file it can't load shows the player's own error state. */
-  function player(m: Message, name: string): HTMLAudioElement {
+  /**
+   * An audio file's player (the message changes), kept across redraws (it keeps playing): a round play button, the
+   * file's name and time, a seek bar, a speed button and a download link, in one card. The browser's <audio>, hidden,
+   * still plays the file; its length comes from the file's metadata. No waveform: the server doesn't send one.
+   */
+  function player(m: Message, name: string): HTMLElement {
     const key = `${m.id}/${name}`;
     const kept = players.get(key);
-    if (kept) return kept;
-    const el = h("audio", { src: opts.fileUrl(m, name), controls: true, preload: "metadata", "aria-label": attachmentName(m, name) });
-    players.set(key, el);
+    if (kept) return kept.el;
+    const file = attachmentName(m, name);
+    const audio = h("audio", { src: opts.fileUrl(m, name), preload: "metadata", hidden: true });
+    const play = h("button", { type: "button", class: "vp-play" });
+    const time = h("span", { class: "vp-time" });
+    const track = h("div", { class: "vp-track", role: "slider", tabindex: 0, "aria-valuemin": 0, "aria-label": S.seekIn(file) }, [
+      h("div", { class: "vp-fill" }),
+      h("div", { class: "vp-knob" }),
+    ]);
+    const speed = h("button", { type: "button", class: "vp-speed", "aria-label": S.speed(1) }, "1×");
+    const dl = fileLink(m, name, "vp-dl ic i-down", []);
+    dl.setAttribute("aria-label", S.download(file));
+    dl.title = S.DOWNLOAD;
+    const el = h("div", { class: "voice-player" }, [
+      play,
+      h("div", { class: "vp-main" }, [h("div", { class: "vp-top" }, [h("span", { class: "vp-name", title: file }, file), time]), track]),
+      speed,
+      dl,
+      audio,
+    ]);
+
+    const clock = (t: number) => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "–:––");
+    const paint = () => {
+      const d = audio.duration;
+      const c = audio.currentTime;
+      const playing = !audio.paused;
+      el.style.setProperty("--p", `${d ? Math.min(100, (c / d) * 100) : 0}%`);
+      time.textContent = c > 0 || playing ? `${clock(c)} / ${clock(d)}` : clock(d);
+      track.setAttribute("aria-valuemax", String(Number.isFinite(d) ? Math.round(d) : 0));
+      track.setAttribute("aria-valuenow", String(Math.round(c)));
+      track.setAttribute("aria-valuetext", S.ofLength(clock(c), clock(d)));
+      el.classList.toggle("playing", playing);
+      play.setAttribute("aria-label", playing ? S.pause(file) : S.play(file));
+    };
+    const seek = (t: number) => {
+      const d = audio.duration;
+      if (!Number.isFinite(d)) return;
+      audio.currentTime = Math.max(0, Math.min(d, t));
+      paint();
+    };
+    play.addEventListener("click", () => (audio.paused ? void audio.play().catch(() => {}) : audio.pause()), { signal });
+    speed.addEventListener(
+      "click",
+      () => {
+        const next = ({ 1: 1.5, 1.5: 2 } as Record<number, number>)[audio.playbackRate] ?? 1;
+        audio.playbackRate = next;
+        speed.textContent = `${next}×`;
+        speed.setAttribute("aria-label", S.speed(next));
+      },
+      { signal },
+    );
+    const fromPointer = (e: PointerEvent) => {
+      const r = track.getBoundingClientRect();
+      if (r.width) seek(((e.clientX - r.left) / r.width) * audio.duration);
+    };
+    track.addEventListener(
+      "pointerdown",
+      (e) => {
+        track.setPointerCapture?.(e.pointerId);
+        fromPointer(e);
+      },
+      { signal },
+    );
+    track.addEventListener("pointermove", (e) => track.hasPointerCapture?.(e.pointerId) && fromPointer(e), { signal });
+    track.addEventListener(
+      "keydown",
+      (e) => {
+        const step = ({ ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 } as Record<string, number>)[e.key];
+        const to = step ? audio.currentTime + step : e.key === "Home" ? 0 : e.key === "End" ? audio.duration : null;
+        if (to === null) return;
+        e.preventDefault();
+        seek(to);
+      },
+      { signal },
+    );
+    for (const ev of ["loadedmetadata", "durationchange", "timeupdate", "play", "pause", "ended"])
+      audio.addEventListener(ev, paint, { signal });
+    paint();
+    players.set(key, { el, audio });
     return el;
   }
 

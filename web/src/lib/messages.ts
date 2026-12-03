@@ -149,3 +149,9 @@ export function quoteText(q: Pick<Quoted, "text" | "deleted" | "files">): string
   if (!n) return S.MESSAGE_DELETED; // a forward whose original was deleted (§21.3)
   return n === 1 ? S.ATTACHMENT : S.attachments(n);
 }
+
+/** Emoji, flags, skin tones, tags, joiners, variation selectors and keycaps, and space between them. */
+const EMOJI_ONLY = /^(?:[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u{E0020}-\u{E007F}]|\u200D|\uFE0F|\u20E3|\s)+$/u;
+
+/** A message that is only emoji, one or several, shows them large (the message changes: big emoji). */
+export const onlyEmoji = (text: string): boolean => /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/u.test(text) && EMOJI_ONLY.test(text);

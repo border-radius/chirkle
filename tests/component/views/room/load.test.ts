@@ -60,7 +60,8 @@ describe("room view", () => {
       const room = await newRoom();
       await seedMessages(room.id, me.user.id, 3);
       await mount(room);
-      expect(beginning()!.textContent).toBe(`Beginning of #${room.name}`);
+      expect(beginning()!.getAttribute("aria-label")).toBe(`Beginning of #${room.name}`);
+      expect(beginning()!.querySelector(".intro-title")!.textContent).toBe(`Welcome to #${room.name}`);
       expect(sentinel("top")).toBeNull();
     });
 

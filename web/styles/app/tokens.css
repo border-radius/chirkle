@@ -19,8 +19,8 @@
   --accent-2: #c42a7c;
   --grad: linear-gradient(135deg, #6a4bff, #c42a7c);
   --tint: color-mix(in srgb, var(--accent) 14%, transparent);
-  /* The sidebar's rows and the reply pills (room-list.css, replies.css). Light: the hover gray, and selected things
-     (the open room, a quote of your own words) in solid accent with white on it. Dark: wells darker than the page. */
+  /* The sidebar's rows (room-list.css). Light: the hover gray, and selected things
+     (the open room) in solid accent with white on it. Dark: wells darker than the page. */
   --side-bg: var(--surface);
   --row-hover: var(--hover);
   --row-on: var(--fill);
@@ -28,11 +28,6 @@
   --row-on-icon: var(--on-fill);
   --row-on-badge: var(--on-fill);
   --row-on-badge-fg: var(--fill);
-  --quote-hover: color-mix(in srgb, var(--fg) 10%, var(--bg));
-  --quote-mine: var(--fill);
-  --quote-mine-hover: color-mix(in srgb, var(--fill) 88%, #000);
-  --quote-mine-author: var(--on-fill);
-  --quote-mine-text: #e2dbff; /* 5.6:1 on the fill */
   /* Frosted glass (the room view redesign): the header, the scroll button and the message box, over the messages that
      scroll under them. */
   --glass: color-mix(in srgb, var(--bg) 72%, transparent);
@@ -89,11 +84,6 @@
     --row-on-icon: var(--accent);
     --row-on-badge: var(--fill);
     --row-on-badge-fg: var(--on-fill);
-    --quote-hover: rgb(0 0 0 / 40%);
-    --quote-mine: color-mix(in srgb, var(--fill) 18%, var(--bg));
-    --quote-mine-hover: color-mix(in srgb, var(--fill) 26%, var(--bg));
-    --quote-mine-author: color-mix(in srgb, var(--accent) 70%, var(--fg));
-    --quote-mine-text: var(--text);
   }
 }
 
@@ -128,9 +118,4 @@
   --row-on-icon: var(--accent);
   --row-on-badge: var(--fill);
   --row-on-badge-fg: var(--on-fill);
-  --quote-hover: rgb(0 0 0 / 40%);
-  --quote-mine: color-mix(in srgb, var(--fill) 18%, var(--bg));
-  --quote-mine-hover: color-mix(in srgb, var(--fill) 26%, var(--bg));
-  --quote-mine-author: color-mix(in srgb, var(--accent) 70%, var(--fg));
-  --quote-mine-text: var(--text);
 }

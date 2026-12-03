@@ -257,7 +257,7 @@ describe("room view", () => {
       expect(tiles(m.id)).toHaveLength(0);
     });
 
-    it("audio plays in the message: a player under its download chip, kept across renders, stopped once gone", async () => {
+    it("audio plays in the message: our player card with a download link, kept across renders, stopped once gone", async () => {
       const other = await signedUp("Other");
       const room = await newRoom();
       const m = await me.api.send({
@@ -269,11 +269,21 @@ describe("room view", () => {
       await mount(room);
       const audio = () => msgEl(m.id)!.querySelector("audio");
       const player = audio()!;
-      expect(player.hasAttribute("controls")).toBe(true);
-      expect(player.getAttribute("aria-label")).toBe("Song.mp3");
+      expect(player.hidden).toBe(true);
       expect(player.getAttribute("src")).toBe(`${inject("pbUrl")}/api/files/messages/${m.id}/${m.files![0]}`);
       expect(tiles(m.id)).toHaveLength(0);
-      expect(chips(m.id).map((a) => a.getAttribute("download"))).toEqual(["Song.mp3"]);
+      const card = msgEl(m.id)!.querySelector(".voice-player")!;
+      expect(card.querySelector(".vp-name")!.textContent).toBe("Song.mp3");
+      expect(button(card, "Play Song.mp3")).not.toBeNull();
+      expect(card.querySelector('[role="slider"]')!.getAttribute("aria-label")).toBe("Seek in Song.mp3");
+      expect(card.querySelector("a.vp-dl")!.getAttribute("download")).toBe("Song.mp3");
+      // Speed cycles 1× → 1.5× → 2× → 1×.
+      const speed = card.querySelector<HTMLButtonElement>(".vp-speed")!;
+      speed.click();
+      expect([speed.textContent, player.playbackRate]).toEqual(["1.5×", 1.5]);
+      speed.click();
+      speed.click();
+      expect(player.playbackRate).toBe(1);
       const pause = vi.spyOn(player, "pause");
       // A reaction redraws the message; the same player stays, so one that is playing goes on.
       await other.api.react(m.id, "🎉", true);

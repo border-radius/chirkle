@@ -4,6 +4,29 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.7.0 (2026-12-03)
+
+A calmer, easier-to-read message list in the web app (the message redesign).
+
+- **Every line has a time.** A message that continues someone's group shows its time, small and dim, in the gutter
+  where the avatar would be.
+- **Names in colour.** Each author's name takes their colour from the same eight as the initials avatars.
+- **Mentions are chips.** `@handles` sit in small rounded chips, and a mention of you is filled with the accent colour.
+- **Big emoji.** A message that is only emoji, one or several, is shown large.
+- **Quick reactions.** The hover toolbar starts with 👍 ❤️ 😂: one tap reacts, a second tap takes it back.
+- **A lighter reply quote.** No grey pill any more: a small ↳ arrow, the face, the name and the start of the text.
+- **Our own audio player.** Voice notes and other audio get a card with a round play button, the name and time, a
+  seek bar (click, drag, or ←/→ for 5 seconds), a speed button (1×, 1.5×, 2×) and a download button, in place of the
+  browser's controls.
+- **Deleted messages take one slim line**, with no avatar: "MESSAGE DELETED · Yuki Tanaka, 2:11 PM".
+- **No more italics.** Forwarded labels and deleted messages are small dim capitals, like day dividers and room events,
+  which are now small uppercase labels without a border.
+- **A room's beginning is a welcome:** a tilted gradient tile with the room's mark, "Welcome to #room" and a line under it.
+- **Tidier spacing.** Rows are inset with rounded corners, there is more space between people and less inside one
+  person's messages, the avatar sits level with the name, and reactions line up with the text.
+
+For admins: the web client's critical-path size budget goes from 68 to 72 KB gzipped (docs/design/07-frontend-design.md).
+
 ## 0.6.2 (2026-12-02)
 
 The web app stays smooth while messages pour in (docs/PERF.md §17).

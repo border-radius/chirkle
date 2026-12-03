@@ -6,12 +6,13 @@
 // a clone of one built once (PERF.md §5).
 
 import { h, reconcile } from "../../dom.ts";
+import { avatarColor } from "../../lib/avatar.ts";
 import { linkify } from "../../lib/links.ts";
 import { splitMentions } from "../../lib/mentions.ts";
-import { emptyForward, forwardHeader, type MessageWindow, quoteText, startsGroup } from "../../lib/messages.ts";
+import { emptyForward, forwardHeader, type MessageWindow, onlyEmoji, quoteText, startsGroup } from "../../lib/messages.ts";
 import { reactors } from "../../lib/reactions.ts";
 import { captureAnchor, restoreAnchor } from "../../lib/scroll.ts";
-import { dayLabel, formatFull, formatTime, parsePb } from "../../lib/time.ts";
+import { dayLabel, formatClock, formatFull, formatTime, parsePb } from "../../lib/time.ts";
 import type { Badge, LinkPreview, Message, Quoted, Reaction, User } from "../../lib/types.ts";
 import * as S from "../../strings/room-messages.ts";
 import { type AvatarUrl, avatar } from "../../ui/avatar.ts";
@@ -33,8 +34,10 @@ export interface ListState {
   ready: boolean;
   /** The first load failed: show an error with Retry instead of the (empty) window. */
   failed: boolean;
-  /** Text of the "beginning of the room" marker. */
+  /** Text of the "beginning of the room" marker: its accessible name. */
   beginning: string;
+  /** What the marker shows: a welcome with the room's mark, name and a line under it (null: just the text). */
+  intro?: { mark: string; name: string; sub: string } | null;
   /** Highlighted message (/r/:id/m/:msgId). */
   targetId: string | null;
   /** The first unread message: a "New" line goes over it (§18.5). */
@@ -67,6 +70,9 @@ export interface MessageList {
 const QUOTE_SPOKEN = 80;
 
 const byId = (id: string) => `li.msg[data-id="${CSS.escape(id)}"]`;
+
+/** The one-tap reactions a message's toolbar starts with (the message changes). */
+const QUICK = ["👍", "❤️", "😂"] as const;
 
 /** A message toolbar's buttons, in order: label, class (and `data-act`), icon. "react" is the reactions' own. */
 const TOOLS = [
@@ -287,10 +293,22 @@ export function createMessageList(opts: {
     const key = has.map(Number).join("") + (pinned ? "p" : "");
     let bar = toolbars.get(key);
     if (!bar) {
-      bar = h(
-        "div",
-        { class: "actions" },
-        TOOLS.map(([label, act, icon], i) =>
+      const quick = has[0]
+        ? h(
+            "span",
+            { class: "quick" },
+            QUICK.map((emoji) =>
+              h(
+                "button",
+                { type: "button", class: "q", "aria-label": S.react(emoji), title: S.react(emoji), dataset: { act: "quick", emoji } },
+                emoji,
+              ),
+            ),
+          )
+        : null;
+      bar = h("div", { class: "actions" }, [
+        quick,
+        ...TOOLS.map(([label, act, icon], i) =>
           !has[i]
             ? null
             : act === "react"
@@ -299,7 +317,7 @@ export function createMessageList(opts: {
                 ? pinButton(pinned)
                 : h("button", { type: "button", class: `${act} ic i-${icon}`, "aria-label": label, title: label, dataset: { act } }),
         ),
-      );
+      ]);
       toolbars.set(key, bar);
     }
     return bar.cloneNode(true);
@@ -313,6 +331,12 @@ export function createMessageList(opts: {
         return opts.onPickReaction(id, b);
       case "reaction":
         return opts.onReact(id, b.dataset.emoji!, b.getAttribute("aria-pressed") !== "true");
+      case "quick": {
+        // A one-tap reaction toggles mine, like its chip would.
+        const m = opts.state().win.items.find((x) => x.id === id);
+        const mine = !!m && opts.reactions(m).some((r) => r.emoji === b.dataset.emoji && r.users.includes(opts.me()?.id ?? ""));
+        return opts.onReact(id, b.dataset.emoji!, !mine);
+      }
       case "reply":
         return opts.onReply(id);
       case "forward":
@@ -582,6 +606,10 @@ export function createMessageList(opts: {
         }),
       );
     }
+    if (!groupStart && !m.deleted) {
+      // Every line is dated: a continued message has its time in the gutter, under where the avatar would be.
+      parts.push(h("time", { class: "gutter-time", datetime: new Date(ms).toISOString(), title: formatFull(ms) }, formatClock(ms)));
+    }
     if (groupStart) {
       parts.push(avatar(author, 32, opts.avatarUrl));
       parts.push(
@@ -605,8 +633,17 @@ export function createMessageList(opts: {
       if (header && !gone) parts.push(h("div", { class: "forwarded" }, header));
       parts.push(
         gone
-          ? h("div", { class: "body placeholder" }, m.deleted ? S.MESSAGE_DELETED : S.THE_ORIGINAL_MESSAGE_WAS_DELETED)
-          : h("div", { class: "body" }, bodyText(body, me && m.mentions?.includes(me.id) ? (me.handle ?? "") : "")),
+          ? h(
+              "div",
+              // A deleted message is one slim line: who and when follow its label (data-by, shown by the CSS).
+              { class: "body placeholder", dataset: m.deleted ? { by: `${author.name}, ${time}` } : {} },
+              m.deleted ? S.MESSAGE_DELETED : S.THE_ORIGINAL_MESSAGE_WAS_DELETED,
+            )
+          : h(
+              "div",
+              { class: onlyEmoji(body) ? "body jumbo" : "body" },
+              bodyText(body, me && m.mentions?.includes(me.id) ? (me.handle ?? "") : ""),
+            ),
       );
       if (m.edited_at && !m.deleted)
         parts.push(h("span", { class: "edited", title: S.edited(formatFull(parsePb(m.edited_at))) }, S.EDITED));
@@ -645,7 +682,8 @@ export function createMessageList(opts: {
     }
     if (err) parts.push(h("div", { class: "msg-error", role: "alert" }, err.retry ? [`${err.text} `, btn(S.RETRY, "retry")] : err.text));
 
-    const li = h("li", { class: cls, dataset: { id: m.id } }, parts);
+    // The name in its author's colour: the palette of the initials avatars, picked from their id like those.
+    const li = h("li", { class: cls, dataset: groupStart ? { id: m.id, c: String(avatarColor(author.id)) } : { id: m.id } }, parts);
     if (touched === m.id) li.classList.add("touched");
     cache.set(m.id, { sig, el: li });
     return li;
@@ -776,9 +814,32 @@ export function createMessageList(opts: {
     return d;
   }
 
+  /**
+   * The beginning of the room: a welcome (the message changes), a tilted tile with the room's mark, "Welcome to #name"
+   * and a line under it, read out as the plain sentence. Redrawn only when it changes.
+   */
+  let beginningSig = "";
+  function drawBeginning(label: string, intro: ListState["intro"] | null) {
+    const sig = JSON.stringify([label, intro]);
+    if (sig === beginningSig) return;
+    beginningSig = sig;
+    beginning.classList.toggle("room-intro", !!intro);
+    if (!intro) {
+      beginning.removeAttribute("aria-label");
+      beginning.textContent = label;
+      return;
+    }
+    beginning.setAttribute("aria-label", label);
+    beginning.replaceChildren(
+      h("span", { class: "intro-mark", "aria-hidden": "true" }, intro.mark),
+      h("p", { class: "intro-title", "aria-hidden": "true" }, [`${S.WELCOME_TO} `, h("b", {}, intro.name)]),
+      h("span", { class: "intro-sub", "aria-hidden": "true" }, intro.sub),
+    );
+  }
+
   function render(o: { anchor?: boolean } = {}) {
     if (signal.aborted) return;
-    const { win, ready, failed, beginning: beginningText, targetId, unreadId, selected } = opts.state();
+    const { win, ready, failed, beginning: beginningText, intro, targetId, unreadId, selected } = opts.state();
     el.classList.toggle("selecting", !!selected);
     if (failed) {
       reconcile(el, [loadError]);
@@ -792,7 +853,7 @@ export function createMessageList(opts: {
       editText = null;
     }
     if (selected || !canChange(confirmDelete, opts.deletable)) confirmDelete = null;
-    beginning.textContent = beginningText;
+    drawBeginning(beginningText, intro ?? null);
     names = new Map();
     const me = opts.me();
     if (me) names.set(me.id, me.name);

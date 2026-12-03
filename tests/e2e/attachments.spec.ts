@@ -608,15 +608,15 @@ test("attachments: audio plays in the message, and a reaction doesn't stop it (Â
 
   const theirs = message(b, "have a listen");
   const player = theirs.locator("audio");
-  await expect(player).toHaveAttribute("controls", "");
-  await expect(player).toHaveAccessibleName("Voice memo.wav");
-  await expect(theirs.locator("a.att-file")).toHaveAttribute("download", "Voice memo.wav");
-  // The signed URL loads in the browser: it knows how long the file is.
+  await expect(theirs.getByRole("link", { name: "Download Voice memo.wav" })).toHaveAttribute("download", "Voice memo.wav");
+  // The signed URL loads in the browser: it knows how long the file is, and our player says so.
   await expect.poll(() => player.evaluate((el: HTMLAudioElement) => el.duration)).toBeCloseTo(0.5, 1);
+  await expect(theirs.locator(".vp-time")).toHaveText("0:00");
   await player.evaluate((el: HTMLAudioElement) => {
     el.loop = true;
-    return el.play();
   });
+  await theirs.getByRole("button", { name: "Play Voice memo.wav" }).click();
+  await expect(theirs.getByRole("button", { name: "Pause Voice memo.wav" })).toBeVisible();
   // Ada reacts: Bobâ€™s copy of the message is drawn again, live.
   const mine = message(a, "have a listen");
   await mine.hover();

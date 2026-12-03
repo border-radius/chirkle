@@ -41,3 +41,5 @@ export const EDITED = "(edited)";
 export const PIN = "Pin";
 export const UNPIN = "Unpin";
 export const PINNED = "Pinned";
+export const react = (emoji: string) => `React ${emoji}`;
+export const WELCOME_TO = "Welcome to";

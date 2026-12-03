@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dayLabel, formatFull, formatTime, parsePb, sameDay, toPb } from "../../../web/src/lib/time.ts";
+import { dayLabel, formatClock, formatFull, formatTime, parsePb, sameDay, toPb } from "../../../web/src/lib/time.ts";
 
 // TZ=UTC for the unit project (vitest.config.ts).
 const NOW = parsePb("2026-10-10 15:30:00.000Z");
@@ -79,5 +79,13 @@ describe("formatter caching (§7.7)", () => {
     }
     // time, short date+time, date+time+year, weekday, weekday+year, full
     expect(spy.mock.calls.length).toBeLessThanOrEqual(6);
+  });
+});
+
+describe("formatClock (a continued message's time in the gutter)", () => {
+  it("is the time of day without AM/PM", () => {
+    expect(formatClock(parsePb("2026-10-10 15:07:00.000Z"), L)).toBe("3:07");
+    expect(formatClock(parsePb("2026-10-10 09:41:00.000Z"), L)).toBe("9:41");
+    expect(formatClock(parsePb("2026-10-10 15:07:00.000Z"), "en-GB")).toBe("15:07");
   });
 });

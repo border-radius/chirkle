@@ -39,7 +39,8 @@ describe("room view", () => {
       expect(h1.querySelector("span:not(.avatar)")!.textContent).toBe("Bob Builder");
       expect(h1.querySelector(".avatar")!.textContent).toBe("BB");
       expect(composer()!.placeholder).toBe("Message Bob Builder");
-      expect(beginning()!.textContent).toBe("Beginning of your conversation with Bob Builder");
+      expect(beginning()!.getAttribute("aria-label")).toBe("Beginning of your conversation with Bob Builder");
+      expect(beginning()!.querySelector(".intro-mark")!.textContent).toBe("B");
     });
 
     it("its menu offers Close conversation and Jump to beginning, never Archive; closing goes home", async () => {

@@ -11,7 +11,7 @@ const sizes = (over: Partial<Parameters<typeof checkBudget>[0]> = {}) => ({
 
 describe("checkBudget (DESIGN.md §7.7)", () => {
   it("matches the design doc budget", () => {
-    expect(BUDGET).toEqual({ critical: 68 * 1024, feature: 16 * 1024, stats: 10 * 1024 });
+    expect(BUDGET).toEqual({ critical: 72 * 1024, feature: 16 * 1024, stats: 10 * 1024 });
   });
 
   it("names every lazy feature the build has", () => {

@@ -59,3 +59,22 @@ export function dayLabel(ms: number, now = Date.now(), locale?: string): string 
 export function formatFull(ms: number, locale?: string): string {
   return fmt("full", locale, ms);
 }
+
+/**
+ * The time of day without "AM"/"PM" ("11:12"): a continued message's time in the gutter (the message changes). The
+ * full time is its title.
+ */
+export function formatClock(ms: number, locale?: string): string {
+  const key = `${locale ?? ""}|clock`;
+  let f = cache.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, STYLES.time);
+    cache.set(key, f);
+  }
+  return f
+    .formatToParts(ms)
+    .filter((p) => p.type !== "dayPeriod")
+    .map((p) => p.value)
+    .join("")
+    .trim();
+}

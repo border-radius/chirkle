@@ -31,7 +31,7 @@
 .actions {
   position: absolute;
   top: -0.875rem;
-  right: 1.75rem;
+  right: 0.875rem;
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
@@ -71,6 +71,117 @@
 
 .actions button.delete {
   color: var(--danger);
+}
+
+/* It starts with three one-tap reactions, set off by a hairline (the message changes). */
+.actions .quick {
+  display: flex;
+  gap: 2px;
+  margin-right: 0.125rem;
+  padding-right: 0.25rem;
+  border-right: 1px solid var(--border);
+}
+
+.actions .q {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.actions .q:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+/* ---- The message changes (2026-12): times in the gutter, names in colour, big emoji, slim deleted messages ---- */
+
+/* A message that continues a group has its time in the gutter, under where the avatar would be: every line is dated. */
+.msg > .gutter-time {
+  position: absolute;
+  top: 0.3rem;
+  left: 1.05rem;
+  width: 2.6rem;
+  color: var(--dim);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.58;
+  text-align: center;
+}
+
+/* Each name in its author's colour, the palette of the initials avatars (avatars.css), mixed a little toward the text
+   so it reads in both themes. data-c is set by messages.ts. */
+.msg[data-c="0"] {
+  --who: #c4213b;
+}
+.msg[data-c="1"] {
+  --who: #b04a00;
+}
+.msg[data-c="2"] {
+  --who: #7a6000;
+}
+.msg[data-c="3"] {
+  --who: #22803a;
+}
+.msg[data-c="4"] {
+  --who: #00796b;
+}
+.msg[data-c="5"] {
+  --who: #1d63d8;
+}
+.msg[data-c="6"] {
+  --who: #7b3fe4;
+}
+.msg[data-c="7"] {
+  --who: #c01a6e;
+}
+
+.msg .meta .author {
+  color: color-mix(in oklab, var(--who, var(--fg)) 82%, var(--fg));
+}
+
+/* A message that is only emoji, one or several, shows them large. */
+.msg .body.jumbo {
+  display: block;
+  font-size: 2.75rem;
+  line-height: 1.15;
+}
+
+/* Forwarded labels: tiny dim uppercase letters, like days and room events. */
+.msg .forwarded {
+  color: var(--dim);
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A deleted message is one slim line without avatar or heading: "MESSAGE DELETED · Yuki Tanaka, 2:11 PM" (who and
+   when from data-by). .group-start too, or the group spacing applies to it. */
+.msg.deleted,
+.msg.deleted.group-start {
+  min-height: 0;
+  margin-top: 0.375rem;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+}
+
+.msg.deleted > .avatar,
+.msg.deleted > .meta {
+  display: none;
+}
+
+.msg.deleted .body {
+  color: var(--dim);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.msg.deleted .body[data-by]::after {
+  content: " · " attr(data-by);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* Touch screens have no hover: a tapped message gets .touched instead (and the background hover gives).

@@ -1,0 +1,1 @@
+The web app's message list was redesigned: times on every line, names in colour, mention chips, big emoji, quick reactions, a lighter reply quote, a new audio player and slim deleted messages. The Android app is unchanged in this version.

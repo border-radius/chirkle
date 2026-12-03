@@ -206,6 +206,15 @@ export function createRoomView({
     if (!r) return S.BEGINNING_OF_THE_ROOM;
     return isDm(r) ? S.beginningOfYourConversationWith(otherMember(r, me())?.name) : S.beginningOf(r.name);
   };
+  /** The welcome the beginning shows (the message changes): the room's mark ("#", a DM's first letter), name and a line. */
+  const beginningIntro = () => {
+    const r = room();
+    if (!r) return null;
+    if (!isDm(r)) return { mark: "#", name: `#${r.name}`, sub: S.VERY_BEGINNING_OF_THE_ROOM };
+    const name = otherMember(r, me())?.name;
+    const mark = (name?.match(/\p{L}|\p{N}/u)?.[0] ?? "✦").toLocaleUpperCase();
+    return { mark, name: name ?? "", sub: S.veryBeginningWith(name) };
+  };
   const messages = createMessageList({
     state: () => {
       const s = state();
@@ -214,6 +223,7 @@ export function createRoomView({
         ready: s.phase === "ready",
         failed: s.phase === "failed",
         beginning: beginningLabel(),
+        intro: beginningIntro(),
         targetId: s.targetId,
         unreadId: s.unreadId,
         selected: selection.ids,

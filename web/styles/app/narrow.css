@@ -116,24 +116,52 @@
     display: none;
   }
 
+  .messages {
+    padding-inline: 0.25rem;
+  }
+
   .msg {
-    padding-right: 1rem;
-    padding-left: calc(1rem + 2rem + 0.625rem);
+    padding-right: 0.875rem;
+    padding-left: calc(0.75rem + 2rem + 0.625rem);
   }
 
   .msg > .avatar {
-    left: 1rem;
+    left: 0.75rem;
     width: 2rem;
     height: 2rem;
   }
 
+  .msg > .gutter-time {
+    left: 0.5rem;
+    width: 2.5rem;
+  }
+
+  .msg .body.jumbo {
+    font-size: 2.25rem;
+  }
+
   .day,
   .new-line {
-    margin-inline: 1rem;
+    margin-inline: 0.75rem;
   }
 
   .actions {
-    right: 1rem;
+    right: 0.75rem;
+  }
+
+  .beginning.room-intro {
+    padding-top: 2.25rem;
+  }
+
+  .intro-mark {
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 1.125rem;
+    font-size: 1.875rem;
+  }
+
+  .intro-title {
+    font-size: 1.5rem;
   }
 
   /* The message box 8px from the screen's edges, 44px buttons. */

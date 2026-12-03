@@ -35,3 +35,6 @@ export const messagesForwarded = (n: string | number) => `${n} messages forwarde
 export const TO_SEE_MORE_ROOMS_OR = " to see more rooms, or ";
 export const GO_BACK_TO_THE_OPEN_AIR = "go back to the Open Air rooms";
 export const couldntPin = (pin: boolean, why: string | number) => `Couldn't ${pin ? "pin" : "unpin"} that message. ${why}`;
+export const VERY_BEGINNING_OF_THE_ROOM = "This is the very beginning of the room. Say hi 👋";
+export const veryBeginningWith = (name: string | undefined) =>
+  `This is the very beginning of your conversation with ${name ?? "Unknown"}. Say hi 👋`;
