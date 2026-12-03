@@ -1,0 +1,51 @@
+# Tells the deploy bot's Chirkle room when a workflow fails: it signs in as the bot and posts the workflow's name, its
+# branch and commit, and a link to the run. Uses the same bot as the server's deploy messages.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   CHIRKLE_URL           the server, e.g. https://chat.example.com (no trailing slash)
+#   CHIRKLE_BOT_EMAIL     the bot's email
+#   CHIRKLE_BOT_PASSWORD  the bot's password
+#   CHIRKLE_ROOM          the id of the room to post in (the bot must be a member)
+#
+# workflow_run only runs from the default branch's copy of this file, so it does nothing until merged to master.
+
+name: Notify on failure
+
+on:
+  workflow_run:
+    workflows: [CI, Image, Release, Android release, Flaky tests]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post to Chirkle
+        env:
+          CHIRKLE_URL: ${{ secrets.CHIRKLE_URL }}
+          BOT_EMAIL: ${{ secrets.CHIRKLE_BOT_EMAIL }}
+          BOT_PASSWORD: ${{ secrets.CHIRKLE_BOT_PASSWORD }}
+          ROOM: ${{ secrets.CHIRKLE_ROOM }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          TITLE: ${{ github.event.workflow_run.display_title }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+          token=$(jq -n --arg identity "$BOT_EMAIL" --arg password "$BOT_PASSWORD" '{identity: $identity, password: $password}' |
+            curl -fsS -H 'Content-Type: application/json' -d @- "$CHIRKLE_URL/api/collections/users/auth-with-password" |
+            jq -er .token)
+          author=$(curl -fsS -H "Authorization: $token" -X POST "$CHIRKLE_URL/api/collections/users/auth-refresh" | jq -er .record.id)
+          # A client-made id (15 lowercase letters and digits, like PocketBase's), so a retried run can't post twice.
+          id=$(printf '%s' "$RUN_URL-$CONCLUSION" | sha256sum | tr -dc 'a-z0-9' | head -c 15)
+          text=$(printf '❌ %s %s on %s (%s)\n%s\n%s' "$WORKFLOW" "${CONCLUSION//_/ }" "$BRANCH" "${SHA:0:7}" "$TITLE" "$RUN_URL")
+          jq -n --arg id "$id" --arg room "$ROOM" --arg author "$author" --arg text "$text" \
+            '{id: $id, room: $room, author: $author, text: $text}' |
+            curl -fsS -o /dev/null -H "Authorization: $token" -H 'Content-Type: application/json' -d @- \
+              "$CHIRKLE_URL/api/collections/messages/records"
