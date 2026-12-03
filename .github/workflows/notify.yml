@@ -1,7 +1,8 @@
 # Tells the deploy bot's Chirkle room when a workflow fails: it signs in as the bot and posts the workflow's name, its
 # branch and commit, and a link to the run. Uses the same bot as the server's deploy messages.
 #
-# Secrets (Settings → Secrets and variables → Actions):
+# Repository secrets (Settings → Secrets and variables → Actions → Repository secrets; not the "release" environment's,
+# which reach only jobs that name it):
 #   CHIRKLE_URL           the server, e.g. https://chat.example.com (no trailing slash)
 #   CHIRKLE_BOT_EMAIL     the bot's email
 #   CHIRKLE_BOT_PASSWORD  the bot's password
@@ -36,16 +37,36 @@ jobs:
           SHA: ${{ github.event.workflow_run.head_sha }}
           TITLE: ${{ github.event.workflow_run.display_title }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
-          set -euo pipefail
-          token=$(jq -n --arg identity "$BOT_EMAIL" --arg password "$BOT_PASSWORD" '{identity: $identity, password: $password}' |
-            curl -fsS -H 'Content-Type: application/json' -d @- "$CHIRKLE_URL/api/collections/users/auth-with-password" |
-            jq -er .token)
-          author=$(curl -fsS -H "Authorization: $token" -X POST "$CHIRKLE_URL/api/collections/users/auth-refresh" | jq -er .record.id)
-          # A client-made id (15 lowercase letters and digits, like PocketBase's), so a retried run can't post twice.
-          id=$(printf '%s' "$RUN_URL-$CONCLUSION" | sha256sum | tr -dc 'a-z0-9' | head -c 15)
+          set -uo pipefail
+          for v in CHIRKLE_URL BOT_EMAIL BOT_PASSWORD ROOM; do
+            [ -n "${!v}" ] || { echo "::error::secret for $v is empty: add CHIRKLE_URL, CHIRKLE_BOT_EMAIL, CHIRKLE_BOT_PASSWORD and CHIRKLE_ROOM"; exit 1; }
+          done
+          url=${CHIRKLE_URL%/}
+          # call NAME METHOD PATH [BODY]: prints the answer; on an HTTP error or no answer says which call and why.
+          call() {
+            local name=$1 method=$2 path=$3 body=${4:-} out code
+            out=$(mktemp)
+            code=$(curl -sS -o "$out" -w '%{http_code}' -X "$method" -H 'Content-Type: application/json' \
+              ${token:+-H "Authorization: $token"} ${body:+--data "$body"} "$url$path") ||
+              { echo "::error::$name: couldn't reach $url (curl exit $?)" >&2; exit 1; }
+            # This message is there already: this job ran again for the same attempt.
+            if [ "$code" = 400 ] && [ "$name" = "post the message" ] && grep -q validation_not_unique "$out"; then
+              echo "Posted already." >&2; exit 0
+            fi
+            [ "${code:0:1}" = 2 ] || { echo "::error::$name: HTTP $code: $(head -c 300 "$out")" >&2; exit 1; }
+            cat "$out"
+          }
+          token=
+          auth=$(call "sign in" POST /api/collections/users/auth-with-password \
+            "$(jq -nc --arg identity "$BOT_EMAIL" --arg password "$BOT_PASSWORD" '{identity: $identity, password: $password}')") || exit 1
+          token=$(jq -r .token <<<"$auth")
+          author=$(jq -r .record.id <<<"$auth")
+          # A client-made id (15 lowercase letters and digits, like PocketBase's), one per attempt: re-running the failed
+          # workflow posts again, re-running only this job doesn't.
+          id=$(printf '%s' "$RUN_URL-$ATTEMPT" | sha256sum | head -c 15)
           text=$(printf '❌ %s %s on %s (%s)\n%s\n%s' "$WORKFLOW" "${CONCLUSION//_/ }" "$BRANCH" "${SHA:0:7}" "$TITLE" "$RUN_URL")
-          jq -n --arg id "$id" --arg room "$ROOM" --arg author "$author" --arg text "$text" \
-            '{id: $id, room: $room, author: $author, text: $text}' |
-            curl -fsS -o /dev/null -H "Authorization: $token" -H 'Content-Type: application/json' -d @- \
-              "$CHIRKLE_URL/api/collections/messages/records"
+          call "post the message" POST /api/collections/messages/records \
+            "$(jq -nc --arg id "$id" --arg room "$ROOM" --arg author "$author" --arg text "$text" '{id: $id, room: $room, author: $author, text: $text}')" > /dev/null || exit 1
+          echo "Posted to room $ROOM."
