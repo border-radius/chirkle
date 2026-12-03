@@ -45,6 +45,9 @@ export interface UnreadCounts {
   /** Who the newest of those rows are from, newest first, at most 3 (the sidebar shows their faces); missing from servers before. */
   inbox_from?: User[];
   mentions?: Record<string, number>;
+  /** Per room, who those mentions and replies are from, newest first, at most 3 (the room's row shows their faces); none
+   *  for an anonymous room's, missing from servers before 2026-12-04. */
+  mentions_from?: Record<string, User[]>;
 }
 
 /** What the unread counter needs to know about a message event in any room (§18.3). */

@@ -366,7 +366,7 @@ describe("rooms view (§7.1)", () => {
       expect(opened).toHaveBeenCalledOnce();
       jump.focus();
       store.set({ inbox: 2 });
-      expect(section("inbox" as Section).querySelector("a")!.textContent).toBe("Mentions & replies2 new");
+      expect(section("inbox" as Section).querySelector("a")!.textContent).toBe("Mentions & replies, 2 new");
       expect(document.activeElement).toBe(jump);
     });
   });
@@ -389,16 +389,32 @@ describe("rooms view (§7.1)", () => {
         mentions: new Map([[a.id, 1]]),
       });
       const now = section("inbox" as Section).querySelector<HTMLAnchorElement>("a")!;
-      expect(now.textContent).toBe("Mentions & replies3 new");
+      expect(now.textContent).toBe("Mentions & replies, 3 new"); // a dot, the count read out (sidebar change 29)
       expect(now.classList.contains("unread")).toBe(true);
       const badges = (r: Room) => [...row(r)!.querySelectorAll(".badge, .dot")].map((x) => `${x.className}: ${x.textContent}`);
-      // Numbers only for mentions; other unread rooms get a dot (sidebar improvements, 2026-11-23).
-      expect(badges(a)).toEqual(["badge: 1 mention of you or reply, 2 unread"]);
+      // No numbers on rooms (sidebar change 29): a dot, the mentions still read out when the server doesn't say whose.
+      expect(badges(a)).toEqual(["dot: 1 mention of you or reply, 2 unread"]);
       expect(badges(b)).toEqual(["dot: 1 unread"]);
       // Read: no count, no dot.
       // New counts are drawn once a frame (PERF.md §16): the second change in one shows in the next.
       store.set({ unread: new Map([[b.id, 1]]) });
       await vi.waitFor(() => expect(badges(a)).toEqual([]));
+    });
+
+    it("shows a room's faces of who mentioned you or replied, not a count (sidebar change 29)", async () => {
+      const a = await room();
+      await mount();
+      const priya = { id: "priya000000001", name: "Priya Nair" };
+      const sam = { id: "sam000000000001", name: "Sam Rivera" };
+      store.set({ unread: new Map([[a.id, 5]]), mentions: new Map([[a.id, 2]]), mentionsFrom: new Map([[a.id, [priya, sam]]]) });
+      await vi.waitFor(() => expect(row(a)!.querySelectorAll(".faces > .avatar").length).toBe(2));
+      expect(row(a)!.querySelector(".badge, .dot")).toBeNull();
+      expect(row(a)!.querySelector(".faces .visually-hidden")!.textContent).toBe(
+        ", 2 mentions of you or replies from Priya Nair and Sam Rivera, 5 unread",
+      );
+      // Read: nothing, even with stale faces left over.
+      store.set({ unread: new Map(), mentions: new Map() });
+      await vi.waitFor(() => expect(row(a)!.querySelector(".faces")).toBeNull());
     });
 
     it("shows the faces of who the newest are from, rather than a count, while some are new", async () => {
@@ -776,6 +792,26 @@ describe("rooms view (§7.1)", () => {
       expect(document.activeElement).toBe(toggle());
       const { mine } = await me.api.request<{ mine: { name: string; public: boolean }[] }>("/api/chat/collections");
       expect(mine.find((c) => c.name === name)?.public).toBe(false);
+    });
+
+    it("shows a collection as a card with a 2×2 mosaic of its newest items (sidebar change 26)", async () => {
+      const preview = [
+        { id: "item00000000001", file: "a_1.jpg", video: false, poster: false },
+        { id: "item00000000002", file: "b_2.mp4", video: true, poster: true },
+        { id: "item00000000003", file: "c_3.mp4", video: true, poster: false },
+      ];
+      store.set({
+        collections: { mine: [{ id: "x00000000000001", name: "Moodboard", public: true, items: 3, last_added: "", preview }], subs: [] },
+      });
+      await mount();
+      const thumbs = section("collections" as Section).querySelector(".thumbs")!;
+      expect(thumbs.getAttribute("aria-hidden")).toBe("true");
+      expect(thumbs.parentElement!.firstElementChild).toBe(thumbs);
+      // An image, a video's poster, then empty squares: a video without a poster yet and the missing fourth.
+      expect([...thumbs.children].map((c) => c.tagName)).toEqual(["IMG", "IMG", "I", "I"]);
+      const [img, poster] = thumbs.querySelectorAll("img");
+      expect(img!.getAttribute("src")).toContain("/api/files/collection_items/item00000000001/a_1.jpg?thumb=240x240");
+      expect(poster!.getAttribute("src")).toContain("/api/chat/posters/items/item00000000002/b_2.mp4");
     });
 
     it("says a name of yours is taken as it is typed; Escape closes it", async () => {

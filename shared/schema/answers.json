@@ -793,6 +793,17 @@
         },
         "mentions": {
           "$ref": "#/$defs/counts"
+        },
+        "mentions_from": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/$defs/profile"
+            }
+          }
         }
       },
       "required": [
@@ -1006,7 +1017,7 @@
       ]
     },
     "GET /api/chat/unread": {
-      "$comment": "Unread counts by room, the rooms with an unread message counted by id only (ids), the inbox's count, who its newest rows are from (inbox_from: at most 3, newest first; since 2026-11-23) and mentions by room (server/unread.go).",
+      "$comment": "Unread counts by room, the rooms with an unread message counted by id only (ids), the inbox's count, who its newest rows are from (inbox_from: at most 3, newest first; since 2026-11-23), mentions by room and who they are from (mentions_from: at most 3 a room, newest first, none for anonymous ones; since 2026-12-04) (server/unread.go).",
       "schema": {
         "$ref": "#/$defs/unreadCounts"
       },
@@ -1029,6 +1040,15 @@
           ],
           "mentions": {
             "r00000000000001": 1
+          },
+          "mentions_from": {
+            "r00000000000001": [
+              {
+                "id": "u00000000000002",
+                "name": "Ada",
+                "avatar": ""
+              }
+            ]
           }
         }
       ]

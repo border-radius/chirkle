@@ -102,11 +102,13 @@ export function createUnread({ api, store, timing = TIMING }: { api: Api; store:
       // The room you are caught up in is the room view's to clear; the server may not have its latest read yet. Not
       // while the tab is away: then the room view reads nothing, and the server's count is the one to show.
       const mentions = new Map(Object.entries(res.mentions ?? {}));
+      const mentionsFrom = new Map(Object.entries(res.mentions_from ?? {}));
       if (following && !store.get().away) {
         unread.delete(following);
         mentions.delete(following);
+        mentionsFrom.delete(following);
       }
-      store.set({ unread, mentions, inbox: res.inbox ?? 0, inboxFrom: res.inbox_from ?? [] });
+      store.set({ unread, mentions, mentionsFrom, inbox: res.inbox ?? 0, inboxFrom: res.inbox_from ?? [] });
     } finally {
       store.set(listLoad(-1));
       if (--inFlight === 0) recent = [];

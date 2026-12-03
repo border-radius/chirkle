@@ -16,7 +16,6 @@ import { createScope, type Scope } from "../scope.ts";
 import { mentioned, roomSections, unreadCount } from "../store.ts";
 import * as S from "../strings/rooms.ts";
 import { avatar } from "../ui/avatar.ts";
-import { collectionIcon } from "../ui/icon.ts";
 import { createLoadbar } from "../ui/loadbar.ts";
 import type { MenuItem } from "../ui/menu.ts";
 import type { UserSearch } from "../ui/user-search.ts";
@@ -115,7 +114,7 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
               "a",
               {
                 href: "/me",
-                class: "me-link ic i-chev",
+                class: "me-link",
                 title: S.PROFILE_AND_SETTINGS,
                 "aria-label": S.profileAndSettings(user.name),
                 "aria-current": location.pathname === "/me" ? "page" : null,
@@ -292,28 +291,34 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
   function collectionRow(c: Collection): HTMLElement {
     const current = store.get().activeCollectionId === c.id;
     const n = c.owner ? (c.new ?? 0) : 0;
-    const sig = [c.name, c.public, c.owner?.name, c.owner?.avatar, n, current, c.items];
+    const preview = (c.preview ?? []).slice(0, 4);
+    const sig = [c.name, c.public, c.owner?.name, n, current, c.items, preview.map((p) => `${p.id}:${p.poster}`).join()];
     const hit = collRows.get(c.id);
     if (hit?.sig.every((v, i) => v === sig[i])) return hit.el;
     const el = h(
       "li",
-      // t0..t3: the icon's tint, by id, so it stays put as collections come and go.
+      // t0..t3: its tint (the mosaic's empty squares), by id, so it stays put as collections come and go.
       { class: `t${c.id.charCodeAt(0) % 4}`, dataset: { collectionId: c.id } },
       h("a", { href: `/c/${c.id}`, class: n ? "unread" : "", "aria-current": current ? "page" : null }, [
-        collectionIcon(),
-        // The lock right after the name, not at the row's end; whose it is as their face (named for a screen reader).
+        // Its card (sidebar change 26): a 2×2 mosaic of its newest items, empty squares in its tint. A video shows its
+        // poster once there is one.
+        h(
+          "span",
+          { class: "thumbs", "aria-hidden": "true" },
+          [0, 1, 2, 3].map((i) => {
+            const it = preview[i];
+            const src = !it ? "" : it.video ? (it.poster ? api.itemPosterUrl(it) : "") : api.itemUrl(it, "240x240");
+            return src ? h("img", { src, alt: "", loading: "lazy", decoding: "async" }) : h("i", {});
+          }),
+        ),
+        // The lock right after the name; under it whose it is (someone else's) or how many items it has.
         h("span", {}, [c.name, c.public ? null : visibilityMark("private")]),
         c.owner
-          ? h("span", { class: "owner", title: c.owner.name }, [
-              avatar(c.owner, 24, api.avatarUrl),
-              h("span", { class: "visually-hidden" }, S.byOwner(c.owner.name)),
-            ])
-          : null,
-        n
-          ? h("span", { class: "badge" }, [n > 99 ? "99+" : n, h("span", { class: "visually-hidden" }, S.NEW)])
+          ? h("span", { class: "owner" }, [h("span", { class: "visually-hidden" }, S.BY), c.owner.name])
           : c.items
-            ? h("span", { class: "n" }, [c.items, h("span", { class: "visually-hidden" }, c.items === 1 ? S.ITEM : S.ITEMS)])
+            ? h("span", { class: "n" }, [c.items, c.items === 1 ? S.ITEM : S.ITEMS])
             : null,
+        n ? h("span", { class: "badge" }, [n > 99 ? "99+" : n, h("span", { class: "visually-hidden" }, S.NEW)]) : null,
       ]),
     );
     collRows.set(c.id, { sig, el });
@@ -364,8 +369,10 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
     const current = s.activeRoomId === r.id;
     const n = unreadCount(s, r);
     const at = mentioned(s, r) ? (s.mentions.get(r.id) ?? 0) : 0;
+    const from = at ? (s.mentionsFrom.get(r.id) ?? []) : [];
     // What the row and its button depend on (rowAction reads the user and, when archived, hidden).
-    const sig = [r, section, n, current, s.user, section === "archived" && s.hidden.has(r.id), at];
+    const faces = from.map((u) => `${u.id}:${u.name}:${u.avatar}`).join();
+    const sig = [r, section, n, current, s.user, section === "archived" && s.hidden.has(r.id), at, faces];
     const hit = rows.get(r.id);
     if (hit?.sig.every((v, i) => v === sig[i])) return hit.el;
     const other = r.kind === "dm" ? otherMember(r, s.user) : undefined;
@@ -373,18 +380,33 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
     const label = [
       other ? avatar(other, 24, api.avatarUrl) : r.kind === "dm" ? null : visibilityLead(visibilityOf(r)),
       h("span", {}, other ? other.name : r.kind === "dm" ? title(r) : r.name),
-      // Numbers only for what is addressed to you: a room's unread mentions of you and replies to you (§41), a DM's
-      // unread messages. Otherwise unread is a dot (and the bold name); the count is still read out.
-      at
-        ? h("span", { class: "badge" }, [
-            at > 99 ? "99+" : at,
-            h("span", { class: "visually-hidden" }, S.mentionsYouOf(at, n > 99 ? "99+" : n)),
-          ])
-        : n && r.kind === "dm"
-          ? h("span", { class: "badge" }, [n > 99 ? "99+" : n, h("span", { class: "visually-hidden" }, S.UNREAD)])
-          : n
-            ? h("span", { class: "dot" }, h("span", { class: "visually-hidden" }, `${n > 99 ? "99+" : n}${S.UNREAD}`))
-            : null,
+      // A DM shows its unread messages as a number. A room shows who wants you, not how many (sidebar change 29): the
+      // faces of who mentioned you or replied to you (§41), newest first, or a dot (and the bold name) when there's
+      // only something new, or the server doesn't say whose. The counts are still read out.
+      n && r.kind === "dm"
+        ? h("span", { class: "badge" }, [n > 99 ? "99+" : n, h("span", { class: "visually-hidden" }, S.UNREAD)])
+        : from.length
+          ? h("span", { class: "faces" }, [
+              ...from.map((u) => avatar(u, 24, api.avatarUrl)),
+              h(
+                "span",
+                { class: "visually-hidden" },
+                S.mentionsYouFrom(
+                  at > 99 ? "99+" : at,
+                  from.map((u) => u.name),
+                  n > 99 ? "99+" : n,
+                ),
+              ),
+            ])
+          : at
+            ? h(
+                "span",
+                { class: "dot" },
+                h("span", { class: "visually-hidden" }, `${at > 99 ? "99+" : at}${S.mentionsYouOf(at, n > 99 ? "99+" : n)}`),
+              )
+            : n
+              ? h("span", { class: "dot" }, h("span", { class: "visually-hidden" }, `${n > 99 ? "99+" : n}${S.UNREAD}`))
+              : null,
     ];
     const el = h("li", { class: r.kind === "dm" ? "dm" : "", dataset: { roomId: r.id } }, [
       // The hover title tells the count, which a dot doesn't show (and a badge caps at 99+).
@@ -520,7 +542,7 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
 
   /**
    * "Mentions & replies" (§41), right after Jump to: while some are new, the faces of who they are from (the newest
-   * first), or how many when the server doesn't say whose.
+   * first), or a dot when the server doesn't say whose (sidebar change 29; the count is read out).
    */
   function inboxRow(n: number, from: User[]) {
     const count = n > 99 ? "99+" : n;
@@ -543,7 +565,7 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
               ),
             ])
           : n
-            ? h("span", { class: "badge" }, [count, h("span", { class: "visually-hidden" }, S.NEW)])
+            ? h("span", { class: "dot" }, h("span", { class: "visually-hidden" }, `, ${count}${S.NEW}`))
             : null,
       ]),
     );
@@ -732,7 +754,13 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
           ) {
             counts.dirty = false;
             render();
-          } else if (s.unread !== prev.unread || s.inbox !== prev.inbox || s.inboxFrom !== prev.inboxFrom || s.mentions !== prev.mentions)
+          } else if (
+            s.unread !== prev.unread ||
+            s.inbox !== prev.inbox ||
+            s.inboxFrom !== prev.inboxFrom ||
+            s.mentions !== prev.mentions ||
+            s.mentionsFrom !== prev.mentionsFrom
+          )
             renderCounts();
           if (s.site !== prev.site || s.user !== prev.user) renderEnds();
         }),

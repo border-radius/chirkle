@@ -62,7 +62,9 @@ their newest 500 rows, none older than 180 days (the daily prune, §42.1). The s
 (`/inbox`) with the faces of who the newest unseen rows are from (`inbox_from` of `GET /api/chat/unread`: at most 3
 people, newest first, among the newest 100 unseen rows, not a mention or reply's writer in an anonymous room; "N new" for a
 screen reader, and shown when the server doesn't say whose; 2026-11-23); a room with unread mentions or replies shows
-how many in its pill, instead of the dot other unread rooms get (2026-11-23; an "@" before its count until then); both follow
+the faces of who they are from (`mentions_from` of `GET /api/chat/unread`: per room, at most 3 people, newest first, none
+for an anonymous room's; the count and names read out), else the dot other unread rooms get (the sidebar changes,
+2026-12-04; its count in a pill from 2026-11-23, an "@" before it until then); both follow
 `chat/inbox` live, and reading a room clears its "@". The page (`views/inbox.ts`, a lazy chunk) says "Ada mentioned you
 in #room", "replied to you" (with your message quoted) or "reacted 👍🎉 to your message", newest first, "Show older",
 what is new tinted (each item's `read`: a mention or reply read in its room isn't new; a read sent while the inbox

@@ -40,6 +40,7 @@ interface Counts {
   inbox: number;
   inbox_from: { id: string; name: string; avatar: string }[];
   mentions: Record<string, number>;
+  mentions_from: Record<string, { id: string; name: string; avatar: string }[]>;
 }
 
 const inbox = (u: TestUser, query: Record<string, string> = {}) => u.pb.send<Inbox>("/api/chat/inbox", { query });
@@ -212,11 +213,14 @@ describe("inbox (§41)", () => {
     expect(c.mentions[room.id]).toBe(2);
     // Whose they are, for the sidebar row's faces: each person once, newest first.
     expect(c.inbox_from).toEqual([{ id: b.user.id, name: b.user.name, avatar: "" }]);
+    // And per room, for the room row's faces (sidebar change 29): the same person once, though they wrote both.
+    expect(c.mentions_from).toEqual({ [room.id]: [{ id: b.user.id, name: b.user.name, avatar: "" }] });
     await a.pb.send("/api/chat/inbox/seen", { method: "POST", body: { at: got.items[0]!.created } });
     expect((await counts(a)).inbox).toBe(0);
     expect((await counts(a)).inbox_from).toEqual([]);
     await a.pb.send("/api/chat/reads", { method: "POST", body: { room: room.id } });
     expect((await counts(a)).mentions[room.id]).toBeUndefined();
+    expect((await counts(a)).mentions_from).toEqual({});
 
     expect(got.items[0]!.emojis).toEqual(["👍", "🎉"]);
 
@@ -331,6 +335,7 @@ describe("inbox (§41)", () => {
     expect(item?.actor).toMatchObject({ id: anon.id, name: anon.name });
     // Nor among the faces of who mentioned you.
     expect((await counts(a)).inbox_from.map((p) => p.id)).not.toContain(b.user.id);
+    expect((await counts(a)).mentions_from[anon.id]).toBeUndefined();
   });
 
   it("tells your apps live on chat/inbox", async () => {

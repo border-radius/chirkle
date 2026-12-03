@@ -227,6 +227,32 @@ div.brand .brand-title::after {
   --hover: var(--row-hover);
 }
 
+/* A dark rail in both themes, so it stands apart from the room (sidebar change 19): the theme's colours set anew for
+   everything in it. Desktop only: on a phone the sidebar is the whole home screen, with nothing beside it. */
+@media (min-width: 721px) {
+  .sidebar {
+    --side-bg: #1c1631;
+    --fg: #fff;
+    --text: #fff;
+    --muted: #cfc9e6;
+    --dim: #9a93b9;
+    --line: #2d2650;
+    --border: #3a3260;
+    --hover: rgb(255 255 255 / 0.07);
+    --row-hover: rgb(255 255 255 / 0.07);
+    --tint: rgb(255 255 255 / 0.1);
+    --accent: #baa7ff;
+    --row-on: #5536d0;
+    --row-on-fg: #fff;
+    --row-on-icon: #fff;
+    --row-on-badge: #fff;
+    --row-on-badge-fg: #5536d0;
+    color: var(--fg);
+    color-scheme: dark;
+    border-right-color: #2d2650;
+  }
+}
+
 .sidebar .rooms {
   position: relative;
   display: flex;
@@ -238,10 +264,11 @@ div.brand .brand-title::after {
   padding: 0;
 }
 
-/* The rows start under the header, which floats over them as they scroll (.side-top). */
+/* The rows start under the header, which floats over them as they scroll (.side-top), and end with room for the last
+   to scroll clear of your profile button, which floats over them too (.side-foot). */
 .sidebar nav {
   flex: 1;
-  padding: var(--side-head) 0.75rem 0.75rem;
+  padding: var(--side-head) 0.75rem calc(4.75rem + env(safe-area-inset-bottom));
   overflow-y: auto;
   scroll-padding-top: var(--side-head);
 }
@@ -266,9 +293,9 @@ div.brand .brand-title::after {
   left: 0;
 }
 
-/* The site's name, pinned over the rows: transparent, as tall as the room's header (room.css) with its title's size,
-   so the two titles sit on one line across the window. Its violet-tinted blur fades out past its bottom edge rather
-   than ending in a line. */
+/* The site's name, pinned over the rows: as tall as the room's header (room.css) with its title's size, so the two
+   titles sit on one line across the window. Frosted glass in the sidebar's own colour, no line under it: the rows
+   scroll on under it, blurred (sidebar change 20). */
 .side-top {
   position: absolute;
   top: 0;
@@ -284,13 +311,12 @@ div.brand .brand-title::after {
 .side-top::before {
   content: "";
   position: absolute;
-  inset: 0 0 -1.5rem;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(color-mix(in srgb, var(--accent) 10%, transparent), transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+  background: color-mix(in srgb, var(--side-bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
 }
 
 .side-top .brand {
@@ -313,10 +339,10 @@ div.brand .brand-title::after {
 .jump-button {
   display: flex;
   flex: 1;
-  gap: 0.5rem;
+  gap: 0.625rem;
   align-items: center;
   min-width: 0;
-  height: 2.125rem;
+  height: 1.9375rem;
   padding: 0 0.5rem;
   border: 0;
   border-radius: 0.5rem;
@@ -353,45 +379,54 @@ div.brand .brand-title::after {
   transform: none;
 }
 
-/* Who you are: a borderless row, as tall as the room's message box and level with it (composer.css: its row's 2.75rem,
-   0.75rem off the bottom), so the two read as one line across the window. It opens your profile and settings; a fill
-   only on hover. */
+/* Who you are: a row as tall as the room's message box and level with it (composer.css: its row's 2.75rem, 0.75rem off
+   the bottom), so the two read as one line across the window. It opens your profile and settings: your face and name,
+   no chevron (sidebar change 24). It floats over the bottom of the list with no line above it, and only the button is
+   frosted glass: the rows scroll on under it, blurred inside it and plain around it, where clicks go through to them
+   (sidebar change 25). A guest's way in stays a strip of its own. */
 .side-foot {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   gap: 0.25rem;
   align-items: center;
-  padding: 0.5rem 0.5rem calc(0.75rem + env(safe-area-inset-bottom));
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+
+.side-foot:has(.me-link) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.side-foot > * {
+  pointer-events: auto;
 }
 
 .side-foot .me-link {
   gap: 0.625rem;
   height: 2.75rem;
   padding: 0 0.625rem 0 0.5rem;
+  background: color-mix(in srgb, var(--side-bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
   font-size: 0.875rem;
+}
+
+.side-foot .me-link:hover {
+  background: linear-gradient(var(--hover), var(--hover)), color-mix(in srgb, var(--side-bg) 55%, transparent);
 }
 
 .side-foot .me-link .who {
   flex: 1;
 }
 
-/* The up arrow, at the end. */
-.side-foot .me-link::before {
-  order: 1;
-  width: 0.875rem;
-  height: 0.875rem;
-  color: var(--dim);
-  transform: rotate(180deg);
-}
-
 .side-foot .avatar {
   width: 1.75rem;
   height: 1.75rem;
-}
-
-.side-foot:has(.me-link) {
-  padding-top: 0;
 }
 
 /* A guest's way in. */

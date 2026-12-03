@@ -346,7 +346,8 @@ try {
         await page.goto(`${pb.url}/r/${room.id}`);
         await page.getByText("No rush").waitFor();
         await page.waitForLoadState("networkidle");
-        await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+        // Not lazy ones out of sight (the sidebar's collection mosaics on a phone's room page): they never load.
+        await page.waitForFunction(() => [...document.images].every((i) => i.complete || (i.loading === "lazy" && !i.checkVisibility())));
         await page.mouse.move(0, 0);
         await new Promise((r) => setTimeout(r, 500));
         const file = join(OUT, `${s.name}-${scheme}${tall ? "-full" : ""}.png`);

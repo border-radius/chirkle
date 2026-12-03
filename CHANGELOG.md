@@ -4,6 +4,35 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.8.0 (2026-12-03)
+
+A new look for the web app's sidebar (the sidebar redesign).
+
+- **A dark rail.** On a computer the sidebar is deep purple-black with white text in both themes, so it stands apart
+  from the room. The room you're in stays filled with the accent purple, with a faint highlight on its top edge.
+- **Glass at both ends.** The bar with the logo and your profile button at the bottom are frosted glass in the
+  sidebar's own colour, with no line under or over them: the list scrolls on under both, blurred. Your profile shows
+  just your face and name (no chevron), and clicks around the button reach the rows under it.
+- **Sections read like chapters.** A hairline runs from each section's title to its + and chevron, with more space
+  above each section. Every row is now the same height and a touch rounder, and the search icon, labels and faces all
+  start on one left edge.
+- **Who wants you, not how many.** A room where someone mentioned you or replied to you shows their faces (up to
+  three, newest first) instead of a number; a room with only new messages shows a dot. Mentions & replies shows a dot
+  when there are no faces to show. Direct messages keep their unread count, now a plain bold number with no pill.
+  Screen readers still hear the counts and names.
+- **Collections as cards.** Collections show two to a row, each a 2×2 mosaic of its newest pictures (a video's
+  poster frame once it's made; empty squares take the collection's colour), its name in bold and how many items it
+  has. Someone else's collection says whose it is under its name, and its new items as "+3" beside the name. The one
+  you're in gets an accent ring.
+
+On a phone the home list keeps its own sizes and colours; the faces, dots, plain counts, section lines and collection
+cards apply there too.
+
+For admins and the apps: `GET /api/chat/unread` adds `mentions_from`: per room, who your unread mentions and replies
+there are from (at most 3, newest first; none for an anonymous room). Older clients ignore it. The collection cards use
+the `preview` that `GET /api/chat/collections` already sends. The Android app doesn't use `mentions_from` yet. The web client's critical-path size budget goes from 72 to 74 KB
+gzipped (docs/design/07-frontend-design.md).
+
 ## 0.7.2 (2026-12-03)
 
 - **Opening a sidebar form no longer stretches the page.** In the web app, opening the New room or New collection form

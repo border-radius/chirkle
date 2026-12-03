@@ -188,6 +188,8 @@ export interface Collection {
   owner?: { id: string; name: string; avatar?: string };
   seen_at?: string;
   new?: number;
+  /** Its newest items (at most 4, newest first), for its card in the sidebar; missing from servers before. */
+  preview?: Pick<CollectionItem, "id" | "file" | "video" | "poster">[];
 }
 
 /** What GET /api/chat/collections answers: yours and those you follow, by name. */

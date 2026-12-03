@@ -64,6 +64,7 @@ describe("initialState", () => {
       mentions: new Map(),
       inbox: 0,
       inboxFrom: [],
+      mentionsFrom: new Map(),
       roomsStatus: "idle",
       listLoads: 0,
       activeRoomId: null,

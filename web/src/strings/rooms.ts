@@ -35,11 +35,14 @@ export const ITEM = " item";
 export const ITEMS = " items";
 export const mentionsYouOf = (at: number, unread: number | string) =>
   ` ${at === 1 ? "mention of you or reply" : "mentions of you or replies"}, ${unread} unread`;
-export const byOwner = (name: string) => ` (by ${name})`;
+export const BY = "by ";
 /** "Maya", "Maya and Sam", "Maya, Sam and Leo". */
 const names = (list: string[]) => (list.length < 2 ? (list[0] ?? "") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`);
 export const fromPeople = (list: string[]) => `From ${names(list)}`;
 export const newFrom = (n: number | string, list: string[]) => `, ${n} new, from ${names(list)}`;
+/** A room row's faces, read out: ", 2 mentions of you or replies from Maya and Sam, 5 unread". */
+export const mentionsYouFrom = (at: number | string, list: string[], unread: number | string) =>
+  `, ${at} ${at === 1 ? "mention of you or reply" : "mentions of you or replies"} from ${names(list)}, ${unread} unread`;
 export const UNREAD = " unread";
 /** A room row's hover title (native tooltip): how many unread, and how many of them are addressed to you. */
 export const unreadTitle = (n: number, at: number) => {

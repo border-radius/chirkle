@@ -35,10 +35,9 @@
     padding: 0 0.625rem 1.5rem;
   }
 
-  /* Rows of 40px (DMs and collections too), 15px names, 22px counts; a 28px face or tile. */
+  /* Rows of 40px (DMs too), 15px names, 22px counts; a 28px face. Collections are cards (collections.css). */
   .room-section li a,
-  .room-section li.dm a,
-  .room-section[data-section="collections"] li a {
+  .room-section li.dm a {
     gap: 0.75rem;
     height: 2.5rem;
     padding: 0 0.75rem;
@@ -46,9 +45,6 @@
   }
 
   .room-section .badge {
-    min-width: 1.375rem;
-    padding: 0 0.4375rem;
-    font-size: 0.75rem;
     line-height: 1.375rem;
   }
 
@@ -58,21 +54,10 @@
     width: 1.75rem;
   }
 
-  .room-section li.dm .avatar,
-  .room-section[data-section="collections"] li a::before {
+  .room-section li.dm .avatar {
     width: 1.75rem;
     height: 1.75rem;
     font-size: 0.6875rem;
-  }
-
-  .room-section[data-section="collections"] li a::before {
-    border-radius: 0.5rem;
-  }
-
-  .room-section[data-section="collections"] li a > .ci {
-    width: 0.875rem;
-    height: 0.875rem;
-    margin: 0 0.4375rem 0 -2.0625rem;
   }
 
   .section-head .icon-button,

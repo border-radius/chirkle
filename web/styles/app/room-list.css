@@ -6,18 +6,27 @@
   padding: 1rem;
 }
 
-/* A section's heading: a small-caps label that folds it, then its "+" (shown on hover) and the chevron on the right.
-   The label's button covers the whole heading but the "+", so the chevron folds it too. */
+/* A section's heading: a small-caps label that folds it, a hairline running from it to its "+" (shown on hover) and
+   the chevron on the right, so sections read like chapters (sidebar change 21). The label's button covers the whole
+   heading but the "+", so the chevron folds it too. More space above it than under it (sidebar change 23). */
 .section-head {
   position: relative;
   display: flex;
   gap: 0.375rem;
   align-items: center;
-  padding: 1rem 0.5rem 0.375rem 0.5rem;
+  padding: 1.25rem 0.375rem 0.25rem 0.5rem;
+}
+
+.section-head::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin: 0 0.25rem;
+  background: var(--line);
 }
 
 .room-section h2 {
-  flex: 1;
+  flex: none;
   min-width: 0;
   font-size: inherit;
 }
@@ -42,10 +51,11 @@
   cursor: pointer;
 }
 
-/* Padded on the left (and pulled out as far) so its hover background doesn't end flush with the label. */
+/* Padded on both sides (and pulled out as far on the left) so its hover background doesn't end flush with the label. */
 .fold {
-  width: calc(100% + 0.5rem);
+  flex: none;
   margin-left: -0.5rem;
+  padding-right: 0.5rem;
   padding-left: 0.5rem;
 }
 
@@ -58,11 +68,13 @@
 .section-head > .icon-button {
   position: relative;
   z-index: 1;
+  order: 1;
 }
 
 .chev {
   display: flex;
   flex: none;
+  order: 2;
   pointer-events: none;
   color: var(--dim);
 }
@@ -132,20 +144,32 @@
   border-radius: 0.375rem;
 }
 
+/* A touch rounder on desktop, and the room you're in has a faint highlight on its top edge (sidebar change 23). */
+@media (min-width: 721px) {
+  .room-section li {
+    border-radius: 0.5rem;
+  }
+
+  .room-section li:has(a[aria-current="page"]) {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+}
+
 @media (hover: hover) {
   .room-section li:hover {
     background: var(--row-hover);
   }
 }
 
+/* Every row one height (DMs too), with a little room after the icon and the counts off the edge (sidebar change 23). */
 .room-section li a {
   display: flex;
   flex: 1;
-  gap: 0.5rem;
+  gap: 0.625rem;
   align-items: center;
   min-width: 0;
-  height: 1.75rem;
-  padding: 0 0.5rem;
+  height: 1.9375rem;
+  padding: 0 0.625rem 0 0.5rem;
   color: var(--muted);
   font-weight: 500;
   text-decoration: none;
@@ -173,14 +197,7 @@
 }
 
 .more-body li a {
-  height: 1.625rem;
   color: var(--dim);
-}
-
-/* DM and collection rows: an avatar or tile in that slot, a little taller. */
-.room-section li.dm a,
-.room-section[data-section="collections"] li a {
-  height: 2rem;
 }
 
 .room-section li.dm .avatar {
@@ -190,7 +207,7 @@
 }
 
 /* The name; the icons and the badge stay visible however long it is. */
-.room-section li a > span:not(.avatar, .badge, .dot, .faces, .vis, .owner, .ci, .n) {
+.room-section li a > span:not(.avatar, .badge, .dot, .faces, .vis, .owner, .n, .thumbs) {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -211,20 +228,22 @@
   height: 0.75rem;
 }
 
-/* Unread (§18.4): the name in full color and bold, plus a dot (a count for what is addressed to you, room.ts). */
+/* Unread (§18.4): the name in full color and bold, plus a dot in the text colour (sidebar change 22); a DM's count. */
 .room-section li a > .dot {
   flex: none;
   width: 0.4375rem;
   height: 0.4375rem;
   margin: 0 0.25rem 0 auto;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--fg);
 }
 
-/* Who mentioned you or replied (§41): their faces, overlapping, the newest first. */
+/* Who mentioned you or replied (§41), on a room and on Mentions & replies (sidebar change 29): their faces,
+   overlapping, the newest first, on the right. */
 .room-section li a > .faces {
   display: flex;
   flex: none;
+  margin-left: auto;
 }
 
 .faces > .avatar {
@@ -264,16 +283,25 @@
 }
 
 .room-section li a[aria-current="page"] > .dot {
-  background: var(--row-on-icon);
+  background: var(--row-on-fg);
 }
 
-.room-section li a[aria-current="page"] > .badge {
-  background: var(--row-on-badge);
-  color: var(--row-on-badge-fg);
+/* The faces' border (room.css) in the sidebar's own colour, or the open room's, rather than the room's background,
+   which made a light halo on the dark rail; no ring around it (sidebar change 28). */
+.sidebar li .faces .avatar {
+  border-color: var(--side-bg);
 }
 
 .room-section li:has(a[aria-current="page"]) .faces > .avatar {
   box-shadow: 0 0 0 2px var(--row-on);
+}
+
+.sidebar li:not(:has(a[aria-current="page"])) .faces .avatar {
+  box-shadow: none;
+}
+
+.sidebar li:has(a[aria-current="page"]) .faces .avatar {
+  border-color: var(--row-on);
 }
 
 /* Private and Open Air (§23.1). */
@@ -328,11 +356,24 @@
   font-size: 0.75rem;
 }
 
+/* A count left in the list (a DM's unread messages) is a plain bold number, no pill (sidebar change 22). */
+.room-section .badge {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  color: var(--fg);
+  font-size: 0.75rem;
+}
+
+.room-section li a[aria-current="page"] > .badge {
+  color: var(--row-on-fg);
+}
+
 /* Hidden & archived: the count on the right; inside, a part for each, quieter than the rooms. */
 /* Set like the other headings, the count where their "+" is. */
 .room-section[data-section="more"] > summary {
   justify-content: flex-start;
-  margin: 1.125rem 0.5rem 0 0; /* the last row's 2px margin collapses into it */
+  margin: 1.25rem 0.5rem 0 0; /* as the section heads' space above (their 1.25rem padding, sidebar change 23) */
   padding-left: 0.5rem; /* set out like a .fold head, its label in line with theirs */
 }
 

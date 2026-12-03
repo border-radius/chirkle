@@ -118,8 +118,26 @@ SELECT actor FROM (
   ORDER BY i.created DESC LIMIT ` + strconv.Itoa(inboxCap) + `
 ) GROUP BY actor ORDER BY MAX(created) DESC LIMIT ` + strconv.Itoa(inboxFaces)
 
-// inboxFaces: how many people the sidebar's "Mentions & replies" row shows the faces of (inbox_from).
+// inboxFaces: how many people the sidebar's "Mentions & replies" row shows the faces of (inbox_from), and a room's row
+// (mentions_from).
 const inboxFaces = 3
+
+// mentionsFromSQL: per room, who the caller's unread mentions of them and replies to them there (inboxMentionsSQL's
+// rows) are from, each person once with their newest, newest first; the caller keeps each room's first inboxFaces. Not
+// a mention or reply in an anonymous room (§35): its writer isn't told. The same range scan from each read position on.
+var mentionsFromSQL = `
+WITH p AS MATERIALIZED (
+  SELECT r.id AS room,
+    MAX(COALESCE((SELECT rr.last_read_at FROM room_reads rr WHERE rr.user = {:me} AND rr.room = r.id), ''), {:since}) AS pos
+  FROM rooms r
+  WHERE r.id IN (SELECT DISTINCT room FROM inbox WHERE user = {:me}) AND ` + seesSQL + `
+)
+SELECT i.room AS room, i.actor AS actor, MAX(i.created) AS last
+FROM p CROSS JOIN inbox i ON i.user = {:me} AND i.room = p.room AND i.created > p.pos
+JOIN messages m ON m.id = i.message
+WHERE i.kind != 'reaction' AND m.created > p.pos AND m.deleted = FALSE AND m.anonymous = FALSE
+GROUP BY i.room, i.actor
+ORDER BY i.room, last DESC`
 
 // inboxPerson is someone in inbox_from: what an avatar needs.
 type inboxPerson struct {
@@ -129,10 +147,11 @@ type inboxPerson struct {
 	Instance string `json:"instance,omitempty"`
 }
 
-// unreadRoute: GET /api/chat/unread → { at, rooms: { "<roomId>": count }, ids, inbox, inbox_from, mentions } for every room with
-// unread messages (at most unreadCap each). `at` is when the counts were taken. `ids` are the recent messages the counts
+// unreadRoute: GET /api/chat/unread → { at, rooms: { "<roomId>": count }, ids, inbox, inbox_from, mentions, mentions_from } for every room
+// with unread messages (at most unreadCap each). `at` is when the counts were taken. `ids` are the recent messages the counts
 // account for: the client adds the live ones it gets that aren't among them (§18.3, QA BUG-106). `inbox`: the inbox's
-// unseen rows, `inbox_from` who the newest of them are from (inboxFromSQL); `mentions`: per room, the unread mentions of and replies to the caller (§41).
+// unseen rows, `inbox_from` who the newest of them are from (inboxFromSQL); `mentions`: per room, the unread mentions of and replies to the caller (§41);
+// `mentions_from`: per room, who those are from (mentionsFromSQL: the sidebar shows their faces on the room's row).
 func unreadRoute(e *core.RequestEvent) error {
 	counts, err := unreadCounts(e.App, e.Auth)
 	if err != nil {
@@ -171,7 +190,13 @@ func unreadCounts(app core.App, user *core.Record) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"at": at, "rooms": rooms, "ids": ids, "inbox": inbox, "inbox_from": from, "mentions": mentions}, nil
+	mentionsFrom, err := mentionSenders(app, user)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"at": at, "rooms": rooms, "ids": ids, "inbox": inbox, "inbox_from": from, "mentions": mentions, "mentions_from": mentionsFrom,
+	}, nil
 }
 
 // inboxCounts: how many inbox rows user hasn't seen (at most inboxCap): newer than when they last looked at the inbox,
@@ -196,18 +221,8 @@ func inboxCounts(app core.App, user *core.Record) (int, []inboxPerson, map[strin
 		if err := app.DB().NewQuery(inboxFromSQL).Bind(dbx.Params{"me": user.Id, "seen": seen}).Column(&ids); err != nil {
 			return 0, nil, nil, err
 		}
-		people, err := app.FindRecordsByIds("users", ids)
-		if err != nil {
+		if from, err = peopleByID(app, ids); err != nil {
 			return 0, nil, nil, err
-		}
-		byID := map[string]*core.Record{}
-		for _, p := range people {
-			byID[p.Id] = p
-		}
-		for _, id := range ids {
-			if p := byID[id]; p != nil {
-				from = append(from, inboxPerson{ID: p.Id, Name: p.GetString("name"), Avatar: p.GetString("avatar"), Instance: p.GetString("instance")})
-			}
 		}
 	}
 	var rows []struct {
@@ -225,6 +240,67 @@ func inboxCounts(app core.App, user *core.Record) (int, []inboxPerson, map[strin
 		}
 	}
 	return unseen, from, mentions, nil
+}
+
+// mentionSenders: per room with unread mentions of user or replies to them, who those are from (at most inboxFaces,
+// newest first). A room where they are all anonymous is left out.
+func mentionSenders(app core.App, user *core.Record) (map[string][]inboxPerson, error) {
+	var rows []struct {
+		Room  string `db:"room"`
+		Actor string `db:"actor"`
+	}
+	err := app.DB().NewQuery(mentionsFromSQL).Bind(dbx.Params{"me": user.Id, "since": user.GetString("created")}).All(&rows)
+	if err != nil {
+		return nil, err
+	}
+	byRoom := map[string][]string{}
+	ids := []string{}
+	for _, r := range rows {
+		if r.Actor == "" || len(byRoom[r.Room]) >= inboxFaces {
+			continue
+		}
+		byRoom[r.Room] = append(byRoom[r.Room], r.Actor)
+		ids = append(ids, r.Actor)
+	}
+	out := map[string][]inboxPerson{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	people, err := peopleByID(app, ids)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[string]inboxPerson{}
+	for _, p := range people {
+		byID[p.ID] = p
+	}
+	for room, actors := range byRoom {
+		for _, id := range actors {
+			if p, ok := byID[id]; ok {
+				out[room] = append(out[room], p)
+			}
+		}
+	}
+	return out, nil
+}
+
+// peopleByID: the users with these ids, as avatars need them, in the order given; gone ones are left out.
+func peopleByID(app core.App, ids []string) ([]inboxPerson, error) {
+	records, err := app.FindRecordsByIds("users", ids)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[string]*core.Record{}
+	for _, p := range records {
+		byID[p.Id] = p
+	}
+	out := []inboxPerson{}
+	for _, id := range ids {
+		if p := byID[id]; p != nil {
+			out = append(out, inboxPerson{ID: p.Id, Name: p.GetString("name"), Avatar: p.GetString("avatar"), Instance: p.GetString("instance")})
+		}
+	}
+	return out, nil
 }
 
 // firstUnreadRoute: GET /api/chat/unread/{room} → { id, created } of the oldest message in room that is unread for the

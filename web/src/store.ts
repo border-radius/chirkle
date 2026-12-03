@@ -41,6 +41,8 @@ export interface AppState {
   unread: Map<string, number>;
   /** roomId → its unread mentions of you and replies to you (§41); rooms without any are absent. */
   mentions: Map<string, number>;
+  /** roomId → who those are from, newest first, at most 3: the room's row shows their faces (else a dot). */
+  mentionsFrom: Map<string, User[]>;
   /** Rows of your "Mentions & replies" inbox you haven't seen (§41), at most 100. */
   inbox: number;
   /** Who the newest of those rows are from, newest first, at most 3: the sidebar row shows their faces. */
@@ -68,6 +70,7 @@ export const initialState = (): AppState => ({
   hidden: new Map(),
   unread: UNCOUNTED,
   mentions: new Map(),
+  mentionsFrom: new Map(),
   inbox: 0,
   inboxFrom: [],
   roomsStatus: "idle",
