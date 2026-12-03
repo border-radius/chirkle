@@ -240,6 +240,50 @@ try {
   const general = await as("alex").createRoom("general", "public");
   await post(general, [{ by: "yuki", ago: 300, text: "Welcome aboard, Priya! 👋" }]);
 
+  // Hidden & archived: a room of Yuki's Alex hid, and one of Alex's own, archived.
+  const random = await as("yuki").createRoom("random", "public");
+  await post(random, [{ by: "yuki", ago: 2 * DAY, text: "Anyone up for lunch?" }]);
+  await as("alex").hideRoom(random.id);
+  const brand = await as("alex").createRoom("brand-2025", "public");
+  await post(brand, [{ by: "alex", ago: 3 * DAY, text: "Last year's brand work, for reference" }]);
+  await as("alex").setArchived(brand.id, true);
+
+  // Alex's DMs: Maya and Priya read, two new from Leo.
+  const dm = async (key: string, lines: Line[]) => {
+    const r = await as("alex").openDm(ids.get(key)!);
+    await post(r, lines);
+    return r;
+  };
+  const dmMaya = await dm("maya", [
+    { by: "maya", ago: 400, text: "Got a minute for the type scale later?" },
+    { by: "alex", ago: 390, text: "Sure, after lunch" },
+  ]);
+  const dmLeo = await dm("leo", [
+    { by: "alex", ago: 90, text: "Can you send me the sidebar export?" },
+    { by: "leo", ago: 8, text: "Here you go, both sizes" },
+    { by: "leo", ago: 7, text: "Shout if the dark one looks off" },
+  ]);
+  const dmPriya = await dm("priya", [{ by: "priya", ago: 600, text: "Thanks for the review yesterday 🙏" }]);
+
+  // Collections: two of Alex's (one private), and Maya's, which Alex follows, with three new since.
+  const coll = (key: string, name: string, isPublic: boolean) =>
+    as(key).request<{ id: string }>("/api/collections/collections/records", {
+      method: "POST",
+      body: { owner: ids.get(key), name, public: isPublic },
+    });
+  const add = (key: string, collection: string, k: Kind) =>
+    as(key).request("/api/chat/items", { method: "POST", body: { collection, file: fileOf(k) } });
+  const moodboard = await coll("alex", "Moodboard", true);
+  for (const k of ["photo", "photo2", "photo3", "tall", "photo"] as Kind[]) await add("alex", moodboard.id, k);
+  const type = await coll("alex", "Type specimens", false);
+  for (const k of ["photo2", "photo3"] as Kind[]) await add("alex", type.id, k);
+  const inspiration = await coll("maya", "Inspiration", true);
+  await add("maya", inspiration.id, "photo");
+  await as("alex").request("/api/chat/subs", { method: "POST", body: { collection: inspiration.id, on: true } });
+  await as("alex").markSeen(inspiration.id);
+  await new Promise((r) => setTimeout(r, 1100));
+  for (const k of ["photo2", "photo3", "tall"] as Kind[]) await add("maya", inspiration.id, k);
+
   const alex = ids.get("alex")!;
   const readAt = now - 13 * MINUTE; // the last two of Sam's are new
   await runSql(pb.url, [
@@ -253,13 +297,17 @@ try {
     { sql: "UPDATE rooms SET created = {:at}, updated = {:at}", params: { at: toPb(now - 3 * DAY * MINUTE) } },
     { sql: "UPDATE rooms SET last_message_at = COALESCE((SELECT MAX(created) FROM messages m WHERE m.room = rooms.id), created)" },
     { sql: "DELETE FROM room_reads WHERE user = {:me}", params: { me: alex } },
-    ...[source.id, general.id].map((r) => ({
+    ...[source.id, general.id, dmMaya.id, dmPriya.id, random.id, brand.id].map((r) => ({
       sql: "INSERT INTO room_reads (id, user, room, last_read_at) VALUES ({:id}, {:me}, {:room}, {:at})",
       params: { id: newId(), me: alex, room: r, at: toPb(now) },
     })),
     {
       sql: "INSERT INTO room_reads (id, user, room, last_read_at) VALUES ({:id}, {:me}, {:room}, {:at})",
       params: { id: newId(), me: alex, room: room.id, at: toPb(readAt) },
+    },
+    {
+      sql: "INSERT INTO room_reads (id, user, room, last_read_at) VALUES ({:id}, {:me}, {:room}, {:at})",
+      params: { id: newId(), me: alex, room: dmLeo.id, at: toPb(now - 30 * MINUTE) },
     },
   ]);
   // Give the server a moment to make the video's poster.

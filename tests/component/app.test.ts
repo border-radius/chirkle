@@ -535,10 +535,12 @@ describe("app boot (§7.1)", () => {
         await vi.advanceTimersByTimeAsync(1_000);
         expect(location.pathname).toBe("/");
         await vi.advanceTimersByTimeAsync(29_000);
+        // Still under fake timers (waitFor advances them while it waits): the check's request may be in flight on a
+        // slow runner, and switching back first would drop whatever it still has scheduled.
+        await vi.waitFor(() => expect(location.pathname).toBe("/login"), { timeout: 10_000 });
       } finally {
         vi.useRealTimers();
       }
-      await vi.waitFor(() => expect(location.pathname).toBe("/login"));
     });
 
     it("coming back to a tab whose session wasn't checked for a while checks it", async () => {
