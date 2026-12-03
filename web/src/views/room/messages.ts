@@ -7,6 +7,7 @@
 
 import { h, reconcile } from "../../dom.ts";
 import { avatarColor } from "../../lib/avatar.ts";
+import { quickEmoji, rememberEmoji } from "../../lib/emoji.ts";
 import { linkify } from "../../lib/links.ts";
 import { splitMentions } from "../../lib/mentions.ts";
 import { emptyForward, forwardHeader, type MessageWindow, onlyEmoji, quoteText, startsGroup } from "../../lib/messages.ts";
@@ -70,9 +71,6 @@ export interface MessageList {
 const QUOTE_SPOKEN = 80;
 
 const byId = (id: string) => `li.msg[data-id="${CSS.escape(id)}"]`;
-
-/** The one-tap reactions a message's toolbar starts with (the message changes). */
-const QUICK = ["👍", "❤️", "😂"] as const;
 
 /** A message toolbar's buttons, in order: label, class (and `data-act`), icon. "react" is the reactions' own. */
 const TOOLS = [
@@ -290,14 +288,15 @@ export function createMessageList(opts: {
       dataset: { act: "pin" },
     });
   function toolbar(has: readonly boolean[], pinned = false): Node {
-    const key = has.map(Number).join("") + (pinned ? "p" : "");
+    const quickList = has[0] ? quickEmoji() : [];
+    const key = has.map(Number).join("") + (pinned ? "p" : "") + quickList.join("");
     let bar = toolbars.get(key);
     if (!bar) {
       const quick = has[0]
         ? h(
             "span",
             { class: "quick" },
-            QUICK.map((emoji) =>
+            quickList.map((emoji) =>
               h(
                 "button",
                 { type: "button", class: "q", "aria-label": S.react(emoji), title: S.react(emoji), dataset: { act: "quick", emoji } },
@@ -329,12 +328,16 @@ export function createMessageList(opts: {
       case "react":
       case "add-reaction":
         return opts.onPickReaction(id, b);
-      case "reaction":
-        return opts.onReact(id, b.dataset.emoji!, b.getAttribute("aria-pressed") !== "true");
+      case "reaction": {
+        const on = b.getAttribute("aria-pressed") !== "true";
+        if (on) rememberEmoji(b.dataset.emoji!);
+        return opts.onReact(id, b.dataset.emoji!, on);
+      }
       case "quick": {
         // A one-tap reaction toggles mine, like its chip would.
         const m = opts.state().win.items.find((x) => x.id === id);
         const mine = !!m && opts.reactions(m).some((r) => r.emoji === b.dataset.emoji && r.users.includes(opts.me()?.id ?? ""));
+        if (!mine) rememberEmoji(b.dataset.emoji!);
         return opts.onReact(id, b.dataset.emoji!, !mine);
       }
       case "reply":
@@ -380,6 +383,27 @@ export function createMessageList(opts: {
     },
     { signal },
   );
+  // The one-tap reactions are my most recent emoji: a message drawn before I last reacted catches up as it is reached.
+  let quickIn: Element | null = null;
+  const syncQuick = (e: Event) => {
+    const li = (e.target as Element).closest?.("li.msg") ?? null;
+    if (li === quickIn) return;
+    quickIn = li;
+    const q = li?.querySelector<HTMLElement>(".actions .quick");
+    if (!q) return;
+    const want = quickEmoji();
+    const buttons = [...q.querySelectorAll<HTMLElement>("button.q")];
+    buttons.forEach((b, i) => {
+      const emoji = want[i];
+      if (!emoji || b.dataset.emoji === emoji) return;
+      b.dataset.emoji = emoji;
+      b.textContent = emoji;
+      b.setAttribute("aria-label", S.react(emoji));
+      b.title = S.react(emoji);
+    });
+  };
+  el.addEventListener("pointerover", syncQuick, { signal });
+  el.addEventListener("focusin", syncQuick, { signal });
   // Selecting (§21.1): shows what is selected, not what was clicked: a refused one (the limit) stays unchecked.
   el.addEventListener(
     "change",

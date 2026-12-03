@@ -4,6 +4,14 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.7.1 (2026-12-03)
+
+- **Quick reactions are your own.** In the web app, the three one-tap reactions on a message's hover toolbar are now
+  the emoji you used most recently: from the picker, from `:name:` in the composer, from a quick reaction or from
+  tapping someone's reaction chip. Until you have used three, 👍 ❤️ 😂 fill the rest. The list is kept per browser,
+  the same as the picker's "Recent" row, and messages already on screen catch up when you point at them. The Android
+  app already worked this way in its message sheet.
+
 ## 0.7.0 (2026-12-03)
 
 A calmer, easier-to-read message list in the web app (the message redesign).

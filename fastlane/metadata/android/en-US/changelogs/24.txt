@@ -1,0 +1,1 @@
+The web app's quick reactions on a message are now the emoji you used most recently, like the Android app's message sheet already does. The Android app is unchanged in this version.

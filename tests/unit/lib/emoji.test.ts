@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CATEGORIES, EMOJI, RECENT_MAX, recentEmoji, rememberEmoji } from "../../../web/src/lib/emoji.ts";
+import { CATEGORIES, EMOJI, QUICK_DEFAULT, quickEmoji, RECENT_MAX, recentEmoji, rememberEmoji } from "../../../web/src/lib/emoji.ts";
 import { emojiNamed, findEmoji, NAMES, namedEmoji } from "../../../web/src/lib/emoji-names.ts";
 
 /** pb_hooks/lib/emoji.js's set: its EMOJI lines, read as text (the file runs in PocketBase, not here). */
@@ -53,6 +53,17 @@ describe("emoji (§20.1, §20.4)", () => {
     for (const e of CATEGORIES[0]!.emoji.slice(0, RECENT_MAX + 5)) rememberEmoji(e);
     expect(recentEmoji()).toHaveLength(RECENT_MAX);
     expect(recentEmoji()[0]).toBe(CATEGORIES[0]!.emoji[RECENT_MAX + 4]);
+  });
+
+  it("offers my most recent emoji as one-tap reactions, topped up from the defaults", () => {
+    expect(quickEmoji()).toEqual([...QUICK_DEFAULT]);
+    rememberEmoji("🎉");
+    expect(quickEmoji()).toEqual(["🎉", "👍", "❤️"]);
+    rememberEmoji("❤️");
+    expect(quickEmoji()).toEqual(["❤️", "🎉", "👍"]);
+    rememberEmoji("🔥");
+    rememberEmoji("😮");
+    expect(quickEmoji()).toEqual(["😮", "🔥", "❤️"]);
   });
 
   it("ignores what isn't a picker emoji, and works without storage", () => {

@@ -100,6 +100,15 @@ export function recentEmoji(): string[] {
   }
 }
 
+/** The one-tap reactions a message's toolbar offers until enough emoji have been used. */
+export const QUICK_DEFAULT = ["👍", "❤️", "😂"] as const;
+
+/** A message toolbar's one-tap reactions: my `n` most recently used emoji, newest first, topped up from QUICK_DEFAULT. */
+export function quickEmoji(n: number = QUICK_DEFAULT.length): string[] {
+  const recent = recentEmoji();
+  return [...recent, ...QUICK_DEFAULT.filter((e) => !recent.includes(e))].slice(0, n);
+}
+
 /** Remember `emoji` as the most recently used. */
 export function rememberEmoji(emoji: string): void {
   if (!EMOJI.has(emoji)) return;
