@@ -50,8 +50,8 @@ describe("checkBudget (DESIGN.md §7.7)", () => {
 
 describe("formatSizes", () => {
   it("prints the critical path with its files, each feature and the stats page, and flags violations", () => {
-    const out = formatSizes(sizes({ critical: 70 * 1024, features: { viewer: 1024, emoji: 20 * 1024 } }));
-    expect(out).toMatch(/^critical path\s+70\.00 KB \/ 68\.00 KB\s+OVER$/m);
+    const out = formatSizes(sizes({ critical: 74 * 1024, features: { viewer: 1024, emoji: 20 * 1024 } }));
+    expect(out).toMatch(/^critical path\s+74\.00 KB \/ 72\.00 KB\s+OVER$/m);
     expect(out).toMatch(/^ {2}assets\/app-AB12\.js\s+0\.68 KB$/m);
     expect(out).toMatch(/^ {2}viewer\s+1\.00 KB$/m);
     expect(out).toMatch(/^ {2}emoji\s+20\.00 KB {2}OVER$/m);

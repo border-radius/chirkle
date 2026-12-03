@@ -216,7 +216,7 @@ function tagged(e, body) {
   const tag = `"${$security.sha256(JSON.stringify(body)).slice(0, 32)}"`;
   e.response.header().set("ETag", tag);
   e.response.header().set("Cache-Control", "no-store");
-  const asked = String(e.request.header.get("If-None-Match") || "");
+  const asked = String(e.request?.header.get("If-None-Match") || "");
   if (asked.split(",").some((t) => t.trim() === tag)) return e.noContent(304);
   return e.json(200, body);
 }

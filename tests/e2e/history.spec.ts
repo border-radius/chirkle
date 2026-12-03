@@ -50,7 +50,7 @@ test("scroll back through 2000 messages to the first one and return to live", as
       expect(Math.abs((y ?? Infinity) - anchor.y), "view jumped while loading older messages").toBeLessThan(2);
     }
   }
-  await expect(a.locator("li.beginning")).toHaveText(`Beginning of #${room.name}`);
+  await expect(a.locator("li.beginning")).toHaveAttribute("aria-label", `Beginning of #${room.name}`);
   await expect(messages(a).first().locator(".body")).toHaveText("history 1");
   expect(maxDom).toBeLessThanOrEqual(300);
 

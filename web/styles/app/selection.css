@@ -8,19 +8,24 @@
 
 /* Selecting: a checkbox in front of each message, the avatar after it. */
 .messages.selecting .msg {
-  padding-left: calc(1.75rem + 2rem + 2.25rem + 0.875rem);
+  padding-left: calc(1.25rem + 2rem + 2.25rem + 0.875rem);
   cursor: pointer;
   user-select: none;
 }
 
 .messages.selecting .msg > .avatar {
-  left: 3.75rem;
+  left: 3.25rem;
+}
+
+/* A continued message's time moves along with the avatar's column, clear of the checkbox. */
+.messages.selecting .msg > .gutter-time {
+  left: 3.075rem;
 }
 
 .msg > .select {
   position: absolute;
   top: 1.0625rem;
-  left: 1.75rem;
+  left: 1.25rem;
   width: 1.125rem;
   height: 1.125rem;
   padding: 0;

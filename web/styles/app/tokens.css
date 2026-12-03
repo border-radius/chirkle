@@ -37,6 +37,9 @@
   --danger: #c41d36; /* ≥ 4.5:1 on every light background, hover included (QA BUG-57) */
   --new: #b0175f;
   --highlight: #fff1b8;
+  /* How much of an author's colour their name keeps, the rest the text colour (messages.css): ≥ 5.9:1 on every light
+     background, the highlight included. */
+  --who-mix: 82%;
   --shadow: 0 0.375rem 1.5rem rgb(11 11 16 / 12%);
   --radius: 0.625rem;
   --pill: 62.4375rem;
@@ -75,6 +78,7 @@
     --danger: #ff7a8f;
     --new: #f9a8d4;
     --highlight: #3d3314;
+    --who-mix: 50%; /* ≥ 5:1 on every dark background, the highlight included */
     --shadow: 0 0.75rem 2rem rgb(0 0 0 / 45%);
     /* The sidebar on the room's own background, so its wells show (light: tokens in :root). */
     --side-bg: var(--bg);
@@ -109,6 +113,7 @@
   --danger: #ff7a8f;
   --new: #f9a8d4;
   --highlight: #3d3314;
+  --who-mix: 50%;
   --shadow: 0 0.75rem 2rem rgb(0 0 0 / 45%);
   /* The sidebar on the room's own background, so its wells show (light: tokens in :root). */
   --side-bg: var(--bg);

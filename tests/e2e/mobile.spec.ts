@@ -208,7 +208,7 @@ test('on a phone at the Large text size, the room menu, the attach menu and the 
   await onScreen(".emoji-suggest");
 });
 
-test('on a phone, "Beginning of #…" keeps a gutter when a long room name wraps (QA BUG-298)', async ({ page }) => {
+test("on a phone, the room's welcome keeps a gutter when a long room name wraps (QA BUG-298)", async ({ page }) => {
   const ada = await apiUser("Ada");
   const room = await apiRoom(ada, `W${"W".repeat(38)}${uniq().slice(-6)}`);
   await login(page, ada);
