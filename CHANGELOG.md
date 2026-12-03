@@ -4,6 +4,13 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.7.2 (2026-12-03)
+
+- **Opening a sidebar form no longer stretches the page.** In the web app, opening the New room or New collection form
+  (or New message's people search) lower down a long sidebar added empty space under the app. Picking a type
+  (Public, Private, …) could then scroll the whole page down into that space and push the app off the top. The forms
+  now stay inside the sidebar's scrolling list.
+
 ## 0.7.1 (2026-12-03)
 
 - **Quick reactions are your own.** In the web app, the three one-tap reactions on a message's hover toolbar are now

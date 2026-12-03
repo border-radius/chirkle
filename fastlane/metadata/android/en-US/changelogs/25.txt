@@ -1,0 +1,1 @@
+Web app fix: opening the New room or New collection form in a long sidebar no longer adds empty space under the app or scrolls the page into it.

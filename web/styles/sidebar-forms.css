@@ -6,6 +6,10 @@
    under the section's heading, in the list's flow (the rows move down; nothing covers them), sliding open. */
 .inline-form,
 .user-search.card {
+  /* The containing block of the visually hidden radios and status inside: without it they are placed against an
+     ancestor of the sidebar's scroller, so it doesn't clip them, and down the list they stretch the page below the app
+     (and focusing one scrolls the page to them). */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.5625rem;
