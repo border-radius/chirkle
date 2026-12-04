@@ -1,0 +1,1 @@
+No changes in the app in this version: in the web app's sidebar, an empty collection's card now lines up with the card beside it instead of sitting half a line low.

@@ -4,6 +4,16 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.8.2 (2026-12-04)
+
+Collection cards in the web sidebar line up again.
+
+- **Collection cards line up in the sidebar.** An empty collection has no "N items" line under its name, so its card
+  is a line shorter than its neighbour's. It used to sit half a line low, out of step with the card beside it. Cards
+  are now top-aligned in each row, so the pictures and names line up and an empty card just ends a line sooner. Web
+  only: the Android app is unchanged.
+- The README's collection screenshots are retaken with the fix.
+
 ## 0.8.1 (2026-12-04)
 
 Text is larger by default in the web app.

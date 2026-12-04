@@ -102,6 +102,9 @@ a.att-src:hover {
 .room-section[data-section="collections"] li,
 .room-section[data-section="collections"] li:hover,
 .room-section[data-section="collections"] li:has(a[aria-current="page"]) {
+  /* Top, not the room rows' centre: an empty collection has no count line, so its card is shorter than its neighbour's
+     and would sit half a line low. */
+  align-items: start;
   margin: 0;
   border-radius: 0.875rem;
   background: none;
