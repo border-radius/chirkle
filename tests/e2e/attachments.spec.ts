@@ -6,6 +6,9 @@ import { makeMp4 } from "../support/video.ts";
 import { apiRoom, apiUser, attach, composer, login, message, openRoom, seed, send, test, uniq } from "./fixtures.ts";
 import { E2E_BASE } from "./paths.ts";
 
+// These specs measure layout in px, worked out at 16px to the rem: the Small text size, not the default Medium (§7.8).
+test.use({ storageState: { cookies: [], origins: [{ origin: E2E_BASE, localStorage: [{ name: "chat.size", value: "small" }] }] } });
+
 const png = (name: string) => ({ name, mimeType: "image/png", buffer: Buffer.from(PNG) });
 /** A w×h PNG (a horizontal gradient). */
 function sizedPng(name: string, w: number, h: number) {

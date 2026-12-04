@@ -112,7 +112,8 @@ test("on a phone, focusing a text field can't zoom the page in: fields are 16px,
 
   await login(page, ada);
   await page.getByRole("link", { name: room.name }).tap();
-  await expect(page.locator("form.composer textarea")).toHaveCSS("font-size", "16px");
+  await expect(page.locator("form.composer textarea")).toBeVisible();
+  for (const size of await sizes()) expect(parseFloat(size)).toBeGreaterThanOrEqual(16);
   await page.getByRole("link", { name: "Back to rooms" }).tap();
   await page.locator("button.new-room-toggle").tap();
   for (const size of await sizes()) expect(parseFloat(size)).toBeGreaterThanOrEqual(16);
@@ -129,15 +130,16 @@ test("on a phone, a long room name in the composer's placeholder ends in …, an
   await page.getByRole("link", { name: room.name }).tap();
   // Browsers ignore text-overflow on a textarea's placeholder: it was cut off mid-word (composer.ts fits it).
   const box = page.locator("form.composer textarea");
-  await expect(box).toHaveAttribute("placeholder", /^Message #quarterly.*…$/);
+  await expect(box).toHaveAttribute("placeholder", /^Message #quar.*…$/);
 
-  // Selecting: the count and Forward, Delete and Cancel on one line (Cancel wrapped onto a line of its own).
+  // Selecting: Forward, Delete and Cancel on one line (Cancel wrapped onto a line of its own). At the default Medium
+  // text size the count takes the line above them.
   const mine = message(page, "pick me");
   await mine.locator(".body").tap();
   await mine.getByRole("button", { name: "Select" }).tap();
   const bar = page.getByRole("toolbar", { name: "Selected messages" });
   const tops = await bar
-    .locator("span, button:visible")
+    .locator("button:visible")
     .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)));
   expect(new Set(tops.map((t) => Math.round(t / 10))).size).toBe(1);
 });

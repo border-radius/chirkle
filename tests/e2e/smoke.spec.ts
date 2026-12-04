@@ -1,5 +1,9 @@
 import { expect } from "@playwright/test";
 import { apiRoom, apiUser, atPath, login, test, uniq } from "./fixtures.ts";
+import { E2E_BASE } from "./paths.ts";
+
+// These specs measure layout in px, worked out at 16px to the rem: the Small text size, not the default Medium (§7.8).
+test.use({ storageState: { cookies: [], origins: [{ origin: E2E_BASE, localStorage: [{ name: "chat.size", value: "small" }] }] } });
 
 test("app boots to the guest home (Open Air rooms) without console errors; Log in is one click away", async ({ page }) => {
   const errors: string[] = [];

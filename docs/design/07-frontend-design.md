@@ -302,11 +302,11 @@ Other rules:
   this device: kept in localStorage (`chat.theme`), not the account, and set as `<html data-theme>` by an inline script
   in `index.html` before the first paint (allowed by its CSP hash, §5.6), so a reload never flashes the other theme.
 - Text size (2026-11-22): the profile page's Text size switch (Small, Medium, Large) is this device's too, kept as
-  `chat.size` and set as `<html data-size>` by the same inline script. Small is the original look; Medium and Large set
-  the root font size to 125% and 150%. The stylesheets size everything in rem (16 px = 1 rem: text, spacing, avatars,
+  `chat.size` and set as `<html data-size>` by the same inline script. Medium is the default (since 2026-12-04; Small
+  before): the root font size is 125%, Small sets 100% (the original look) and Large 150%. The stylesheets size everything in rem (16 px = 1 rem: text, spacing, avatars,
   icons, bars, radii), so the whole interface scales, not just the text; only hairlines of 0–2 px (borders, focus
   rings) and the media queries' breakpoints stay in px. New CSS follows that rule. The app scales by the same factors
-  (ANDROID.md).
+  (ANDROID.md), but its default stays Small.
 - Mobile-first layout using flexbox and grid. The sidebar collapses below 720 px.
 - Accessibility basics:
   - Semantic HTML (`<main>`, `<nav>`, `<form>`, `<ol>` for messages).

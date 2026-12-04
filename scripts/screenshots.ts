@@ -308,9 +308,11 @@ try {
   await mkdir(OUT, { recursive: true });
   const design = (await as("alex").listRooms()).find((r) => r.name === "design")!;
   for (const scheme of ["light", "dark"] as const) {
+    // At the default Medium text size (1.25 rem, §7.8) 1600×1000 holds what 1280×800 did at Small; 1.6× keeps the PNGs
+    // 2560×1600.
     const ctx = await browser.newContext({
-      viewport: { width: 1280, height: 800 },
-      deviceScaleFactor: 2,
+      viewport: { width: 1600, height: 1000 },
+      deviceScaleFactor: 1.6,
       colorScheme: scheme,
       serviceWorkers: "block",
       locale: "en-US",

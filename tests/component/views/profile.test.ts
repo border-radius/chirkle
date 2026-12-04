@@ -253,17 +253,17 @@ describe("profile view (§15.5)", () => {
     mount();
     const radio = (label: string) =>
       [...root.querySelectorAll<HTMLLabelElement>(".profile-size label")].find((l) => l.textContent === label)!.querySelector("input")!;
-    expect(radio("Small").checked).toBe(true);
+    expect(radio("Medium").checked).toBe(true);
     radio("Large").click();
     expect(document.documentElement.dataset.size).toBe("large");
     expect(localStorage.getItem("chat.size")).toBe("large");
-    radio("Small").click();
+    radio("Medium").click();
     expect(document.documentElement.dataset.size).toBeUndefined();
     expect(localStorage.getItem("chat.size")).toBeNull();
     // Chosen in another tab.
-    localStorage.setItem("chat.size", "medium");
+    localStorage.setItem("chat.size", "small");
     dispatchEvent(new StorageEvent("storage", { key: "chat.size" }));
-    expect(radio("Medium").checked).toBe(true);
+    expect(radio("Small").checked).toBe(true);
     localStorage.removeItem("chat.size");
   });
 

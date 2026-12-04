@@ -45,11 +45,11 @@ test("Text size on the profile page makes the text larger, and a reload keeps it
   await login(page, await apiUser("Ada"));
   await page.goto("/me");
   const size = page.getByRole("group", { name: "Text size" });
-  await expect(size.getByRole("radio", { name: "Small" })).toBeChecked();
-  expect(await rootSize()).toBe("16px");
+  await expect(size.getByRole("radio", { name: "Medium" })).toBeChecked();
+  expect(await rootSize()).toBe("20px");
 
-  await size.getByText("Medium", { exact: true }).click();
-  await expect.poll(rootSize).toBe("20px");
+  await size.getByText("Small", { exact: true }).click();
+  await expect.poll(rootSize).toBe("16px");
   await size.getByText("Large", { exact: true }).click();
   await expect.poll(rootSize).toBe("24px");
   // The inline script sets it before the first paint.
@@ -58,8 +58,8 @@ test("Text size on the profile page makes the text larger, and a reload keeps it
   await expect(page.getByRole("radio", { name: "Large" })).toBeChecked();
   expect(await rootSize()).toBe("24px");
 
-  await page.getByRole("group", { name: "Text size" }).getByText("Small", { exact: true }).click();
-  await expect.poll(rootSize).toBe("16px");
+  await page.getByRole("group", { name: "Text size" }).getByText("Medium", { exact: true }).click();
+  await expect.poll(rootSize).toBe("20px");
   expect(blocked).toEqual([]);
 });
 

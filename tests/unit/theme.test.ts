@@ -93,36 +93,38 @@ describe("text size (§7.8)", () => {
     delete document.documentElement.dataset.size;
   });
 
-  it("is small unless medium or large was saved", () => {
+  it("is medium unless small or large was saved", () => {
     const s = memoryStorage();
-    expect(savedSize(s)).toBe("small");
+    expect(savedSize(s)).toBe("medium");
     s.setItem("chat.size", "huge");
+    expect(savedSize(s)).toBe("medium");
+    s.setItem("chat.size", "small");
     expect(savedSize(s)).toBe("small");
     s.setItem("chat.size", "large");
     expect(savedSize(s)).toBe("large");
-    expect(savedSize(null)).toBe("small");
-    expect(savedSize(memoryStorage(true))).toBe("small");
+    expect(savedSize(null)).toBe("medium");
+    expect(savedSize(memoryStorage(true))).toBe("medium");
   });
 
-  it("sets <html data-size>, saves it (small removes both), and still applies it when storage throws", () => {
+  it("sets <html data-size>, saves it (medium removes both), and still applies it when storage throws", () => {
     const s = memoryStorage();
-    setSize("medium", s);
-    expect(document.documentElement.dataset.size).toBe("medium");
-    expect(s.getItem("chat.size")).toBe("medium");
     setSize("small", s);
+    expect(document.documentElement.dataset.size).toBe("small");
+    expect(s.getItem("chat.size")).toBe("small");
+    setSize("medium", s);
     expect(document.documentElement.dataset.size).toBeUndefined();
     expect(s.getItem("chat.size")).toBeNull();
     setSize("large", memoryStorage(true));
     expect(document.documentElement.dataset.size).toBe("large");
-    applySize("small");
+    applySize("medium");
     expect(document.documentElement.dataset.size).toBeUndefined();
   });
 
   it("is applied on start and follows another tab's choice", () => {
     const s = memoryStorage();
-    s.setItem("chat.size", "medium");
+    s.setItem("chat.size", "small");
     const stop = startTheme(s);
-    expect(document.documentElement.dataset.size).toBe("medium");
+    expect(document.documentElement.dataset.size).toBe("small");
     s.setItem("chat.size", "large");
     dispatchEvent(new StorageEvent("storage", { key: "chat.size" }));
     expect(document.documentElement.dataset.size).toBe("large");

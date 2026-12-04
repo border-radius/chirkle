@@ -106,6 +106,20 @@
   text-align: center;
 }
 
+/* On the line of what the message starts with: top above is a text line's. A forwarded label is set like the time, so
+   level with it; a reply's quote and big emoji on their baselines. A picture's top edge already meets the digits' tops. */
+.msg > .gutter-time:has(+ .forwarded) {
+  top: 1px;
+}
+
+.msg > .gutter-time:has(+ .reply-quote) {
+  top: 0.63rem;
+}
+
+.msg > .gutter-time:has(+ .body.jumbo) {
+  top: 1.85rem;
+}
+
 /* Each name in its author's colour, the palette of the initials avatars (avatars.css), mixed toward the text (--who-mix)
    so it reads in both themes. data-c is set by messages.ts. */
 .msg[data-c="0"] {

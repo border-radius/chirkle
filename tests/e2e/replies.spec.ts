@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
-import { apiRoom, apiUser, composer, message, openRoom, seed, send, test } from "./fixtures.ts";
+import { apiRoom, apiSend, apiUser, composer, message, openRoom, seed, send, test } from "./fixtures.ts";
+import { E2E_BASE } from "./paths.ts";
 
 async function seriousViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -71,4 +72,43 @@ test("QA BUG-271: a long quote stays within its message, also when the reply con
     return [li.querySelector(".reply-quote")!.getBoundingClientRect().right, box.right - parseFloat(getComputedStyle(li).paddingRight)];
   });
   expect(right).toBeLessThanOrEqual(edge + 0.5); // was 32px past it
+});
+
+test("a continued message's time in the gutter sits on its first line: text, a reply's quote, big emoji (QA)", async ({ browser }) => {
+  const ada = await apiUser("Ada");
+  const room = await apiRoom(ada);
+  const first = await apiSend(ada, room, "first of a group");
+  await apiSend(ada, room, "plain text after it");
+  await fetch(`${E2E_BASE}/api/collections/messages/records`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: ada.token },
+    body: JSON.stringify({ room: room.id, author: ada.id, text: "a reply in the group", reply_to: first.id }),
+  });
+  await apiSend(ada, room, "🎉");
+  const page = await openRoom(browser, ada, room);
+  await expect(page.locator(".msg > .gutter-time")).toHaveCount(3);
+  // How far each time's baseline is from the baseline of the line it dates, in px.
+  const offsets = () =>
+    page.locator(".msg > .gutter-time").evaluateAll((times) => {
+      const baseline = (el: Element) => {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+          acceptNode: (n) => (n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+        });
+        const text = walk.nextNode()!;
+        const mark = document.createElement("span");
+        mark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
+        text.parentNode!.insertBefore(mark, text);
+        const y = mark.getBoundingClientRect().top;
+        mark.remove();
+        return y;
+      };
+      return times.map((t) => {
+        // A quote's line is its words, not the initials in its avatar.
+        const line = t.nextElementSibling!;
+        return Math.round(Math.abs(baseline(line.querySelector(".reply-author") ?? line) - baseline(t)));
+      });
+    });
+  for (const d of await offsets()) expect(d).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 390, height: 720 });
+  for (const d of await offsets()) expect(d).toBeLessThanOrEqual(1);
 });

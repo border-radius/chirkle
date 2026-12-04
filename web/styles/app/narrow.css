@@ -121,6 +121,11 @@
     width: 2.5rem;
   }
 
+  /* On the baseline of the smaller big emoji below. */
+  .msg > .gutter-time:has(+ .body.jumbo) {
+    top: 1.38rem;
+  }
+
   .msg .body.jumbo {
     font-size: 2.25rem;
   }

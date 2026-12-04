@@ -1,0 +1,1 @@
+No changes in the app in this version: the web app's default text size is now Medium. The app keeps Small as its default, and Profile → Text size still offers Small, Medium and Large.

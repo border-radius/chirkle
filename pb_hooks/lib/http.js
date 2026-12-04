@@ -4,7 +4,7 @@
 const CSP = [
   "default-src 'self'",
   // The hash is index.html's inline theme and text size script (web/src/theme.ts); tests/unit/build/csp.test.ts checks it.
-  "script-src 'self' 'sha256-mOQF+ckehOwPXg3QQaTKo5nz/mkpPjspccYc517TGsE='",
+  "script-src 'self' 'sha256-J8eCTOCzQEPmbbVEJQL3+sHiXek8quCzGkEXbNB1HDE='",
   "style-src 'self'",
   "connect-src 'self'",
   "img-src 'self' data: blob:",

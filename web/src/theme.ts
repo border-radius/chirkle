@@ -64,7 +64,7 @@ export function startTheme(storage: Storage | null = safeLocalStorage()): () => 
   return () => ac.abort();
 }
 
-// Text size (§7.8): Small (the default), Medium or Large, this device's choice like the theme. index.html's inline
+// Text size (§7.8): Small, Medium (the default) or Large, this device's choice like the theme. index.html's inline
 // script sets <html data-size> before the first paint; the stylesheet scales the root font size by it.
 
 export const SIZES = ["small", "medium", "large"] as const;
@@ -76,22 +76,22 @@ export const SIZE_KEY = "chat.size";
 export function savedSize(storage: Storage | null = safeLocalStorage()): Size {
   try {
     const v = storage?.getItem(SIZE_KEY);
-    return v === "medium" || v === "large" ? v : "small";
+    return v === "small" || v === "large" ? v : "medium";
   } catch {
-    return "small";
+    return "medium";
   }
 }
 
 export function applySize(size: Size, doc: Document = document): void {
   const html = doc.documentElement;
-  if (size === "small") delete html.dataset.size;
+  if (size === "medium") delete html.dataset.size;
   else html.dataset.size = size;
 }
 
 /** Save and show `size`. Storage can throw: the size still changes for this page. */
 export function setSize(size: Size, storage: Storage | null = safeLocalStorage()): void {
   try {
-    if (size === "small") storage?.removeItem(SIZE_KEY);
+    if (size === "medium") storage?.removeItem(SIZE_KEY);
     else storage?.setItem(SIZE_KEY, size);
   } catch {}
   applySize(size);

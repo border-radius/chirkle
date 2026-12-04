@@ -13,9 +13,14 @@ html {
 }
 
 /* Text size (§7.8, Profile → Text size): everything is sized in rem (but 0–2px hairlines and the breakpoints), so the
-   whole interface scales with the root, on top of the browser's own setting. */
-html[data-size="medium"] {
+   whole interface scales with the root, on top of the browser's own setting. Medium is the default (no data-size):
+   `:not` outranks tokens.css's `:root { font: 1rem … }`, which a bare `html` wouldn't. */
+html:not([data-size]) {
   font-size: 125%;
+}
+
+html[data-size="small"] {
+  font-size: 100%;
 }
 
 html[data-size="large"] {

@@ -4,6 +4,22 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.8.1 (2026-12-04)
+
+Text is larger by default in the web app.
+
+- **Medium is the new default text size on the web.** The whole interface (text, spacing, avatars, icons) is 25%
+  larger than before. If you never picked a text size, you'll see Medium from now on. Small (the old default) and
+  Large are still in Profile → Text size, and the choice is still saved on each device. The Android app is
+  unchanged: its default stays Small.
+- On the web, everyone who had Small moves to Medium, including people who picked Small on purpose (it used to be
+  saved as "no choice"). They can pick Small again to get it back.
+- On a phone at Medium, a long room name in the composer's placeholder shows fewer letters before its "…". When you
+  select messages, the count sits on its own line above Forward, Delete and Cancel.
+- **Times in the gutter line up.** The time beside a message that continues a group now sits on the line it
+  dates when the message starts with big emoji, a reply's quote or a "Forwarded" label (it floated above or below
+  them before), at every text size and on phones.
+
 ## 0.8.0 (2026-12-03)
 
 A new look for the web app's sidebar (the sidebar redesign).

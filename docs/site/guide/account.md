@@ -28,7 +28,7 @@ Click your name at the top of the room list, or the gear icon next to it, to ope
 
 **Auto** (follows your system), **Light** or **Dark**. Saved on this device.
 
-**Text size:** **Small**, **Medium** or **Large**, for larger text across the app. Saved on this device.
+**Text size:** **Small**, **Medium** (the default on the web; Small in the Android app) or **Large**, for smaller or larger text across the app. Saved on this device.
 
 ### Notifications
 
