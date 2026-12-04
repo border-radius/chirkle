@@ -26,11 +26,12 @@ test("mentions (§41): @ suggests people, the mention is highlighted for them, t
   await composer(a).press("Enter");
   await expect(message(a, "thanks").locator(".mention")).toHaveText(`@${bob.handle}`);
 
-  // Bob, elsewhere: the room counts its mention, and the sidebar's Mentions & replies shows who it is from.
+  // Bob, elsewhere: the room shows who mentioned him (sidebar change 29), and Mentions & replies who it is from.
   const other = await apiRoom(bob);
   const b = await openRoom(browser, bob, other);
   const row = b.locator(`[data-room-id="${room.id}"]`);
-  await expect(row.locator(".badge")).toHaveText(/^1 mention of you or reply/);
+  await expect(row.locator(".faces .avatar")).toHaveCount(1);
+  await expect(row.locator(".faces .visually-hidden")).toHaveText(`, 1 mention of you or reply from ${ada.name}, 1 unread`);
   const inbox = b.locator('[data-section="inbox"] a');
   await expect(inbox).toContainText(`1 new, from ${ada.name}`);
   if (SHOTS) await b.screenshot({ path: `${SHOTS}/sidebar.png` });

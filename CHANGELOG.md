@@ -9,7 +9,8 @@ it before pushing: what people notice, what admins and the apps need to know, ne
 A new look for the web app's sidebar (the sidebar redesign).
 
 - **A dark rail.** On a computer the sidebar is deep purple-black with white text in both themes, so it stands apart
-  from the room. The room you're in stays filled with the accent purple, with a faint highlight on its top edge.
+  from the room. The room you're in stays filled with the accent purple, with a faint highlight on its top edge. The
+  cards that open in it (New message, a new room or collection) are dark too.
 - **Glass at both ends.** The bar with the logo and your profile button at the bottom are frosted glass in the
   sidebar's own colour, with no line under or over them: the list scrolls on under both, blurred. Your profile shows
   just your face and name (no chevron), and clicks around the button reach the rows under it.

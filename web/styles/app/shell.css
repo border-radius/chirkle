@@ -232,6 +232,12 @@ div.brand .brand-title::after {
 @media (min-width: 721px) {
   .sidebar {
     --side-bg: #1c1631;
+    /* Its cards (New message, the new-room form) and their fields: dark too, or the rail's light text on them fails
+       4.5:1. The field tokens are set from --hover at :root, so they're set again here. */
+    --surface: #151026;
+    --raised: #251d40;
+    --field: color-mix(in srgb, var(--hover) 60%, transparent);
+    --field-ring: inset 0 0 0 1px color-mix(in srgb, var(--fg) 6%, transparent);
     --fg: #fff;
     --text: #fff;
     --muted: #cfc9e6;
