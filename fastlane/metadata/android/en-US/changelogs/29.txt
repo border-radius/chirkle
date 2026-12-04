@@ -1,0 +1,1 @@
+No changes in the app in this version: in the web app, an audio file with a long name now ends in "…" on its player, instead of running past the card and pushing the time and seek bar out of sight.

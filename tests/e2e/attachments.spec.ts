@@ -630,3 +630,36 @@ test("attachments: audio plays in the message, and a reaction doesn't stop it (�
   await a.close();
   await b.close();
 });
+
+test("attachments: an audio file's long name ends in … and keeps the player in its card (§17.5)", async ({ browser }) => {
+  const ada = await apiUser("Ada");
+  const room = await apiRoom(ada);
+  const a = await openRoom(browser, ada, room);
+  const long = "2026-12-04_meeting_recording_with_an_extremely_long_name_and_no_spaces_at_all_v3_FINAL.wav";
+  for (const width of [1100, 390]) {
+    await a.setViewportSize({ width, height: 720 });
+    await attach(a, [wav(long)]);
+    await send(a, `long name ${width}`);
+    const card = message(a, `long name ${width}`).locator(".voice-player");
+    await expect(card.locator(".vp-time")).toHaveText("0:00");
+    const box = await card.evaluate((p) => {
+      const r = (sel: string) => (p.querySelector(sel) as HTMLElement).getBoundingClientRect();
+      const name = p.querySelector(".vp-name") as HTMLElement;
+      return {
+        right: p.getBoundingClientRect().right,
+        overflows: p.scrollWidth > p.clientWidth,
+        ellipsized: name.scrollWidth > name.clientWidth,
+        timeRight: r(".vp-time").right,
+        trackRight: r(".vp-track").right,
+        speedLeft: r(".vp-speed").left,
+      };
+    });
+    expect(box.overflows).toBe(false);
+    expect(box.ellipsized).toBe(true);
+    // The time and the seek bar end before the speed button, inside the card.
+    expect(box.timeRight).toBeLessThanOrEqual(box.speedLeft);
+    expect(box.trackRight).toBeLessThanOrEqual(box.speedLeft);
+    await expect(card.locator(".vp-name")).toHaveAttribute("title", long);
+  }
+  await a.close();
+});

@@ -4,6 +4,15 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.8.3 (2026-12-04)
+
+A long audio file name no longer breaks the web audio player.
+
+- **Long audio names end in "…".** The name on an audio player used to run past its card when it was too long to
+  fit, under the speed and download buttons, and the time and the seek bar were pushed off the edge with it. The
+  name is now cut short with "…" (hover it for the whole name), and the time, the seek bar and the buttons stay in
+  the card, on a phone as on a computer. Web only: the Android app is unchanged.
+
 ## 0.8.2 (2026-12-04)
 
 Collection cards in the web sidebar line up again.
