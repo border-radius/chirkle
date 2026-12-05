@@ -692,3 +692,13 @@ Numbers (§4, 4× CPU, 80 ms latency, ms; this machine's runs vary by 10–30%):
 | 60 incoming messages: style recalculation (deep profile) | 584 | 37 |
 | History scroll: style recalculation, 8 s | 399 | 270 |
 | Requests per load beside the messages | 9 | 8 (and the collections' second read is a 304) |
+
+## 18. 2026-12-06: lazy chunks loaded on hover
+
+The app's optional parts are lazy chunks with their own stylesheets (the emoji picker, search, the media grid and the
+viewer, the access and forward dialogs, the new-room / new-collection forms and the people search): each was asked for
+on the click, so its first opening waited for one or two round trips. `ui/warm.ts` starts a chunk (its stylesheet too)
+as its button is pointed at, focused or pressed: one listener on the room view and one on the room list. Between the
+pointer reaching a button and the click there are usually a few hundred milliseconds, enough for a chunk at most a few
+round trips away; on a phone, pointerdown comes before the click too. Each is asked for once (the browser keeps it, and
+the service worker caches it), and a failed load is tried again on the next hover.

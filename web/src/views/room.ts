@@ -23,6 +23,7 @@ import { roomSections } from "../store.ts";
 import * as S from "../strings/room.ts";
 import { avatar } from "../ui/avatar.ts";
 import { createLoadbar } from "../ui/loadbar.ts";
+import { warmOn } from "../ui/warm.ts";
 import type { AccessDialog } from "./room/access.ts";
 import { createRoomCollections } from "./room/badges.ts";
 import { createComposer, validEdit } from "./room/composer.ts";
@@ -401,6 +402,20 @@ export function createRoomView({
     heights.observe(footer.el);
     signal.addEventListener("abort", () => heights.disconnect());
   }
+  // The lazy chunks behind the room's buttons start loading as a button is pointed at or focused (ui/warm.ts), so
+  // they are usually in by the click.
+  warmOn(
+    shell,
+    [
+      [".emoji-button, .actions .react, .reactions .add-reaction", () => import("../ui/emoji-picker.ts").then((m) => m.loadStylesheet())],
+      [".search-toggle.i-search", () => import("./room/search.ts").then((m) => m.loadStylesheet())],
+      [".search-toggle.i-media", () => import("./room/media.ts").then((m) => m.loadStylesheet())],
+      ["a.att-tile", () => import("./room/viewer.ts").then((m) => m.loadStylesheet())],
+      [".room-members", () => import("./room/access.ts")],
+      [".actions .forward, .selection-bar .i-fwd", () => import("./room/forward.ts")],
+    ],
+    signal,
+  );
   const pickers = createPickers({ api, roomId: () => roomId, shell, scope, say });
   const gallery = createGallery({
     api,

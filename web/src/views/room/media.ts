@@ -39,7 +39,7 @@ declare const MEDIA_CSS: string;
 
 let stylesheet: Promise<void> | null = null;
 /** Loaded once, like the viewer's: a failed load is tried again next time, and the grid opens anyway. */
-function loadStylesheet(): Promise<void> {
+export function loadStylesheet(): Promise<void> {
   stylesheet ??= new Promise((resolve) => {
     const failed = () => {
       link.remove();

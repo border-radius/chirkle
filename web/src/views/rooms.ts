@@ -19,6 +19,7 @@ import { avatar } from "../ui/avatar.ts";
 import { createLoadbar } from "../ui/loadbar.ts";
 import type { MenuItem } from "../ui/menu.ts";
 import type { UserSearch } from "../ui/user-search.ts";
+import { warmOn } from "../ui/warm.ts";
 import type { FormKind, FormParts } from "./rooms-forms.ts";
 
 type Section = "rooms" | "dms" | "hidden" | "archived";
@@ -175,6 +176,17 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
   /** What is typed while the chunk loads goes in the field once it shows (QA BUG-252). */
   let held: { take(): string } | null = null;
 
+  /** The people search's chunk, with the forms' stylesheet that styles its card. A failed load is tried again next time. */
+  function peopleSearch(): Promise<typeof import("../ui/user-search.ts")> {
+    searchChunk ??= Promise.all([import("../ui/user-search.ts"), formsReady()])
+      .then(([m]) => m)
+      .catch((e: unknown) => {
+        searchChunk = null;
+        throw e;
+      });
+    return searchChunk;
+  }
+
   function toggleSearch(open: boolean) {
     if (open === (!!search || opening)) return;
     if (!open) {
@@ -187,9 +199,7 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
     }
     opening = true;
     held = holdKeys(scope.signal);
-    // The search's card is styled by the forms' stylesheet.
-    searchChunk ??= Promise.all([import("../ui/user-search.ts"), formsReady()]).then(([m]) => m);
-    searchChunk.then(
+    peopleSearch().then(
       (m) => {
         const early = held?.take() ?? "";
         held = null;
@@ -792,6 +802,15 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
         on,
       );
       nav.addEventListener("pointerout", () => clearTimeout(resting), on);
+      // The forms' chunk starts loading as a "+" is pointed at or focused (ui/warm.ts), to be in by the click.
+      warmOn(
+        nav,
+        [
+          [".new-room-toggle, .new-coll", formsReady],
+          [".new-dm", peopleSearch],
+        ],
+        scope.signal,
+      );
       // A row clicked to open it is brought into sight now, while the list is laid out still: after the render that
       // follows, measuring it made the browser lay out the whole list again on every switch (PERF.md §16).
       nav.addEventListener(

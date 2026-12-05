@@ -4,6 +4,17 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.8.4 (2026-12-05)
+
+The web app's optional parts open faster the first time.
+
+- **Pickers and dialogs load while you point at their button.** The emoji picker, room search, the media grid and the
+  image viewer, the room access and forward dialogs, and the sidebar's new room, new collection and new message forms
+  are each downloaded only when first needed. They used to start downloading on the click, so the first opening could
+  wait a moment on a slow connection. They now start as soon as the pointer rests on their button, or the button is
+  focused with the keyboard or touched, so they are usually ready by the time you click. Each is fetched once, and
+  a failed download (offline) is tried again the next time. Web only: the Android app is unchanged.
+
 ## 0.8.3 (2026-12-04)
 
 A long audio file name no longer breaks the web audio player.

@@ -79,7 +79,7 @@ let leaving: Promise<unknown> | null = null;
 let current: ((back?: boolean) => void) | null = null;
 
 /** Loaded once; a failed load is tried again next time, and the viewer opens anyway (unstyled but usable). */
-function loadStylesheet(): Promise<void> {
+export function loadStylesheet(): Promise<void> {
   stylesheet ??= new Promise((resolve) => {
     const failed = () => {
       link.remove();
