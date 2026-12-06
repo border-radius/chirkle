@@ -52,10 +52,10 @@ How to set environment variables depends on how you run Chirkle: before the comm
 
 ### For development and tests
 
-`STATS_CRON`, `MEDIA_CRON` and `ACCOUNT_CRON` (`off` stops a background job, for tests that run it themselves),
-`FEDERATION_ALLOW_PRIVATE`, `LINK_PREVIEWS_ALLOW_HOSTS` and `TELEGRAM_API_BASE` (point the server at local test
-servers), `CHIRKLE_LEGACY` (answer as an old server does) and `CHIRKLE_PPROF` (serve Go's profiler on a local address,
-for load tests). Don't set them in production.
+`STATS_CRON`, `MEDIA_CRON`, `ACCOUNT_CRON`, `FEDERATION_CRON` and `TELEGRAM_CRON` (`off` stops a background job,
+for tests that run it themselves), `FEDERATION_ALLOW_PRIVATE`, `LINK_PREVIEWS_ALLOW_HOSTS` and `TELEGRAM_API_BASE`
+(point the server at local test servers), `CHIRKLE_LEGACY` (answer as an old server does) and `CHIRKLE_PPROF` (serve
+Go's profiler on a local address, for load tests). Don't set them in production.
 
 ## Command-line flags
 

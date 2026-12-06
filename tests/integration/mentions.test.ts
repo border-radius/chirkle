@@ -1,6 +1,7 @@
 // Handles, mentions and the "Mentions & replies" inbox (§41).
 
-import { describe, expect, inject, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { testServer } from "../support/server.ts";
 import { runSql } from "../support/sql.ts";
 import {
   adminClient,
@@ -108,14 +109,14 @@ describe("handles (§41)", () => {
     // One who had it before the rule (an old account's, set in the database) keeps it through a rename, and "@" names them.
     const old = await newUser();
     const handle = `sec2_${uniq().slice(-8)}`;
-    await runSql(inject("pbUrl"), [{ sql: "UPDATE users SET handle = 'security' WHERE id = {:id}", params: { id: old.user.id } }]);
+    await runSql(testServer().url, [{ sql: "UPDATE users SET handle = 'security' WHERE id = {:id}", params: { id: old.user.id } }]);
     try {
       await old.pb.collection("users").update(old.user.id, { name: `renamed ${uniq()}` });
       expect(await handleOf(old)).toBe("security");
       const m = await post(a, (await newRoom(a)).id, "hi @security");
       expect(m.mentions).toEqual([old.user.id]);
     } finally {
-      await runSql(inject("pbUrl"), [{ sql: "UPDATE users SET handle = {:h} WHERE id = {:id}", params: { h: handle, id: old.user.id } }]);
+      await runSql(testServer().url, [{ sql: "UPDATE users SET handle = {:h} WHERE id = {:id}", params: { h: handle, id: old.user.id } }]);
     }
   });
 

@@ -1,0 +1,1 @@
+No changes in the app. The server gets a setting for its tests.

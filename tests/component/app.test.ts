@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, inject, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Api, ApiError, createApi } from "../../web/src/api.ts";
 import { type App, startApp } from "../../web/src/app.ts";
 import { newId } from "../../web/src/lib/id.ts";
 import { createClient } from "../../web/src/pb.ts";
 import { instrument, intercept, newApi, signedUp, subscribed } from "../support/api.ts";
 import { visit } from "../support/dom.ts";
+import { testServer } from "../support/server.ts";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -123,7 +124,7 @@ describe("app boot (§7.1)", () => {
 
   it("QA BUG-145: a session that ran out while the app was closed leaves no drafts, kept rooms or thumbnails", async () => {
     const ada = await signedUp("Ada");
-    const client = createClient(inject("pbUrl"));
+    const client = createClient(testServer().url);
     const exp = Math.floor(Date.now() / 1000) - 60;
     const token = `x.${btoa(JSON.stringify({ exp })).replace(/=+$/, "")}.x`;
     client.authStore.save(token, { id: ada.user.id, collectionName: "users", collectionId: "users" } as never);
@@ -697,7 +698,7 @@ describe("app boot (§7.1)", () => {
 
     /** A client whose auth store the test can change directly, as another tab would through localStorage. */
     async function sharedSession(email: string, password: string) {
-      const pb = createClient(inject("pbUrl"));
+      const pb = createClient(testServer().url);
       const api = createApi(pb);
       opened.push(api);
       await api.logIn(email, password);
@@ -741,7 +742,7 @@ describe("app boot (§7.1)", () => {
       history.replaceState(null, "", `/r/${room.id}`);
       app = startApp({ api, root });
       await vi.waitFor(() => expect(root.querySelector(".who")?.textContent).toBe("Ada"));
-      const other = createClient(inject("pbUrl"));
+      const other = createClient(testServer().url);
       await createApi(other).logIn(bob.email, bob.password);
       pb.authStore.save(other.authStore.token, other.authStore.record);
       await vi.waitFor(() => expect(root.querySelector(".who")?.textContent).toBe("Bob"));

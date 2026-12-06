@@ -4,6 +4,16 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.9.1 (2026-12-06)
+
+Two switches for tests and development only; nothing changes for people using Chirkle.
+
+- **For admins and developers:** `FEDERATION_CRON=off` stops the background worker for linked instances (§33.8), and
+  `TELEGRAM_CRON=off` the Telegram bridge's (§26.7), as `MEDIA_CRON`, `STATS_CRON` and `ACCOUNT_CRON` do for theirs.
+  Their work then goes only when a superuser calls `POST /api/fed/tick` or `POST /api/telegram/tick`, which is what
+  the tests do. Don't set them on a server that is linked to other instances or to Telegram. No change to the API or
+  the apps.
+
 ## 0.9.0 (2026-12-06)
 
 Mentioning a Telegram person in a room linked to their group now notifies them in Telegram.

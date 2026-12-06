@@ -4,7 +4,8 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type PocketBase from "pocketbase";
-import { afterEach, beforeAll, describe, expect, inject, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { testServer } from "../support/server.ts";
 import { adminClient, client, collect, newRoom, newUser, openDm, pngFile, post, rawDb, sleep, status, type TestUser } from "./helpers.ts";
 
 interface Stats {
@@ -66,12 +67,12 @@ describe("who sees the statistics (§40)", () => {
   });
 
   it("the page is served at /stats to anyone (it asks the API); a 404 until built", async () => {
-    const file = join(inject("pbPublicDir"), "stats.html");
-    expect((await fetch(`${inject("pbUrl")}/stats`)).status).toBe(404);
-    await mkdir(inject("pbPublicDir"), { recursive: true });
+    const file = join(testServer().publicDir, "stats.html");
+    expect((await fetch(`${testServer().url}/stats`)).status).toBe(404);
+    await mkdir(testServer().publicDir, { recursive: true });
     await writeFile(file, "<!doctype html><title>Usage statistics</title>");
     try {
-      const res = await fetch(`${inject("pbUrl")}/stats`);
+      const res = await fetch(`${testServer().url}/stats`);
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toContain("text/html");
       expect(res.headers.get("content-security-policy")).toContain("default-src 'self'");

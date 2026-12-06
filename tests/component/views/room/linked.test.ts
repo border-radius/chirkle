@@ -3,18 +3,19 @@
 // instance and finds them by address. The test server doesn't run the module: what it would set is set with SQL, and
 // the lookup on the peer is stubbed.
 
-import { describe, expect, inject, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../../web/src/api.ts";
 import { newId } from "../../../../web/src/lib/id.ts";
 import { isAddress } from "../../../../web/src/lib/rooms.ts";
 import { signedUp } from "../../../support/api.ts";
+import { testServer } from "../../../support/server.ts";
 import { runSql } from "../../../support/sql.ts";
 import { button, headerMenu, me, mount, msgEls, newRoom, root, useRoomView } from "./harness.ts";
 
 const setShared = (roomId: string, shared: unknown) =>
-  runSql(inject("pbUrl"), [{ sql: "UPDATE rooms SET shared = {:s} WHERE id = {:id}", params: { s: JSON.stringify(shared), id: roomId } }]);
+  runSql(testServer().url, [{ sql: "UPDATE rooms SET shared = {:s} WHERE id = {:id}", params: { s: JSON.stringify(shared), id: roomId } }]);
 const setInstance = (userId: string, host: string) =>
-  runSql(inject("pbUrl"), [{ sql: "UPDATE users SET instance = {:h} WHERE id = {:id}", params: { h: host, id: userId } }]);
+  runSql(testServer().url, [{ sql: "UPDATE users SET instance = {:h} WHERE id = {:id}", params: { h: host, id: userId } }]);
 
 describe("linked instances in the room view (§33.10)", () => {
   useRoomView();

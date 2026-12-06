@@ -1,6 +1,6 @@
 // createApi() against a real PocketBase (§6): the behavior every view relies on.
 
-import { describe, expect, inject, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type Action, type Api, ApiError, createApi } from "../../web/src/api.ts";
 import { latest, older, PAGE_SIZE } from "../../web/src/lib/cursor.ts";
 import { newId } from "../../web/src/lib/id.ts";
@@ -9,6 +9,7 @@ import { createClient } from "../../web/src/pb.ts";
 import { pngFile } from "../support/files.ts";
 import { uniq } from "../support/ids.ts";
 import { withName } from "../support/names.ts";
+import { testServer } from "../support/server.ts";
 
 async function eventually(fn: () => void, ms = 2_000) {
   const deadline = Date.now() + ms;
@@ -33,11 +34,11 @@ async function rejection(p: Promise<unknown>): Promise<ApiError> {
 }
 
 /** A real client with its own in-memory auth store (no shared localStorage). */
-const realClient = (): Api => createApi(createClient(inject("pbUrl")));
+const realClient = (): Api => createApi(createClient(testServer().url));
 
 /** signUp, freeing `name` first if an earlier test took it (display names are unique, §22.1). */
 const signUpAs = (api: Api, input: { email: string; password: string; name: string }) =>
-  withName(inject("pbUrl"), input.name, () => api.signUp(input));
+  withName(testServer().url, input.name, () => api.signUp(input));
 
 /** Two fresh logged-in clients and one logged-out client. */
 async function setup(): Promise<{ a: Api; b: Api; anon: Api }> {
@@ -226,7 +227,7 @@ describe("createApi", () => {
       expect(m!.files).toEqual(sent.files);
 
       const thumb = b.fileUrl(m!, m!.files![0]!, "800x480f");
-      expect(thumb).toBe(`${inject("pbUrl")}/api/files/messages/${m!.id}/${m!.files![0]}?thumb=800x480f`);
+      expect(thumb).toBe(`${testServer().url}/api/files/messages/${m!.id}/${m!.files![0]}?thumb=800x480f`);
       expect((await fetch(thumb)).status).toBe(200);
       expect((await fetch(b.fileUrl(m!, m!.files![1]!))).status).toBe(200);
       b.logOut();
@@ -507,7 +508,7 @@ describe("createApi", () => {
           sources.push(this);
         }
       };
-      const pb = createClient(inject("pbUrl"));
+      const pb = createClient(testServer().url);
       const api = createApi(pb);
       await signUpAs(api, { email: `r-${uniq()}@test.local`, password: "password-123", name: "R" });
       const unsub = await api.subscribeRooms(() => {});

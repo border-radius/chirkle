@@ -1,7 +1,7 @@
 // Replies (§19): reply_to is set on create only, to a message of the same room that isn't deleted, and comes back
 // expanded (author name, text) through every way the client reads messages.
 
-import { describe, expect, inject, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type Action, type Api, createApi } from "../../web/src/api.ts";
 import { latest } from "../../web/src/lib/cursor.ts";
 import { newId } from "../../web/src/lib/id.ts";
@@ -9,6 +9,7 @@ import type { Message } from "../../web/src/lib/types.ts";
 import { createClient } from "../../web/src/pb.ts";
 import { uniq } from "../support/ids.ts";
 import { withName } from "../support/names.ts";
+import { testServer } from "../support/server.ts";
 import { adminClient, eventually, expectRejected, newRoom, newUser, openDm, post } from "./helpers.ts";
 
 describe("replies: rules and hooks (§19)", () => {
@@ -103,13 +104,13 @@ describe("replies: rules and hooks (§19)", () => {
 });
 
 describe("replies through the client API (§19)", () => {
-  const realClient = (): Api => createApi(createClient(inject("pbUrl")));
+  const realClient = (): Api => createApi(createClient(testServer().url));
   async function setup() {
     const a = realClient();
     const b = realClient();
     // Display names are unique (§22.1): free them if an earlier test took them.
-    await withName(inject("pbUrl"), "Alice", () => a.signUp({ email: `a-${uniq()}@test.local`, password: "password-123", name: "Alice" }));
-    await withName(inject("pbUrl"), "Bob", () => b.signUp({ email: `b-${uniq()}@test.local`, password: "password-123", name: "Bob" }));
+    await withName(testServer().url, "Alice", () => a.signUp({ email: `a-${uniq()}@test.local`, password: "password-123", name: "Alice" }));
+    await withName(testServer().url, "Bob", () => b.signUp({ email: `b-${uniq()}@test.local`, password: "password-123", name: "Bob" }));
     return { a, b, room: await a.createRoom(`room-${uniq()}`) };
   }
 

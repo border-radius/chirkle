@@ -1,16 +1,17 @@
 // Moderators in the room view (§36): the header offers access and archiving in anyone's room, anyone's message can be
 // deleted, and a DM's menu bans and unbans (as does the name's menu of someone who takes no DMs). The flag is set with SQL, as a superuser would in the admin UI.
 
-import { describe, expect, inject, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { newId } from "../../../../web/src/lib/id.ts";
 import { canManage } from "../../../../web/src/lib/rooms.ts";
 import type { Room, User } from "../../../../web/src/lib/types.ts";
 import { signedUp } from "../../../support/api.ts";
+import { testServer } from "../../../support/server.ts";
 import { runSql } from "../../../support/sql.ts";
 import { button, composer, headerMenu, me, mount, msgEl, newRoom, store, useRoomView } from "./harness.ts";
 
 const makeModerator = async () => {
-  await runSql(inject("pbUrl"), [{ sql: "UPDATE users SET moderator = 1 WHERE id = {:id}", params: { id: me.user.id } }]);
+  await runSql(testServer().url, [{ sql: "UPDATE users SET moderator = 1 WHERE id = {:id}", params: { id: me.user.id } }]);
   store.set({ user: { ...me.user, moderator: true } });
 };
 
@@ -80,7 +81,7 @@ describe("moderators in the room view (§36)", () => {
 
   it("QA BUG-230: someone who takes no DMs can be banned: their menu has Ban alone, and for others no menu", async () => {
     const other = await signedUp("Other");
-    await runSql(inject("pbUrl"), [{ sql: "UPDATE users SET no_dms = 1 WHERE id = {:id}", params: { id: other.user.id } }]);
+    await runSql(testServer().url, [{ sql: "UPDATE users SET no_dms = 1 WHERE id = {:id}", params: { id: other.user.id } }]);
     const room = await newRoom(other);
     await other.api.send({ id: newId(), room: room.id, text: "hi" });
     await mount(room);
@@ -100,7 +101,7 @@ describe("moderators in the room view (§36)", () => {
     const other = await signedUp("Tg Person (TG)");
     const room = await newRoom(other);
     const m = await other.api.send({ id: newId(), room: room.id, text: "hi" });
-    await runSql(inject("pbUrl"), [
+    await runSql(testServer().url, [
       { sql: "UPDATE users SET no_dms = 1, kind = 'telegram' WHERE id = {:id}", params: { id: other.user.id } },
     ]);
     await makeModerator();
@@ -148,7 +149,7 @@ describe("moderators in the room view (§36)", () => {
     const room = await newRoom(other);
     const local = await other.api.send({ id: newId(), room: room.id, text: "from here" });
     const far = await remote.api.send({ id: newId(), room: room.id, text: "from B" });
-    await runSql(inject("pbUrl"), [
+    await runSql(testServer().url, [
       { sql: "UPDATE users SET instance = 'b.example' WHERE id = {:id}", params: { id: remote.user.id } },
       { sql: "UPDATE rooms SET shared = {:s} WHERE id = {:id}", params: { s: JSON.stringify({ home: "b.example" }), id: room.id } },
     ]);

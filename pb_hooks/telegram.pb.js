@@ -14,7 +14,10 @@ if ($os.getenv("TELEGRAM_BOT_TOKEN").trim()) {
   routerAdd("POST", "/api/telegram/webhook", (e) => require(`${__hooks}/telegram/inbound.js`).webhook(e));
   routerAdd("POST", "/api/telegram/tick", (e) => require(`${__hooks}/telegram/worker.js`).tick(e), $apis.requireSuperuserAuth());
 
-  cronAdd("telegram", "* * * * *", () => require(`${__hooks}/telegram/worker.js`).run($app));
+  // TELEGRAM_CRON=off leaves the worker to POST /api/telegram/tick (tests).
+  if ($os.getenv("TELEGRAM_CRON").trim().toLowerCase() !== "off") {
+    cronAdd("telegram", "* * * * *", () => require(`${__hooks}/telegram/worker.js`).run($app));
+  }
 
   // A room says when a group is connected to it or disconnected from it (a service message, §26.5).
   onRecordCreate((e) => {

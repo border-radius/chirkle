@@ -1,9 +1,10 @@
 // Spawns a throwaway Chirkle server (bin/chirkle-server: PocketBase with the Go paths, server/) on a free port with its
-// own temp data dir.
+// own temp data dir, a copy of a migrated template (migratedTemplate).
 // Shared by the Vitest integration globalSetup and the Playwright global setup (tests/e2e/global-setup.ts).
 import { type ChildProcess, execFile, execFileSync, spawn } from "node:child_process";
-import { readdirSync } from "node:fs";
-import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { cp, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -96,15 +97,12 @@ export async function startPocketBase(opts: StartOptions = {}): Promise<PocketBa
   const dataDir = opts.dataDir ?? join(tmp, "pb_data");
   const publicDir = opts.publicDir ?? join(tmp, "pb_public");
   const hooksDir = opts.fixtureRoute ? await hooksWithFixtureRoute(tmp) : (opts.hooksDir ?? join(root, "pb_hooks"));
-  const dirArgs = [
-    `--dir=${dataDir}`,
-    `--migrationsDir=${join(root, "pb_migrations")}`,
-    `--hooksDir=${hooksDir}`,
-    // Never let tests write generated migrations into the repo.
-    "--automigrate=false",
-  ];
+  const dirArgs = dataArgs(dataDir, hooksDir);
+  const env = serverEnv(opts.env);
 
-  await promisify(execFile)(bin, ["superuser", "upsert", SUPERUSER.email, SUPERUSER.password, ...dirArgs]);
+  // A fresh data dir starts as a copy of the migrated template; a given one is used as it is.
+  if (opts.dataDir) await promisify(execFile)(bin, ["superuser", "upsert", SUPERUSER.email, SUPERUSER.password, ...dirArgs]);
+  else await cp(await migratedTemplate(env), dataDir, { recursive: true });
 
   const port = opts.port ?? (await freePort());
   const url = `http://127.0.0.1:${port}`;
@@ -112,9 +110,7 @@ export async function startPocketBase(opts: StartOptions = {}): Promise<PocketBa
   const args = ["serve", `--http=127.0.0.1:${port}`, `--publicDir=${publicDir}`, "--hooksWatch=false", "--hooksPool=100", ...dirArgs];
   const proc = spawn(bin, args, {
     stdio: opts.verbose ? "inherit" : "pipe",
-    // Never a Telegram bot from the developer's own environment: only what a test passes (the bridge, §26). No link
-    // previews either (§28), which would fetch whatever the tests link to, unless a test turns them on.
-    env: { ...withoutTelegram(process.env), LINK_PREVIEWS: "off", MEDIA_CRON: "off", STATS_CRON: "off", ACCOUNT_CRON: "off", ...opts.env },
+    env,
   });
 
   let output = "";
@@ -134,6 +130,82 @@ export async function startPocketBase(opts: StartOptions = {}): Promise<PocketBa
   }
 
   return { url, dataDir, publicDir, stop };
+}
+
+function dataArgs(dataDir: string, hooksDir: string): string[] {
+  return [
+    `--dir=${dataDir}`,
+    `--migrationsDir=${join(root, "pb_migrations")}`,
+    `--hooksDir=${hooksDir}`,
+    // Never let tests write generated migrations into the repo.
+    "--automigrate=false",
+  ];
+}
+
+function serverEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  return {
+    // Never a Telegram bot from the developer's own environment: only what a test passes (the bridge, §26). No link
+    // previews either (§28), which would fetch whatever the tests link to, unless a test turns them on. The background
+    // jobs run only when a test ticks them.
+    ...withoutTelegram(process.env),
+    LINK_PREVIEWS: "off",
+    MEDIA_CRON: "off",
+    STATS_CRON: "off",
+    ACCOUNT_CRON: "off",
+    FEDERATION_CRON: "off",
+    TELEGRAM_CRON: "off",
+    ...extra,
+  };
+}
+
+/**
+ * A data dir with every migration applied and the superuser in it, copied for each fresh server: applying the
+ * migrations is most of a server's start (about a second of 1.2). Made once per set of migrations, server binary and
+ * FEDERATION_ORIGIN (a migration reads it), in the temp dir, so every test process and run shares it.
+ */
+const templates = new Map<string, Promise<string>>();
+
+function migratedTemplate(env: NodeJS.ProcessEnv): Promise<string> {
+  const migrations = join(root, "pb_migrations");
+  const hash = createHash("sha256");
+  const { size, mtimeMs } = statSync(bin);
+  hash.update(`${size} ${mtimeMs} ${SUPERUSER.email} ${SUPERUSER.password} ${env.FEDERATION_ORIGIN ?? ""}\n`);
+  for (const f of readdirSync(migrations).sort()) hash.update(`${f}\n`).update(readFileSync(join(migrations, f)));
+  const key = hash.digest("hex").slice(0, 16);
+  let made = templates.get(key);
+  if (!made) {
+    made = makeTemplate(join(tmpdir(), `chirkle-pb-template-${key}`), env);
+    templates.set(key, made);
+    made.catch(() => templates.delete(key));
+  }
+  return made;
+}
+
+async function makeTemplate(dir: string, env: NodeJS.ProcessEnv): Promise<string> {
+  if (existsSync(join(dir, "data.db"))) return dir;
+  const build = await mkdtemp(`${dir}.build-`);
+  try {
+    const dataDir = join(build, "pb_data");
+    const args = dataArgs(dataDir, join(root, "pb_hooks"));
+    await promisify(execFile)(bin, ["superuser", "upsert", SUPERUSER.email, SUPERUSER.password, ...args]);
+    // The migrations run when it serves.
+    const port = await freePort();
+    const serve = ["serve", `--http=127.0.0.1:${port}`, `--publicDir=${join(build, "pb_public")}`, "--hooksWatch=false", ...args];
+    const proc = spawn(bin, serve, { stdio: "ignore", env });
+    try {
+      await waitForHealth(`http://127.0.0.1:${port}`, proc);
+    } finally {
+      await kill(proc);
+    }
+    try {
+      await rename(dataDir, dir);
+    } catch (err) {
+      if (!existsSync(join(dir, "data.db"))) throw err; // otherwise another process made it first
+    }
+  } finally {
+    await rm(build, { recursive: true, force: true });
+  }
+  return dir;
 }
 
 function withoutTelegram(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {

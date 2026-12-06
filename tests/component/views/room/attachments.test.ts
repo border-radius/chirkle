@@ -1,10 +1,11 @@
 // Room view: attachments (§17.4, §17.5).
 
-import { beforeEach, describe, expect, inject, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../../web/src/api.ts";
 import { newId } from "../../../../web/src/lib/id.ts";
 import { instrument, intercept, signedUp } from "../../../support/api.ts";
 import { pngFile } from "../../../support/files.ts";
+import { testServer } from "../../../support/server.ts";
 import { button, composer, key, me, mount, msgEl, msgEls, newRoom, root, setView, useRoomView, view } from "./harness.ts";
 
 describe("room view", () => {
@@ -159,7 +160,7 @@ describe("room view", () => {
       const [chip] = chips(many.id);
       expect(chip!.textContent).toBe("report.pdf");
       expect(chip!.getAttribute("download")).toBe("report.pdf");
-      expect(chip!.getAttribute("href")).toBe(`${inject("pbUrl")}/api/files/messages/${many.id}/${many.files!.at(-1)}`);
+      expect(chip!.getAttribute("href")).toBe(`${testServer().url}/api/files/messages/${many.id}/${many.files!.at(-1)}`);
     });
 
     it("more than 4 images and videos: 4 tiles, the 4th saying how many more", async () => {
@@ -184,7 +185,7 @@ describe("room view", () => {
       const poster = (t: HTMLElement) => t.querySelector("img")!;
       [a!, b!].forEach((t, i) => {
         expect(t.querySelector("video")).toBeNull();
-        expect(poster(t).getAttribute("src")).toBe(`${inject("pbUrl")}/api/chat/posters/${m.id}/${m.files![i]}`);
+        expect(poster(t).getAttribute("src")).toBe(`${testServer().url}/api/chat/posters/${m.id}/${m.files![i]}`);
         expect(poster(t).loading).toBe("lazy");
         expect(t.getAttribute("aria-label")).toMatch(/^[ab]\.mp4, video$/);
       });
@@ -194,7 +195,7 @@ describe("room view", () => {
       poster(b!).dispatchEvent(new Event("error"));
       const video = b!.querySelector("video")!;
       expect(b!.querySelector("img")).toBeNull();
-      expect(video.getAttribute("src")).toBe(`${inject("pbUrl")}/api/files/messages/${m.id}/${m.files![1]}#t=0.001`);
+      expect(video.getAttribute("src")).toBe(`${testServer().url}/api/files/messages/${m.id}/${m.files![1]}#t=0.001`);
       expect(video.getAttribute("src")).toMatch(/#t=0\.001$/);
       expect(video.style.aspectRatio).toBe("4 / 3");
       expect(a!.querySelector("img")).not.toBeNull();
@@ -270,7 +271,7 @@ describe("room view", () => {
       const audio = () => msgEl(m.id)!.querySelector("audio");
       const player = audio()!;
       expect(player.hidden).toBe(true);
-      expect(player.getAttribute("src")).toBe(`${inject("pbUrl")}/api/files/messages/${m.id}/${m.files![0]}`);
+      expect(player.getAttribute("src")).toBe(`${testServer().url}/api/files/messages/${m.id}/${m.files![0]}`);
       expect(tiles(m.id)).toHaveLength(0);
       const card = msgEl(m.id)!.querySelector(".voice-player")!;
       expect(card.querySelector(".vp-name")!.textContent).toBe("Song.mp3");

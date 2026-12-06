@@ -1,11 +1,12 @@
 // Room view: authors, avatars and messaging them (§15.4, §16.5).
 
 import PocketBase from "pocketbase";
-import { describe, expect, inject, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { newId } from "../../../../web/src/lib/id.ts";
 import { createRoomView } from "../../../../web/src/views/room.ts";
 import { signedUp, viewContext } from "../../../support/api.ts";
 import { pngFile } from "../../../support/files.ts";
+import { testServer } from "../../../support/server.ts";
 import {
   beginning,
   button,
@@ -93,7 +94,7 @@ describe("room view", () => {
   describe("users who take no DMs (§16.7)", () => {
     it("their name doesn't open a DM", async () => {
       const bot = await signedUp("Bridge Person");
-      const pb = new PocketBase(inject("pbUrl"));
+      const pb = new PocketBase(testServer().url);
       await pb.collection("users").authWithPassword(bot.email, bot.password);
       await pb.collection("users").update(bot.user.id, { no_dms: true });
       const room = await newRoom();

@@ -1,9 +1,10 @@
-import { describe, expect, inject, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { testServer } from "../support/server.ts";
 import { adminClient, newUser } from "./helpers.ts";
 
 describe("integration harness", () => {
   it("serves /api/health", async () => {
-    const res = await fetch(`${inject("pbUrl")}/api/health`);
+    const res = await fetch(`${testServer().url}/api/health`);
     expect(res.status).toBe(200);
   });
 

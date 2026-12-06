@@ -8,6 +8,7 @@ import type { RecordModel } from "pocketbase";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { pageOptions } from "../../web/src/api.ts";
 import { searchQuery, searchWords } from "../../web/src/views/room/search.ts";
+import { testServer } from "../support/server.ts";
 import { runSql } from "../support/sql.ts";
 import { adminClient, client, newRoom, newUser, openDm, post, uniq } from "./helpers.ts";
 
@@ -124,7 +125,7 @@ describe("message search (§29)", () => {
     // A key as 1760000024 stored it is fixed by the migration's statement.
     const migration = readFileSync("pb_migrations/1760000025_search_dotted_i.js", "utf8");
     const sql = /newQuery\("(UPDATE messages[^"]+)"\)/.exec(migration)![1]!;
-    await runSql(inject("pbUrl"), [
+    await runSql(testServer().url, [
       { sql: "UPDATE messages SET text_key = {:key} WHERE id = {:id}", params: { key: `${tag} i\u0307stanbul`, id: m.id } },
       { sql },
     ]);

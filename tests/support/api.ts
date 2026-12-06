@@ -1,7 +1,7 @@
 // Real PocketBase clients for view tests, plus test controls layered on top of them.
 // There is no fake backend: every call reaches the throwaway server started by global-setup.ts.
 
-import { inject, vi } from "vitest";
+import { vi } from "vitest";
 import { createRoomActions } from "../../web/src/actions.ts";
 import { type Api, createApi } from "../../web/src/api.ts";
 import type { Cache, Kept, KeptList } from "../../web/src/cache.ts";
@@ -19,6 +19,7 @@ import { createUnread, type UnreadTiming } from "../../web/src/unread.ts";
 import { foldKey } from "../../web/src/views/room/search.ts";
 import { uniq } from "./ids.ts";
 import { withName } from "./names.ts";
+import { testServer } from "./server.ts";
 import { runSql } from "./sql.ts";
 
 // The unit and component projects run in happy-dom, where Vite refuses static imports of Node built-ins.
@@ -43,7 +44,7 @@ const SUBSCRIBE_OPS = [
 
 /** A logged-out real client with its own in-memory auth store. */
 export function newApi(): Api {
-  const api = createApi(createClient(inject("pbUrl")));
+  const api = createApi(createClient(testServer().url));
   const pending: Promise<unknown>[] = [];
   subscriptions.set(api, pending);
   // A plain wrapper, not intercept(): that installs a vi.fn, which a later vi.spyOn would reuse (and call itself).
@@ -90,7 +91,7 @@ export async function signedUp(name = `user-${uniq()}`): Promise<SignedUp> {
   const api = newApi();
   const email = `${uniq()}@test.local`;
   const password = "password-123";
-  const user = await withName(inject("pbUrl"), name, () => api.signUp({ email, password, name }));
+  const user = await withName(testServer().url, name, () => api.signUp({ email, password, name }));
   return { api, user, email, password };
 }
 
@@ -106,7 +107,7 @@ export async function seedMessages(
   opts: { text?: (i: number) => string; stepMs?: number; startAt?: number; files?: (i: number) => string[] } = {},
 ): Promise<Message[]> {
   const { text = (i) => `msg ${i + 1}`, stepMs = 1000, startAt, files = () => [] } = opts;
-  const db = new DatabaseSync(join(inject("pbDataDir"), "data.db"), { readOnly: true });
+  const db = new DatabaseSync(join(testServer().dataDir, "data.db"), { readOnly: true });
   let name: string;
   try {
     name = (db.prepare("SELECT name FROM users WHERE id = ?").get(author) as { name: string }).name;
@@ -132,7 +133,7 @@ export async function seedMessages(
     };
     out.push(m);
   }
-  await runSql(inject("pbUrl"), [
+  await runSql(testServer().url, [
     ...out.map((m) => ({
       sql: "INSERT INTO messages (id, room, author, text, text_key, files, edited_at, deleted, deleted_at, created, updated) VALUES ({:id}, {:room}, {:author}, {:text}, {:key}, {:files}, '', 0, '', {:ts}, {:ts})",
       params: { id: m.id, room, author, text: m.text, key: foldKey(m.text), files: JSON.stringify(m.files ?? []), ts: m.created },

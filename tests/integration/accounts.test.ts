@@ -1,9 +1,10 @@
 import { ClientResponseError } from "pocketbase";
-import { describe, expect, inject, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type Api, createApi } from "../../web/src/api.ts";
 import { newId } from "../../web/src/lib/id.ts";
 import type { Message } from "../../web/src/lib/types.ts";
 import { createClient } from "../../web/src/pb.ts";
+import { testServer } from "../support/server.ts";
 import { client, eventually, expectRejected, newRoom, newUser, post, rawDb, status, uniq } from "./helpers.ts";
 
 const PASSWORD = "password-123";
@@ -11,7 +12,7 @@ const PASSWORD = "password-123";
 const signUpAs = (email: string, name = `Casey ${uniq()}`) =>
   client().collection("users").create({ email, password: PASSWORD, passwordConfirm: PASSWORD, name });
 
-const realClient = (): Api => createApi(createClient(inject("pbUrl")));
+const realClient = (): Api => createApi(createClient(testServer().url));
 
 const signUp = (name: string) =>
   client()

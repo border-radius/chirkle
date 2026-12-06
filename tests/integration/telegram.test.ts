@@ -1,6 +1,6 @@
 // Telegram bridge (§26), end to end against its own PocketBase and a stub Bot API (tests/support/telegram.ts).
-// The bridge's worker runs on a cron job and also on POST /api/telegram/tick; checks wait for its work with
-// `eventually`, since either may do it.
+// The bridge's worker runs on a cron job and also on POST /api/telegram/tick; the harness turns the cron off
+// (TELEGRAM_CRON=off), so it works only when a test ticks it. Checks wait for its work with `eventually`, which ticks.
 
 import PocketBase, { type RecordModel } from "pocketbase";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -49,7 +49,7 @@ async function eventually<T>(fn: () => T | Promise<T>, ms = 8_000): Promise<T> {
     } catch (e) {
       if (Date.now() > deadline) throw e;
       await tick();
-      await sleep(100);
+      await sleep(25);
     }
   }
 }

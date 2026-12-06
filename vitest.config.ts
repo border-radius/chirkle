@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 import { LOCAL, localWorkers } from "./tests/support/low-priority.ts";
 
 // unit: no server. component (the client against the server, in happy-dom) and integration (the server's API and hooks)
-// run against a real, throwaway PocketBase (temp data dir) started by tests/support/global-setup.ts.
+// run against real, throwaway PocketBases (temp data dirs), one per worker, started by tests/support/global-setup.ts.
 const globalSetup = ["tests/support/global-setup.ts"];
 // What the build defines (scripts/lib/build-utils.mjs).
 const define = {
@@ -59,8 +59,8 @@ export default defineConfig({
           globalSetup,
           // Each answer of an /api/chat/* route checked against shared/schema/answers.json (docs/REFACTOR.md item 54).
           setupFiles: ["tests/support/answers-setup.ts"],
-          // Run files serially so rate-limit and realtime tests don't interfere with each other.
-          fileParallelism: false,
+          // Files run in parallel, each worker against its own server (tests/support/global-setup.ts), so rate-limit and
+          // realtime tests don't interfere with each other.
           // Node 22 ships EventSource behind a flag; the PocketBase SDK needs it for realtime.
           execArgv: ["--experimental-eventsource", "--no-warnings=ExperimentalWarning"],
           testTimeout: 15_000,

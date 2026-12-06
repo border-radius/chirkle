@@ -1,9 +1,10 @@
-import { describe, expect, inject, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type Api, createApi } from "../../web/src/api.ts";
 import { createClient } from "../../web/src/pb.ts";
+import { testServer } from "../support/server.ts";
 import { adminClient, client, expectRejected, newRoom, newUser, post, uniq } from "./helpers.ts";
 
-const realClient = (): Api => createApi(createClient(inject("pbUrl")));
+const realClient = (): Api => createApi(createClient(testServer().url));
 
 describe("users rules (§5.5)", () => {
   it("anyone can sign up and use the account immediately, without verification", async () => {
@@ -121,7 +122,7 @@ describe("user search ignores case beyond ASCII (BUG-55)", () => {
   });
 
   it("needs a session, and answers only the public profile", async () => {
-    expect((await fetch(`${inject("pbUrl")}/api/chat/users?q=a`)).status).toBe(401);
+    expect((await fetch(`${testServer().url}/api/chat/users?q=a`)).status).toBe(401);
     const me = realClient();
     const tag = uniq();
     await me.signUp({ email: `${uniq()}@test.local`, password: "password-123", name: `viewer ${tag}` });

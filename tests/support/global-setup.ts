@@ -1,25 +1,37 @@
 import type { TestProject } from "vitest/node";
 import { disableRateLimits, startPocketBase } from "./pocketbase.ts";
+import type { TestServer } from "./server.ts";
 
 declare module "vitest" {
   export interface ProvidedContext {
-    pbUrl: string;
-    pbDataDir: string;
-    pbPublicDir: string;
+    /** One server per worker, picked by tests/support/server.ts. */
+    pbServers: TestServer[];
     /** Rate limit settings exactly as the migrations left them, before the harness disabled them. */
     bootRateLimits: { enabled: boolean; rules: { label: string; audience: string; duration: number; maxRequests: number }[] };
   }
 }
 
+// One throwaway PocketBase per worker (VITEST_POOL_ID 1..maxWorkers), so test files can run in parallel without
+// seeing each other's rate limits, settings or realtime events. Files in one worker still run one after another.
 export default async function setup(project: TestProject) {
-  const pb = await startPocketBase({ verbose: process.env.PB_VERBOSE === "1", fixtureRoute: true });
+  const count = Math.max(1, Number(project.config.maxWorkers) || Number(project.globalConfig.maxWorkers) || 1);
+  const verbose = process.env.PB_VERBOSE === "1";
+  const started = await Promise.allSettled(Array.from({ length: count }, () => startPocketBase({ verbose, fixtureRoute: true })));
+  const servers = started.flatMap((s) => (s.status === "fulfilled" ? [s.value] : []));
+  const stopAll = () => Promise.all(servers.map((pb) => pb.stop()));
+  const failed = started.find((s) => s.status === "rejected");
+  if (failed) {
+    await stopAll();
+    throw failed.reason;
+  }
 
   // Record the migrated settings, then disable limits; http.test.ts re-enables them for its own test.
-  const bootRateLimits = await disableRateLimits(pb.url);
+  const limits = await Promise.all(servers.map((pb) => disableRateLimits(pb.url)));
 
-  project.provide("pbUrl", pb.url);
-  project.provide("pbDataDir", pb.dataDir);
-  project.provide("pbPublicDir", pb.publicDir);
-  project.provide("bootRateLimits", bootRateLimits);
-  return () => pb.stop();
+  project.provide(
+    "pbServers",
+    servers.map(({ url, dataDir, publicDir }) => ({ url, dataDir, publicDir })),
+  );
+  project.provide("bootRateLimits", limits[0]!);
+  return stopAll;
 }

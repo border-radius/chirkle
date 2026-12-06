@@ -3,9 +3,10 @@
 // (pb_hooks/lib/account.js; ACCOUNT_CRON is off here, so POST /api/account/tick runs it).
 
 import { ClientResponseError } from "pocketbase";
-import { describe, expect, inject, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import answers from "../../shared/schema/answers.json" with { type: "json" };
 import { check, type Schema } from "../support/schema.ts";
+import { testServer } from "../support/server.ts";
 import {
   adminClient,
   client,
@@ -52,7 +53,7 @@ async function work() {
 
 /** The made export's file, as its link downloads it. */
 async function download(u: TestUser) {
-  const res = await fetch(`${inject("pbUrl")}/api/chat/export/file`, { headers: { Authorization: u.pb.authStore.token } });
+  const res = await fetch(`${testServer().url}/api/chat/export/file`, { headers: { Authorization: u.pb.authStore.token } });
   expect(res.status).toBe(200);
   return { res, data: (await res.json()) as Export };
 }
@@ -107,19 +108,23 @@ describe("your data (§43.2)", () => {
   it("needs a session", async () => {
     expect(await status(client().send("/api/chat/export", {}))).toBe(401);
     expect(await status(client().send("/api/chat/export", { method: "POST" }))).toBe(401);
-    expect((await fetch(`${inject("pbUrl")}/api/chat/export/file`)).status).toBe(401);
-    expect((await fetch(`${inject("pbUrl")}/api/chat/export/file?token=nonsense`)).status).toBe(401);
+    expect((await fetch(`${testServer().url}/api/chat/export/file`)).status).toBe(401);
+    expect((await fetch(`${testServer().url}/api/chat/export/file?token=nonsense`)).status).toBe(401);
   });
 
   it("is asked for, made by the worker, then downloaded; asked again soon after, it is the same one", async () => {
     const a = await newUser();
     expect(await state(a)).toEqual({ id: "", state: "none", created: "", finished: "", expires: "", size: 0 });
-    expect((await fetch(`${inject("pbUrl")}/api/chat/export/file`, { headers: { Authorization: a.pb.authStore.token } })).status).toBe(404);
+    expect((await fetch(`${testServer().url}/api/chat/export/file`, { headers: { Authorization: a.pb.authStore.token } })).status).toBe(
+      404,
+    );
     const queued = await start(a);
     expect(queued).toMatchObject({ state: "queued", finished: "", size: 0 });
     expect((await start(a)).id).toBe(queued.id); // being made: the same
     expect((await state(a)).state).toBe("queued");
-    expect((await fetch(`${inject("pbUrl")}/api/chat/export/file`, { headers: { Authorization: a.pb.authStore.token } })).status).toBe(404);
+    expect((await fetch(`${testServer().url}/api/chat/export/file`, { headers: { Authorization: a.pb.authStore.token } })).status).toBe(
+      404,
+    );
 
     await work();
     const done = await state(a);
@@ -136,9 +141,11 @@ describe("your data (§43.2)", () => {
 
     // A plain link with a file token, as the web's link and the app's download manager fetch it; only for its owner.
     const { token } = await a.pb.send<{ token: string }>("/api/files/token", { method: "POST" });
-    expect((await fetch(`${inject("pbUrl")}/api/chat/export/file?token=${token}`)).status).toBe(200);
+    expect((await fetch(`${testServer().url}/api/chat/export/file?token=${token}`)).status).toBe(200);
     const b = await newUser();
-    expect((await fetch(`${inject("pbUrl")}/api/chat/export/file`, { headers: { Authorization: b.pb.authStore.token } })).status).toBe(404);
+    expect((await fetch(`${testServer().url}/api/chat/export/file`, { headers: { Authorization: b.pb.authStore.token } })).status).toBe(
+      404,
+    );
     // The job's file is no one's through the records or files APIs.
     expect(await status(a.pb.collection("account_jobs").getOne(queued.id))).toBe(403);
   });
@@ -172,7 +179,7 @@ describe("your data (§43.2)", () => {
     expect(out.messages.find((m) => m.id === reply.id)?.reply_to).toBe(hello.id);
     const file = out.messages.find((m) => m.id === pic.id)!.files[0]!;
     expect(file).toEqual({ name: "cat.png", url: `/api/files/messages/${pic.id}/${pic.files[0]}` });
-    expect((await fetch(`${inject("pbUrl")}${file.url}`)).status).toBe(200);
+    expect((await fetch(`${testServer().url}${file.url}`)).status).toBe(200);
     expect(out.rooms).toEqual(
       expect.arrayContaining([
         { id: room.id, name: room.name, kind: "room", mine: false },
@@ -231,7 +238,7 @@ describe("deleting your account (§43.3)", () => {
     expect(await codes(del(a, { password: a.password, messages: "maybe" }))).toEqual({ messages: "validation_required" });
     expect(await codes(del(a, { password: "wrong-password", messages: "keep" }))).toEqual({ password: "validation_invalid_value" });
     // A body that is JSON null is no body: the same field error, not a generic one.
-    const res = await fetch(`${inject("pbUrl")}/api/chat/account/delete`, {
+    const res = await fetch(`${testServer().url}/api/chat/account/delete`, {
       method: "POST",
       headers: { Authorization: a.pb.authStore.token, "content-type": "application/json" },
       body: "null",
@@ -337,7 +344,7 @@ describe("deleting your account (§43.3)", () => {
       const got = await b.pb.collection("messages").getOne(m.id);
       expect(got).toMatchObject({ deleted: true, text: "", files: [] });
     }
-    expect((await fetch(`${inject("pbUrl")}/api/files/messages/${pic.id}/${pic.files[0]}`)).status).toBe(404);
+    expect((await fetch(`${testServer().url}/api/files/messages/${pic.id}/${pic.files[0]}`)).status).toBe(404);
     expect((await b.pb.collection("messages").getOne(theirs.id)).text).toBe("b stays");
     expect(row(a.user.id).kind).toBe("deleted");
   });

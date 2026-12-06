@@ -1,11 +1,12 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import PocketBase, { ClientResponseError, type RecordModel, type RecordSubscription } from "pocketbase";
-import { expect, inject } from "vitest";
+import { expect } from "vitest";
 import { checkAnswers } from "../support/answers.ts";
 import { uniq } from "../support/ids.ts";
 import { withName } from "../support/names.ts";
 import { SUPERUSER } from "../support/pocketbase.ts";
+import { testServer } from "../support/server.ts";
 
 export { PNG, pngFile } from "../support/files.ts";
 export { uniq } from "../support/ids.ts";
@@ -22,7 +23,7 @@ export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * against shared/schema/answers.json (tests/support/answers.ts).
  */
 export function client(): PocketBase {
-  const pb = checkAnswers(new PocketBase(inject("pbUrl")));
+  const pb = checkAnswers(new PocketBase(testServer().url));
   pb.autoCancellation(false);
   return pb;
 }
@@ -44,7 +45,7 @@ export async function newUser(name = `user-${uniq()}`): Promise<TestUser> {
   const pb = client();
   const email = `${name}@test.local`;
   const password = "password-123";
-  await withName(inject("pbUrl"), name, () => pb.collection("users").create({ email, password, passwordConfirm: password, name }));
+  await withName(testServer().url, name, () => pb.collection("users").create({ email, password, passwordConfirm: password, name }));
   const { record } = await pb.collection("users").authWithPassword(email, password);
   return { pb, user: record, email, password };
 }
@@ -78,7 +79,7 @@ export async function expectRejected(p: Promise<unknown>): Promise<void> {
  * Writable only for test fixtures the API can't produce (e.g. identical autodate values).
  */
 export function rawDb({ write = false } = {}): DatabaseSync {
-  const db = new DatabaseSync(join(inject("pbDataDir"), "data.db"), { readOnly: !write });
+  const db = new DatabaseSync(join(testServer().dataDir, "data.db"), { readOnly: !write });
   db.exec("PRAGMA busy_timeout = 5000");
   return db;
 }

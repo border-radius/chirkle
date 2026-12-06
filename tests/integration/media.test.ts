@@ -6,9 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import PocketBase, { type RecordModel } from "pocketbase";
-import { beforeAll, describe, expect, inject, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { pngOf } from "../support/images.ts";
 import { migrate, migrateDownPast, SUPERUSER, startPocketBase } from "../support/pocketbase.ts";
+import { testServer } from "../support/server.ts";
 import { makeMp4 } from "../support/video.ts";
 import { adminClient, client, newRoom, newUser, rawDb, type TestUser } from "./helpers.ts";
 
@@ -62,7 +63,7 @@ function rowOf(file: string) {
 /** Is `path` stored in the folder of file `file`'s row (false once the row is gone)? */
 function stored(file: string, path: string) {
   const id = rowOf(file);
-  return !!id && existsSync(join(inject("pbDataDir"), "storage", filesId, id, path));
+  return !!id && existsSync(join(testServer().dataDir, "storage", filesId, id, path));
 }
 
 beforeAll(async () => {
@@ -173,7 +174,7 @@ describe("the media worker (§30.1)", () => {
       const room = await newRoom(a);
       const m = await send(a, room.id, [video("clip.mp4")]);
       const file = m.files[0] as string;
-      const url = (token = "", id = m.id) => `${inject("pbUrl")}/api/chat/posters/${id}/${file}${token ? `?token=${token}` : ""}`;
+      const url = (token = "", id = m.id) => `${testServer().url}/api/chat/posters/${id}/${file}${token ? `?token=${token}` : ""}`;
       expect((await fetch(url())).status).toBe(404); // not made yet
       expect(m.file_dims).toEqual({}); // nor its shape, which is the poster's
 
@@ -217,7 +218,7 @@ describe("the media worker (§30.1)", () => {
       await tick();
       const [clip, pic] = m.files as [string, string];
       const lost = gone.files[0] as string;
-      const storage = join(inject("pbDataDir"), "storage");
+      const storage = join(testServer().dataDir, "storage");
       const messagesId = (await admin.collections.getOne("messages")).id;
       const bytes = readFileSync(join(storage, filesId, rowOf(clip), clip));
       const thumbBytes = readFileSync(join(storage, filesId, rowOf(pic), `thumbs_${pic}`, `240x240_${pic}`)).byteLength;
@@ -236,12 +237,12 @@ describe("the media worker (§30.1)", () => {
       } finally {
         db.close();
       }
-      const get = (path: string) => fetch(`${inject("pbUrl")}${path}`);
+      const get = (path: string) => fetch(`${testServer().url}${path}`);
       const check = async () => {
         const res = await get(`/api/files/messages/${m.id}/${clip}`);
         expect(res.status).toBe(200);
         expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array(bytes));
-        const range = await fetch(`${inject("pbUrl")}/api/files/messages/${m.id}/${clip}`, { headers: { Range: "bytes=0-9" } });
+        const range = await fetch(`${testServer().url}/api/files/messages/${m.id}/${clip}`, { headers: { Range: "bytes=0-9" } });
         expect(range.status).toBe(206);
         expect((await range.arrayBuffer()).byteLength).toBe(10);
         const poster = await get(`/api/chat/posters/${m.id}/${clip}`);
@@ -317,7 +318,7 @@ describe("the media worker (§30.1)", () => {
     const room = await newRoom(a);
     const m = await send(a, room.id, [png("p.png")]);
     for (const path of [`${m.id}/${m.files[0]}`, `${m.id}/other_abcdefghij.mp4`, `nope/${m.files[0]}`]) {
-      expect((await fetch(`${inject("pbUrl")}/api/chat/posters/${path}`)).status).toBe(404);
+      expect((await fetch(`${testServer().url}/api/chat/posters/${path}`)).status).toBe(404);
     }
   });
 });

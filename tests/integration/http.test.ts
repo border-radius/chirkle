@@ -2,13 +2,14 @@ import { mkdir, readFile, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { testServer } from "../support/server.ts";
 import { adminClient, newRoom, newUser, post, status, uniq } from "./helpers.ts";
 
-const url = (path: string) => `${inject("pbUrl")}${path}`;
+const url = (path: string) => `${testServer().url}${path}`;
 
 describe("security and cache headers (§5.6)", () => {
   beforeAll(async () => {
-    const pub = inject("pbPublicDir");
+    const pub = testServer().publicDir;
     await mkdir(join(pub, "assets"), { recursive: true });
     await writeFile(
       join(pub, "index.html"),
@@ -107,7 +108,7 @@ describe("security and cache headers (§5.6)", () => {
   });
 
   it("a new build put in place while the server runs is what pages preload, not the last one (QA BUG-206)", async () => {
-    const index = join(inject("pbPublicDir"), "index.html");
+    const index = join(testServer().publicDir, "index.html");
     const before = await readFile(index, "utf8");
     // Every JS runtime has read the old one (requests are spread over the pool).
     for (let i = 0; i < 20; i++) await fetch(url("/"));
@@ -204,7 +205,7 @@ describe("extra rate limits (BUG-22, BUG-23)", () => {
 describe("compression (PERF.md §15, server/compress.go)", () => {
   const js = `console.log(${JSON.stringify("x".repeat(4000))});`;
   beforeAll(async () => {
-    const assets = join(inject("pbPublicDir"), "assets");
+    const assets = join(testServer().publicDir, "assets");
     await mkdir(assets, { recursive: true });
     const file = join(assets, "zip-TEST1234.js");
     await writeFile(file, js);
@@ -224,7 +225,7 @@ describe("compression (PERF.md §15, server/compress.go)", () => {
       expect(res.headers.get("vary"), accept).toContain("Accept-Encoding");
       expect(res.headers.get("cache-control"), accept).toBe("public, max-age=31536000, immutable");
       expect(res.headers.get("content-type"), accept).toMatch(/javascript/);
-      const size = (await readFile(join(inject("pbPublicDir"), "assets", copy))).length;
+      const size = (await readFile(join(testServer().publicDir, "assets", copy))).length;
       expect(res.headers.get("content-length"), accept).toBe(String(size));
       expect(await res.text(), accept).toBe(js);
     }

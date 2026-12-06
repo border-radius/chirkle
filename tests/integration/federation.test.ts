@@ -83,7 +83,7 @@ async function eventually<T>(fn: () => T | Promise<T>, ms = 15_000): Promise<T> 
     } catch (e) {
       if (Date.now() > deadline) throw e;
       await settle().catch(() => {});
-      await sleep(100);
+      await sleep(25);
     }
   }
 }

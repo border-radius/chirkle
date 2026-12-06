@@ -1,5 +1,6 @@
 import { ClientResponseError, type RecordModel } from "pocketbase";
-import { afterEach, beforeAll, describe, expect, inject, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { testServer } from "../support/server.ts";
 import { adminClient, client, newUser, pngFile, status, uniq } from "./helpers.ts";
 
 const signUp = (extra: Record<string, unknown> = {}) =>
@@ -102,7 +103,7 @@ describe("site settings (§24)", () => {
 
   it("the web app manifest (§27) is named after the site, guests included", async () => {
     const manifest = async () => {
-      const res = await fetch(`${inject("pbUrl")}/manifest.webmanifest`);
+      const res = await fetch(`${testServer().url}/manifest.webmanifest`);
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toBe("application/manifest+json");
       expect(res.headers.get("cache-control")).toBe("no-cache");

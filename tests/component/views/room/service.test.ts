@@ -1,15 +1,16 @@
 // Room view: service messages (§5.3), the app's own lines with no author.
 
 import PocketBase from "pocketbase";
-import { describe, expect, inject, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { newId } from "../../../../web/src/lib/id.ts";
 import { seedMessages, signedUp } from "../../../support/api.ts";
+import { testServer } from "../../../support/server.ts";
 import { SUPERUSER } from "../../../support/sql.ts";
 import { list, me, mount, msgEls, newRoom, root, store, useRoomView, VIEWPORT } from "./harness.ts";
 
 /** A service message, as the server's own code makes it (a superuser goes through the same hooks). */
 async function service(room: string, text: string) {
-  const admin = new PocketBase(inject("pbUrl"));
+  const admin = new PocketBase(testServer().url);
   await admin.collection("_superusers").authWithPassword(SUPERUSER.email, SUPERUSER.password);
   return admin.collection("messages").create({ room, text });
 }

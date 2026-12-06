@@ -1,7 +1,8 @@
 // Message attachments (§17): rules, hooks, access by URL (§37.3), serving headers.
 
-import { describe, expect, inject, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { gifHeader, jpegHeader, pngOf, webpHeader } from "../support/images.ts";
+import { testServer } from "../support/server.ts";
 import { adminClient, expectRejected, newRoom, newUser, openDm, pngFile, post, rawDb, type TestUser } from "./helpers.ts";
 
 const utf8 = (s: string) => new TextEncoder().encode(s).length;
@@ -18,7 +19,7 @@ async function withFiles(u: TestUser, room: string, files: File[], text = "") {
 /** A file download by its URL alone, as anyone (§37.3): no session, no file token unless `token` (ignored). */
 async function fetchFile(record: { id: string }, name: string, thumb?: string, token?: string) {
   const q = new URLSearchParams({ ...(thumb ? { thumb } : {}), ...(token ? { token } : {}) }).toString();
-  return fetch(`${inject("pbUrl")}/api/files/messages/${record.id}/${encodeURIComponent(name)}${q ? `?${q}` : ""}`);
+  return fetch(`${testServer().url}/api/files/messages/${record.id}/${encodeURIComponent(name)}${q ? `?${q}` : ""}`);
 }
 
 describe("attachments (§17.1)", () => {
@@ -165,8 +166,8 @@ describe("access by URL (§37.3)", () => {
     expect((await fetchFile({ id: "aaaaaaaaaaaaaaa" }, m.files[0])).status).toBe(404);
     const admin = await adminClient();
     const [row] = await admin.collection("files").getFullList({ filter: `file = "${m.files[0]}"` });
-    expect((await fetch(`${inject("pbUrl")}/api/files/files/${row!.id}/${m.files[0]}`)).status).toBe(404);
-    expect((await fetch(`${inject("pbUrl")}/api/files/${row!.collectionId}/${row!.id}/${m.files[0]}`)).status).toBe(404);
+    expect((await fetch(`${testServer().url}/api/files/files/${row!.id}/${m.files[0]}`)).status).toBe(404);
+    expect((await fetch(`${testServer().url}/api/files/${row!.collectionId}/${row!.id}/${m.files[0]}`)).status).toBe(404);
   });
 
   it("a forward's readers open the original's URL; it goes once the original is deleted", async () => {

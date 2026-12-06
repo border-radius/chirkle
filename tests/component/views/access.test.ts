@@ -2,7 +2,7 @@
 // away (or comes back) while it is open.
 
 import PocketBase from "pocketbase";
-import { afterEach, beforeEach, describe, expect, inject, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "../../../web/src/api.ts";
 import type { Ctx } from "../../../web/src/context.ts";
 import { newId } from "../../../web/src/lib/id.ts";
@@ -13,6 +13,7 @@ import { createRoomView } from "../../../web/src/views/room.ts";
 import { createRoomsView } from "../../../web/src/views/rooms.ts";
 import { instrument, newApi, type SignedUp, signedUp, subscribed, uniq, viewContext } from "../../support/api.ts";
 import { fakeLayout, installIntersectionObserver } from "../../support/dom.ts";
+import { testServer } from "../../support/server.ts";
 import { labelOf } from "./room/harness.ts";
 
 describe("room access UI (§23)", () => {
@@ -154,7 +155,7 @@ describe("room access UI (§23)", () => {
       const bob = await signedUp(`Bob ${tag}`);
       const cat = await signedUp(`Cat ${tag}`);
       const bot = await signedUp(`Bot ${tag}`);
-      const pb = new PocketBase(inject("pbUrl"));
+      const pb = new PocketBase(testServer().url);
       await pb.collection("users").authWithPassword(bot.email, bot.password);
       await pb.collection("users").update(bot.user.id, { no_dms: true });
       const room = await me.api.createRoom(`r-${uniq()}`, "private");
@@ -372,7 +373,7 @@ describe("room access UI (§23)", () => {
       const bob = await signedUp(`Bob ${uniq()}`);
       const dm = await me.api.openDm(bob.user.id);
       await me.api.send({ id: newId(), room: dm.id, text: "still there?" });
-      const pb = new PocketBase(inject("pbUrl"));
+      const pb = new PocketBase(testServer().url);
       await pb.collection("users").authWithPassword(bob.email, bob.password);
       await pb.collection("users").update(bob.user.id, { no_dms: true });
       const el = await mountRoom(dm);

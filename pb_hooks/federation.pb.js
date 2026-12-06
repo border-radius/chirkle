@@ -56,9 +56,13 @@ routerAdd(
   $apis.requireAuth("users"),
 );
 
-cronAdd("federation", "* * * * *", () => {
-  if (require(`${__hooks}/federation/config.js`).enabled($app)) require(`${__hooks}/federation/worker.js`).run($app);
-});
+// FEDERATION_CRON=off leaves the worker to POST /api/fed/tick (tests): while a run goes on it holds the lock, so a
+// tick would only wait for the run's next pass.
+if ($os.getenv("FEDERATION_CRON").trim().toLowerCase() !== "off") {
+  cronAdd("federation", "* * * * *", () => {
+    if (require(`${__hooks}/federation/config.js`).enabled($app)) require(`${__hooks}/federation/worker.js`).run($app);
+  });
+}
 
 // The switch (§33.2): on only with an Application URL that can be linked with; that URL's host is in every global id
 // the peers keep, so it stays while any instance is listed.

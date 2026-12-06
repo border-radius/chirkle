@@ -4,8 +4,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { RecordModel } from "pocketbase";
-import { beforeAll, describe, expect, inject, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { pngOf } from "../support/images.ts";
+import { testServer } from "../support/server.ts";
 import { makeMp4 } from "../support/video.ts";
 import {
   adminClient,
@@ -64,7 +65,7 @@ function rowOf(file: string) {
 /** Is `path` stored in the folder of file `file`'s row? */
 const stored = (file: string, path: string) => {
   const row = rowOf(file);
-  return !!row && existsSync(join(inject("pbDataDir"), "storage", filesId, row.id, path));
+  return !!row && existsSync(join(testServer().dataDir, "storage", filesId, row.id, path));
 };
 
 beforeAll(async () => {
@@ -82,7 +83,7 @@ const sub = (u: TestUser, collection: string, on = true) =>
   u.pb.send<{ on: boolean; seen_at: string }>("/api/chat/subs", { method: "POST", body: { collection, on } });
 // By collection name, as the apps build them: the routes that serve messages' and items' files go by name (lib/files.js).
 const fileUrl = (rec: { collectionName: string; id: string }, file: string) =>
-  `${inject("pbUrl")}/api/files/${rec.collectionName}/${rec.id}/${file}`;
+  `${testServer().url}/api/files/${rec.collectionName}/${rec.id}/${file}`;
 
 /** A message with an image in a new room of `u`'s, and an item saved from it into a new collection of theirs. */
 async function savedItem(u: TestUser, extra: Record<string, unknown> = {}) {
@@ -611,11 +612,11 @@ describe("the media worker and items (§31)", () => {
     }
     const later = await save(a, { collection: (await newCollection(a)).id, message: m.id, file: m.files[0] });
     expect(later.poster).toBe(true); // the file has its poster now
-    const url = `${inject("pbUrl")}/api/chat/posters/items/${fresh.id}/${fresh.file}`;
+    const url = `${testServer().url}/api/chat/posters/items/${fresh.id}/${fresh.file}`;
     const res = await fetch(url);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/jpeg");
-    expect((await fetch(`${inject("pbUrl")}/api/chat/posters/items/${fresh.id}/other_abcdefghij.mp4`)).status).toBe(404);
+    expect((await fetch(`${testServer().url}/api/chat/posters/items/${fresh.id}/other_abcdefghij.mp4`)).status).toBe(404);
     await a.pb.send(`/api/chat/items/${fresh.id}`, { method: "DELETE" });
     expect((await fetch(url)).status).toBe(404);
   });

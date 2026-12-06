@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, inject, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../web/src/api.ts";
 import { LIMITS } from "../../../web/src/lib/limits.ts";
 import type { View } from "../../../web/src/router.ts";
@@ -6,6 +6,7 @@ import { type AppState, createStore, initialState, type Store } from "../../../w
 import { avatarProblem, createProfileView, passwordProblem } from "../../../web/src/views/profile.ts";
 import { instrument, newApi, type SignedUp, signedUp, viewContext } from "../../support/api.ts";
 import { pngFile } from "../../support/files.ts";
+import { testServer } from "../../support/server.ts";
 import { SUPERUSER } from "../../support/sql.ts";
 
 describe("avatarProblem (§15.5)", () => {
@@ -287,7 +288,7 @@ describe("profile view (§15.5)", () => {
 
     /** Every queued account job done now, as the server's worker would (ACCOUNT_CRON is off in tests). */
     async function work() {
-      const url = inject("pbUrl");
+      const url = testServer().url;
       const auth = await fetch(`${url}/api/collections/_superusers/auth-with-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -320,7 +321,7 @@ describe("profile view (§15.5)", () => {
         const url = new URL(clicks[0]!);
         expect(url.pathname).toBe("/api/chat/export/file");
         // A plain link (relative: the app is served by its server): no session sent, the file token says who.
-        const res = await fetch(`${inject("pbUrl")}${url.pathname}${url.search}`);
+        const res = await fetch(`${testServer().url}${url.pathname}${url.search}`);
         expect(res.status).toBe(200);
         expect(await res.json()).toMatchObject({ format: "chirkle-export", account: { id: me.user.id, email: me.email } });
       } finally {

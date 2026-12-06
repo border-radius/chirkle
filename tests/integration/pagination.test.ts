@@ -1,8 +1,9 @@
-import { beforeAll, describe, expect, inject, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { createApi } from "../../web/src/api.ts";
 import { first, latest, newer, older, PAGE_SIZE, type PageQuery } from "../../web/src/lib/cursor.ts";
 import type { Message } from "../../web/src/lib/types.ts";
 import { createClient } from "../../web/src/pb.ts";
+import { testServer } from "../support/server.ts";
 import { adminClient, newRoom, newUser, rawDb, type TestUser } from "./helpers.ts";
 
 const TOTAL = 1000;
@@ -12,7 +13,7 @@ type Msg = Message;
 
 async function page(u: TestUser, q: PageQuery): Promise<Msg[]> {
   // Exactly the request the UI sends (§6): bound filter, sort, skipTotal, expand=author, lean fields.
-  const pb = createClient(inject("pbUrl"));
+  const pb = createClient(testServer().url);
   pb.authStore.save(u.pb.authStore.token, u.pb.authStore.record);
   return createApi(pb).page(q);
 }

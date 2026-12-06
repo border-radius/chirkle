@@ -1,6 +1,6 @@
 // Room view: loading, live updates, history windows and reconnects (§7.5, §7.6).
 
-import { afterEach, beforeEach, describe, expect, inject, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../../web/src/api.ts";
 import { newId } from "../../../../web/src/lib/id.ts";
 import { dayLabel, parsePb } from "../../../../web/src/lib/time.ts";
@@ -8,6 +8,7 @@ import type { Message } from "../../../../web/src/lib/types.ts";
 import { createRoomView } from "../../../../web/src/views/room.ts";
 import { instrument, intercept, seedMessages, signedUp, viewContext } from "../../../support/api.ts";
 import { fakeLayout } from "../../../support/dom.ts";
+import { testServer } from "../../../support/server.ts";
 import { runSql } from "../../../support/sql.ts";
 import {
   atBottom,
@@ -112,7 +113,7 @@ describe("room view", () => {
         { url: "https://example.org", title: "No icon", icon: "https://tracker.example/i.png" },
         { url: "javascript:alert(1)", title: "Bad", icon: "" },
       ];
-      await runSql(inject("pbUrl"), [
+      await runSql(testServer().url, [
         { sql: "UPDATE messages SET previews = {:p} WHERE id = {:id}", params: { p: JSON.stringify(previews), id: m!.id } },
       ]);
       await mount(room);
