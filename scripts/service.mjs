@@ -42,6 +42,10 @@ export function parseArgs(args) {
       opts.serve.push(arg);
     }
   }
+  // Every value ends up in the unit file, where a newline (or any control character) would start a directive of its own.
+  for (const value of args) {
+    if ([...value].some((c) => c < " " || c === "\x7f")) fail(`control characters are not allowed in arguments: ${JSON.stringify(value)}`);
+  }
   if (!isAbsolute(opts.prefix)) opts.prefix = resolve(opts.prefix);
   opts.data = opts.data ? resolve(opts.data) : join(opts.prefix, "pb_data");
   if (!/^[a-z_][a-z0-9_-]*$/.test(opts.user)) fail(`not a valid user name: ${opts.user}`);
@@ -49,8 +53,18 @@ export function parseArgs(args) {
   return /** @type {typeof opts & { data: string }} */ (opts);
 }
 
-/** systemd's quoting for one ExecStart word. @param {string} s */
-const quote = (s) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `"${s.replace(/[\\"]/g, "\\$&").replace(/%/g, "%%")}"`);
+/** A literal value in the unit file, where `%` would expand as a specifier (%h, %n, ...). @param {string} s */
+const literal = (s) => s.replace(/%/g, "%%");
+
+/**
+ * systemd's quoting for one word of a list setting. In ExecStart (`exec`) `$` would also expand as a variable.
+ * @param {string} s @param {boolean} [exec]
+ */
+const quote = (s, exec = false) => {
+  if (/^[A-Za-z0-9_@+=:,./-]+$/.test(s)) return s;
+  const escaped = literal(s.replace(/[\\"]/g, "\\$&"));
+  return `"${exec ? escaped.replace(/\$/g, "$$$$") : escaped}"`;
+};
 
 /**
  * The unit file.
@@ -90,8 +104,8 @@ Wants=network-online.target
 [Service]
 User=${user}
 Group=${user}
-WorkingDirectory=${prefix}
-ExecStart=${argv.map(quote).join(" ")}
+WorkingDirectory=${literal(prefix)}
+ExecStart=${argv.map((a) => quote(a, true)).join(" ")}
 ${loopback ? "Environment=TRUSTED_PROXY=X-Forwarded-For\n" : ""}Restart=on-failure
 RestartSec=2
 LimitNOFILE=65536

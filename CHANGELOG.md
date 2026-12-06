@@ -4,6 +4,17 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.9.2 (2026-12-06)
+
+A hardening fix for `chirkle install-service`; nothing changes for people using Chirkle or for the apps.
+
+- **For admins:** `sudo npx chirkle install-service` writes a systemd unit from its arguments. Before this version, a
+  value containing a newline could add a line of its own to that unit, a directive that systemd would run as root, and
+  `%` or `$` in a path or flag could be expanded by systemd (as `%h` or `$HOME`) instead of kept as written. Arguments
+  with a newline or any other control character are now refused, and `%` and `$` are escaped wherever the unit uses a
+  value (`WorkingDirectory`, `ExecStart`, `ReadWritePaths`). Installs made with ordinary arguments are unaffected.
+  Reported by Socket's scan of the npm package.
+
 ## 0.9.1 (2026-12-06)
 
 Two switches for tests and development only; nothing changes for people using Chirkle.

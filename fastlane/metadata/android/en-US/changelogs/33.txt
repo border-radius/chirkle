@@ -1,0 +1,1 @@
+No changes to the app. The server's systemd installer (chirkle install-service) now refuses arguments with control characters and escapes % and $ in the unit it writes.

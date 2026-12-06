@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseArgs, unitFile } from "../../../scripts/service.mjs";
 
 const unit = (...args: string[]) => unitFile(parseArgs(args));
@@ -36,5 +36,28 @@ describe("install-service unit file", () => {
     expect(line(text, "ExecStart")).toMatch(/^ExecStart="\/srv\/my chat\/chirkle-server" serve --dev /);
     expect(line(text, "ExecStart")).toContain(" --dir=/var/lib/chat ");
     expect(line(text, "ReadWritePaths")).toBe("ReadWritePaths=/var/lib/chat");
+  });
+
+  it("refuses control characters, which would inject directives", () => {
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => {
+      throw new Error("exit");
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      for (const args of [["--dev\nExecStartPre=/bin/sh -c id"], ["--prefix=/opt/x\nUser=root"], ["--data", "/var/lib/x\rUser=root"]]) {
+        expect(() => parseArgs(args)).toThrow("exit");
+      }
+      expect(exit).toHaveBeenCalledWith(1);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("escapes systemd specifiers and variables so values stay literal", () => {
+    const text = unit("--prefix=/srv/50%x", "--data=/var/lib/%h", "--smtpPass=a$HOME%n");
+    expect(line(text, "WorkingDirectory")).toBe("WorkingDirectory=/srv/50%%x");
+    expect(line(text, "ExecStart")).toMatch(/^ExecStart="\/srv\/50%%x\/chirkle-server" serve "--smtpPass=a\$\$HOME%%n" /);
+    expect(line(text, "ExecStart")).toContain(' "--dir=/var/lib/%%h" ');
+    expect(line(text, "ReadWritePaths")).toBe('ReadWritePaths="/var/lib/%%h"');
   });
 });
