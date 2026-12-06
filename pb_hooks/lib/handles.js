@@ -356,4 +356,16 @@ function mentionable(e) {
   );
 }
 
-module.exports = { HANDLE, MENTION, handleFrom, freeHandle, setHandle, handlesIn, mentionsOf, setMentions, mentionable, normalHandle };
+module.exports = {
+  HANDLE,
+  MENTION,
+  handleFrom,
+  taken,
+  freeHandle,
+  setHandle,
+  handlesIn,
+  mentionsOf,
+  setMentions,
+  mentionable,
+  normalHandle,
+};

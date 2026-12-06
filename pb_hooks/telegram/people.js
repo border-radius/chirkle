@@ -80,10 +80,13 @@ function personOf(app, msg) {
   if (row) {
     const user = app.findRecordById("users", row.getString("user"));
     if (row.getString("name") !== s.name || row.getString("username") !== s.username) {
+      takeUsername(app, user, s.username);
       saveWithName(app, user, s.name);
       row.set("name", s.name);
       row.set("username", s.username);
       app.save(row);
+    } else if (takeUsername(app, user, s.username)) {
+      app.save(user);
     }
     if (!s.isChat) refreshPhoto(app, row, user, s.id);
     return user;
@@ -107,6 +110,23 @@ function personOf(app, msg) {
   app.save(row);
   if (!s.isChat) refreshPhoto(app, row, user, s.id);
   return user;
+}
+
+/**
+ * Give a stand-in its Telegram username as its handle (§41) when it can be one (3–24 of a–z 0–9 _) and is free: a
+ * username set or changed in Telegram after the first message, or a stand-in older than handles, takes it then. Else
+ * it keeps the handle it has (outbound.js still mentions them in Telegram by their username).
+ * @param {core.App} app
+ * @param {core.Record} user the caller saves it when this says it changed
+ * @param {string} username
+ * @returns {boolean} changed
+ */
+function takeUsername(app, user, username) {
+  const { HANDLE, normalHandle, taken } = require(`${__hooks}/lib/handles.js`);
+  const wanted = normalHandle(username);
+  if (!HANDLE.test(wanted) || user.getString("handle") === wanted || taken(app, wanted, user.id)) return false;
+  user.set("handle", wanted);
+  return true;
 }
 
 /**

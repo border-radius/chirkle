@@ -17,7 +17,9 @@ reserved. So are words that would lend a stranger the site's authority in a ment
 account that had one before keeps it (and is mentioned by it). Every account has one: a new account's is made from its name (Latin and Cyrillic letters transliterated,
 accents dropped, anything else "_", at most 20, a number added when taken), and migration `1760000045_mentions.js`
 gave existing accounts theirs the same way (it repeats the code: migrations can't require hooks). A Telegram stand-in
-takes its Telegram username when it is free. You change yours on Settings (web) or Your profile (app); an "@" typed
+takes its Telegram username when it can be a handle and is free: on its first message, on a later one when
+the username was set or changed since, and for stand-ins made before then by `1760000061_telegram_handles.js`
+(2026-12-06). You change yours on Settings (web) or Your profile (app); an "@" typed
 first is dropped. Refused with the reason on `handle`: "Use 3 to 24 letters a–z, digits or underscores.", "This handle
 is taken. Choose another one.". A rename keeps the handle. People search (`/api/chat/users`) finds by handle too.
 

@@ -1149,6 +1149,56 @@ describe("Telegram bridge (§26)", () => {
     expect(await status(admin.collection("users").update(u.user.id, { name: `Ann ${uniq()} (TG)` }))).toBe(200);
   });
 
+  it("stand-ins take their Telegram usernames as handles, and a mention of one reaches them in Telegram (§41)", async () => {
+    const owner = await signUp(`Bob-${uniq()}`);
+    const { room, chat } = await linkedRoom(owner);
+    const tail = uniq().slice(-9);
+    const tgUser = (id: number, username?: string) => ({ id, is_bot: false, first_name: `Zoe ${tail}`, ...(username ? { username } : {}) });
+    const standIn = async (id: number) => {
+      const [row] = await admin.collection("tg_people").getFullList({ filter: admin.filter("tg_user_id = {:id}", { id: String(id) }) });
+      return admin.collection("users").getOne(row!.user);
+    };
+    const said = async (from: Record<string, unknown>, n: number) => {
+      await deliver({ message: tgMessage(chat, { from, text: `hi ${n}` }) });
+      await eventually(async () => expect((await messagesOf(room.id)).map((m) => m.text)).toContain(`hi ${n}`));
+    };
+
+    // One with a username: it is their handle, and follows a change of it.
+    const zoeId = 700_000 + Math.floor(Math.random() * 1e6);
+    await said(tgUser(zoeId), 1); // no username yet: a handle from the name
+    expect((await standIn(zoeId)).handle).toMatch(/^zoe_/);
+    await said(tgUser(zoeId, `Zoe_${tail}`), 2);
+    expect((await standIn(zoeId)).handle).toBe(`zoe_${tail}`);
+    await said(tgUser(zoeId, `Zed_${tail}`), 3);
+    expect((await standIn(zoeId)).handle).toBe(`zed_${tail}`);
+
+    // One whose username is a chat user's handle gets another, but is still mentioned by their username in Telegram.
+    const taken = await signUp();
+    await taken.pb.collection("users").update(taken.user.id, { handle: `max_${tail}` });
+    const maxId = zoeId + 1;
+    await said(tgUser(maxId, `Max_${tail}`), 4);
+    const max = await standIn(maxId);
+    expect(max.handle).not.toBe(`max_${tail}`);
+    // One without a username is mentioned by a link to their account.
+    const noId = zoeId + 2;
+    await said(tgUser(noId), 5);
+    const nameless = await standIn(noId);
+
+    await owner.pb.collection("messages").create({
+      room: room.id,
+      author: owner.user.id,
+      text: `@ZED_${tail} @${max.handle} @${nameless.handle} @max_${tail} <ok>`,
+    });
+    const call = await eventually(() => {
+      const c = stub.callsOf("sendMessage").find((x) => x.params.chat_id === String(chat) && String(x.params.text).includes("&lt;ok&gt;"));
+      expect(c).toBeDefined();
+      return c!;
+    });
+    expect(call.params.text).toBe(
+      `<b>${owner.user.name}</b>\n@Zed_${tail} @Max_${tail} <a href="tg://user?id=${noId}">@${nameless.handle}</a> @max_${tail} &lt;ok&gt;`,
+    );
+  });
+
   it("an edit too long for a caption is cut to fit it, which Telegram takes (QA BUG-87)", async () => {
     const owner = await signUp();
     const { room, chat } = await linkedRoom(owner);

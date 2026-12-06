@@ -1,0 +1,1 @@
+Mentioning a Telegram person in a linked room now notifies them in Telegram: Telegram people get their Telegram username as their handle when it is free, and mentions of them are sent to the group by their username (or a link to their account).

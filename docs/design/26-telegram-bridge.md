@@ -123,6 +123,9 @@ Telegram (`outbound.js`):
 
 - **The message** goes as the bot, with the author's name in bold over the text (Telegram HTML, escaped): "**Bob**
   hello". A forward says "*forwarded from Ann*" and shows its original's text and files (§21.3).
+- **Mentions** of stand-ins (§41) name them as Telegram knows them, so Telegram tells them (2026-12-06): "@ann_lee2"
+  goes as "@AnnLee", their username, when their handle isn't it (taken, or too long for a handle); one without a
+  username goes as a link to their account (`tg://user?id=…`) showing "@handle". Other mentions stay as typed.
 - **Anonymous links:** a link with `anonymous` ticked (admin UI, next to `enabled`;
   `1760000035_telegram_anonymous.js`) reposts to its group without the header: no author's name and no "forwarded
   from", only the text and files, so the whole 1024 characters are the caption's. Its edits follow the same way; the

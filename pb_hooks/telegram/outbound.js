@@ -6,6 +6,7 @@
 const { roomName, sourceName } = require(`${__hooks}/lib/anonymous.js`);
 const { asTelegram, call, transferTimeout } = require(`${__hooks}/telegram/api.js`);
 const { groupName, linkOfChat, linksOfRoom, tellRoom } = require(`${__hooks}/telegram/links.js`);
+const { MENTION } = require(`${__hooks}/lib/handles.js`);
 const { tidy } = require(`${__hooks}/lib/text.js`);
 
 /** Telegram's limits: a caption's length, and the largest photo it takes as a photo (bigger ones go as files). */
@@ -135,6 +136,53 @@ function userName(app, id) {
 }
 
 /**
+ * How the stand-ins a message mentions (§41) are named in Telegram, so Telegram tells them: by their username, which
+ * their handle may not be (taken here, or longer than a handle), else by a link to their account, which mentions them
+ * by id. By handle: { html, plain } (what shows). People of the chat and channels without a username keep "@handle".
+ * @param {core.App} app
+ * @param {core.Record} source the message whose text is shown
+ * @returns {Map<string, { html: string, plain: string }>}
+ */
+function tgMentions(app, source) {
+  /** @type {Map<string, { html: string, plain: string }>} */
+  const out = new Map();
+  const ids = source.getStringSlice("mentions");
+  if (!ids.length) return out;
+  const params = Object.fromEntries(ids.map((id, i) => [`u${i}`, id]));
+  const rows = app.findRecordsByFilter("tg_people", ids.map((_, i) => `user = {:u${i}}`).join(" || "), "", ids.length, 0, params);
+  for (const row of rows) {
+    if (!row) continue;
+    let handle = "";
+    try {
+      handle = app.findRecordById("users", row.getString("user")).getString("handle");
+    } catch {
+      continue;
+    }
+    if (!handle) continue;
+    const username = row.getString("username");
+    const tgId = row.getString("tg_user_id");
+    if (/^[A-Za-z0-9_]{4,32}$/.test(username)) out.set(handle, { html: `@${username}`, plain: `@${username}` });
+    else if (/^\d+$/.test(tgId)) out.set(handle, { html: `<a href="tg://user?id=${tgId}">@${handle}</a>`, plain: `@${handle}` });
+  }
+  return out;
+}
+
+/**
+ * `text` with its mentions of stand-ins named as Telegram knows them (tgMentions).
+ * @param {string} text
+ * @param {Map<string, { html: string, plain: string }>} names
+ * @param {boolean} html escaped, as Telegram HTML; else as it shows
+ */
+function withMentions(text, names, html) {
+  const t = html ? esc(text) : text;
+  if (!names.size) return t;
+  return t.replace(MENTION, (/** @type {string} */ all, /** @type {string} */ before, /** @type {string} */ handle) => {
+    const name = names.get(handle.toLowerCase());
+    return name ? `${before}${html ? name.html : name.plain}` : all;
+  });
+}
+
+/**
  * What a message shows, as Telegram HTML: its author in bold over its text; a forward says whose it is, and shows its
  * original's text and files (§21.3). An anonymous link's group gets no header: only the text (and files). A message of an
  * anonymous room is the room's, and a forward of one from its room (DESIGN.md §35).
@@ -157,8 +205,9 @@ function contentOf(app, msg, anonymous) {
     if (msg.getString("forward_of")) source = original && !original.getBool("deleted") ? original : msg;
   }
   const text = source.getString("text");
-  const plain = joined(header.replace(/<[^>]+>/g, ""), text);
-  return { html: joined(header, esc(text)), plain, source, header, text };
+  const names = tgMentions(app, source);
+  const plain = joined(header.replace(/<[^>]+>/g, ""), withMentions(text, names, false));
+  return { html: joined(header, withMentions(text, names, true)), plain, source, header, text, names };
 }
 
 /**
@@ -166,11 +215,12 @@ function contentOf(app, msg, anonymous) {
  * as a caption only when it fits, but an edit can make it longer, which Telegram would refuse (QA BUG-87).
  * @param {ReturnType<typeof contentOf>} content
  */
-function captionOf({ html, plain, header, text }) {
+function captionOf({ html, plain, header, text, names }) {
   const over = [...plain].length - MAX_CAPTION;
   if (over <= 0) return html;
-  const chars = [...text];
-  return joined(header, `${esc(chars.slice(0, chars.length - over - 1).join(""))}…`);
+  // Cut what shows: a mention it cuts through stays plain text.
+  const shown = [...withMentions(text, names, false)];
+  return joined(header, `${esc(shown.slice(0, shown.length - over - 1).join(""))}…`);
 }
 
 /**

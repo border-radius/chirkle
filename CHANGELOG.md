@@ -4,6 +4,22 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.9.0 (2026-12-06)
+
+Mentioning a Telegram person in a room linked to their group now notifies them in Telegram.
+
+- **Telegram people use their Telegram usernames as handles.** A Telegram sender's stand-in already took their
+  username as its handle on their first message, if it was free. Now it also takes it when the username was set or
+  changed in Telegram later (on their next message), and stand-ins made before handles existed, which got a handle
+  from their name (such as `ann_lee_tg`), get their username now. A username that is a chat user's handle already,
+  is reserved, or is longer than a handle can be (24 characters) leaves the stand-in's handle as it is.
+- **"@" mentions of Telegram people notify them in Telegram.** When a message mentions a stand-in, the copy sent to the
+  group names them by their Telegram username, even where their handle differs, so Telegram highlights the message for
+  them. Someone with no username is mentioned by a link to their Telegram account, which notifies them too. Mentions of
+  the chat's own people are sent as typed.
+- **For admins:** migration `1760000061_telegram_handles.js` updates the existing stand-ins' handles; it can't be
+  undone. No change to the API or the apps.
+
 ## 0.8.4 (2026-12-05)
 
 The web app's optional parts open faster the first time.
