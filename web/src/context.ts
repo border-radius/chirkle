@@ -5,6 +5,7 @@ import type { Api } from "./api.ts";
 import type { Cache } from "./cache.ts";
 import type { CollectionsService } from "./collections.ts";
 import type { Drafts } from "./drafts.ts";
+import type { GroupsService } from "./groups.ts";
 import type { Prefetch } from "./prefetch.ts";
 import type { AppState, Store } from "./store.ts";
 import type { Sync } from "./sync.ts";
@@ -17,6 +18,8 @@ export interface Ctx {
   unread: Unread;
   /** Your collections and those you follow (§31). */
   collections: CollectionsService;
+  /** Your room groups (§47). */
+  groups: GroupsService;
   actions: RoomActions;
   navigate: (hash: string) => void;
   /** Start the current page over, with the same route (a room you can see again, §23.4). */

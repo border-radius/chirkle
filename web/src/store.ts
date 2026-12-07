@@ -1,6 +1,6 @@
 // Tiny observable app state (§7.4). Message lists are owned by the room view, not stored here.
 
-import { type Collections, DEFAULT_SITE, type Room, type Site, type User } from "./lib/types.ts";
+import { type Collections, DEFAULT_SITE, type Room, type RoomGroup, type Site, type User } from "./lib/types.ts";
 
 type Listener<S> = (state: S, prev: S) => void;
 
@@ -53,6 +53,8 @@ export interface AppState {
   activeRoomId: string | null;
   /** Your collections and those you follow (§31); null until loaded (and for guests). */
   collections: Collections | null;
+  /** Your room groups (§47), in their order; empty until loaded, and for guests. */
+  groups: RoomGroup[];
   /** The collection whose page is open. */
   activeCollectionId: string | null;
   /** The tab isn't visible (§22.4): nobody is reading the open room, so its new messages count too. */
@@ -77,6 +79,7 @@ export const initialState = (): AppState => ({
   listLoads: 0,
   activeRoomId: null,
   collections: null,
+  groups: [],
   activeCollectionId: null,
   away: false,
   site: DEFAULT_SITE,

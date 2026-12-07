@@ -9,6 +9,7 @@ import {
   BASE_OPTIONS,
   COLLECTIONS,
   checkBudget,
+  DISCOVER,
   EMOJI,
   ENTRIES,
   eagerChunks,
@@ -65,6 +66,7 @@ const viewerCss = await esbuild.build({
     { in: PINS.css, out: "pins" },
     { in: SEARCH.css, out: "search" },
     { in: SELECTION.css, out: "selection" },
+    { in: DISCOVER.css, out: "discover" },
   ],
   bundle: true,
   outdir: OUTDIR,
@@ -80,6 +82,7 @@ const formsCssPath = outputOf(viewerCss.metafile, OUTDIR, FORMS.css);
 const pinsCssPath = outputOf(viewerCss.metafile, OUTDIR, PINS.css);
 const searchCssPath = outputOf(viewerCss.metafile, OUTDIR, SEARCH.css);
 const selectionCssPath = outputOf(viewerCss.metafile, OUTDIR, SELECTION.css);
+const discoverCssPath = outputOf(viewerCss.metafile, OUTDIR, DISCOVER.css);
 
 const result = await esbuild.build({
   ...BASE_OPTIONS,
@@ -96,6 +99,7 @@ const result = await esbuild.build({
     pinsCssPath,
     searchCssPath,
     selectionCssPath,
+    discoverCssPath,
   ),
 });
 
@@ -150,6 +154,7 @@ const cssOf = {
   [PINS.css]: pinsCssPath,
   [SEARCH.css]: searchCssPath,
   [SELECTION.css]: selectionCssPath,
+  [DISCOVER.css]: discoverCssPath,
 };
 
 /** @type {Record<string, number>} */

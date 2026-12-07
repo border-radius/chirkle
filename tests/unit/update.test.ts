@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "../../web/src/api.ts";
-import { appScript, startUpdates } from "../../web/src/update.ts";
+import { appScript, SNOOZE, startUpdates } from "../../web/src/update.ts";
 
 const page = (script: string) =>
   `<!doctype html><head></head><body><div id="app"></div><script type="module" src="${script}"></script></body>`;
@@ -46,7 +46,9 @@ describe("a new version (§27.4)", () => {
     const bar = root.firstElementChild!;
     expect(bar.className).toBe("update-bar");
     expect(bar.getAttribute("role")).toBe("status");
-    expect(bar.querySelector("a")?.textContent).toBe("Reload");
+    expect(bar.querySelector(".ub-text")?.textContent).toBe("A new version of the app is out.");
+    expect(bar.querySelector("button.ub-reload")?.textContent).toBe("Reload");
+    expect(bar.querySelector("button.ub-close")?.getAttribute("aria-label")).toBe("Not now");
 
     // Shown once: no more checks.
     reconnect(true);
@@ -77,5 +79,34 @@ describe("a new version (§27.4)", () => {
     expect(load).toHaveBeenCalledTimes(1);
     stop();
     expect(root.querySelector(".update-bar")).toBeNull();
+  });
+
+  it("× puts it off: back with the next deploy, or with the same one after a while (improvement 30)", async () => {
+    let served = page("/assets/app-NEW11111.js");
+    const load = vi.fn(async () => served);
+    stop = startUpdates(api, root, "/assets/app-OLD00000.js", load);
+    reconnect(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    root.querySelector<HTMLButtonElement>(".update-bar .ub-close")!.click();
+    expect(root.querySelector(".update-bar")).toBeNull();
+
+    // The same version: not again for now.
+    reconnect(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(root.querySelector(".update-bar")).toBeNull();
+
+    // Another deploy: at once.
+    served = page("/assets/app-NEW22222.js");
+    reconnect(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(root.querySelector(".update-bar")).not.toBeNull();
+    root.querySelector<HTMLButtonElement>(".update-bar .ub-close")!.click();
+
+    // The same one after SNOOZE: again.
+    await vi.advanceTimersByTimeAsync(SNOOZE);
+    reconnect(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(root.querySelector(".update-bar")).not.toBeNull();
   });
 });

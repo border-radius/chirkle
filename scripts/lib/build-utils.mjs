@@ -61,6 +61,13 @@ export const PINS = Object.freeze({ js: "web/src/views/room/pins.ts", css: "web/
  */
 export const SELECTION = Object.freeze({ js: "web/src/views/room/selection.ts", css: "web/styles/selection.css" });
 
+/**
+ * Discover collections (§46) and Room groups (§47): two pages, lazy chunks that link one stylesheet (`DISCOVER_CSS`),
+ * since Room groups is laid out as Discover is.
+ */
+export const DISCOVER = Object.freeze({ js: "web/src/views/discover.ts", css: "web/styles/discover.css" });
+export const GROUPS = Object.freeze({ js: "web/src/views/groups.ts", css: "web/styles/discover.css" });
+
 /** The composer's "@" suggestions (§41): a lazy chunk; its list is styled by the emoji picker's stylesheet, which it links. */
 export const MENTION = Object.freeze({ js: "web/src/ui/mention-suggest.ts" });
 
@@ -102,6 +109,8 @@ export const FEATURES = Object.freeze({
   forms: FORMS,
   pins: PINS,
   selection: SELECTION,
+  discover: DISCOVER,
+  groups: GROUPS,
 });
 
 /**
@@ -156,6 +165,7 @@ export const STATIC_DIR = "web/public";
  * @param {string} pinsCssPath the pin bar's (§45)
  * @param {string} searchCssPath message search's (§29)
  * @param {string} selectionCssPath the selection bar's (§21.1)
+ * @param {string} discoverCssPath Discover's and Room groups' (§46, §47)
  */
 export const viewerDefine = (
   cssPath,
@@ -169,6 +179,7 @@ export const viewerDefine = (
   pinsCssPath,
   searchCssPath,
   selectionCssPath,
+  discoverCssPath,
 ) => ({
   VIEWER_CSS: JSON.stringify(`/${cssPath}`),
   MEDIA_CSS: JSON.stringify(`/${mediaCssPath}`),
@@ -181,6 +192,7 @@ export const viewerDefine = (
   PINS_CSS: JSON.stringify(`/${pinsCssPath}`),
   SEARCH_CSS: JSON.stringify(`/${searchCssPath}`),
   SELECTION_CSS: JSON.stringify(`/${selectionCssPath}`),
+  DISCOVER_CSS: JSON.stringify(`/${discoverCssPath}`),
 });
 
 /**

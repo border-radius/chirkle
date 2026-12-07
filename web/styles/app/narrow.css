@@ -75,6 +75,21 @@
     width: 2.75rem;
   }
 
+  /* Discover's compass and Room groups' button sit closer to the "+" after them, so the two icons are as far apart
+     as on a desktop (improvements 32, 33). */
+  .section-head > .page-button {
+    width: 2.25rem;
+    margin-right: -0.875rem;
+  }
+
+  /* A new version: under the header and pinned message, centred on the screen (improvement 30). */
+  .update-bar {
+    top: 7rem;
+    left: 50%;
+    max-width: calc(100% - 1rem);
+    font-size: 0.8125rem;
+  }
+
   /* In line with the section heads above it, which lose their side padding here (QA BUG-288). */
   .room-section[data-section="more"] > summary {
     margin: 0.625rem 0 0 -0.5rem;

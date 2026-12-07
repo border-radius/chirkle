@@ -10,6 +10,7 @@ import type { Ctx } from "./context.ts";
 import { clear, h } from "./dom.ts";
 import { createDrafts } from "./drafts.ts";
 import { startFavicon } from "./favicon.ts";
+import { createGroups } from "./groups.ts";
 import { createHeader } from "./header.ts";
 import { startJumpTo } from "./jump.ts";
 import { lazyView } from "./lazy.ts";
@@ -162,6 +163,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
   const sync = createSync({ api, store, cache });
   const unread = createUnread({ api, store });
   const collections = createCollections({ api, store });
+  const groups = createGroups({ api, store });
   const drafts = createDrafts(() => store.get().user?.id ?? "");
   if (expired) {
     drafts.clear(expired);
@@ -199,6 +201,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
     if (!store.get().user) return;
     unread.start();
     collections.start();
+    groups.start();
     prefetch.start();
     startNotify();
   };
@@ -211,6 +214,9 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
       if (path === "/me") a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
+    // Discover and Room groups (§46, §47): their sidebar buttons are lit while their page is open.
+    for (const b of root.querySelectorAll<HTMLElement>("button[data-page]"))
+      b.setAttribute("aria-pressed", String(path === b.dataset.page));
   };
 
   const header = createHeader({ api, store });
@@ -227,6 +233,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
     unread.flush();
     unread.stop();
     collections.stop();
+    groups.stop();
     prefetch.stop();
     stopNotify();
     sync.stop();
@@ -296,6 +303,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
     sync,
     unread,
     collections,
+    groups,
     actions: createRoomActions({ api, store }),
     navigate: (hash) => router.navigate(hash),
     reopen: () => panes.reload(),
@@ -383,6 +391,28 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
   /** An invite link's page (§44, a lazy chunk). */
   const invitePage = () =>
     lazyView(() => import("./views/invite.ts").then((m) => m.createInviteView(ctx)), S.COULDNT_OPEN_THIS_PAGE_CHECK_YOUR);
+  /** Discover collections (§46) and Room groups (§47): lazy chunks, shown once their stylesheet is in. */
+  const discoverPage = () =>
+    lazyView(
+      () =>
+        import("./views/discover.ts").then(async (m) => {
+          await m.loadStylesheet();
+          return m.createDiscoverView(ctx);
+        }),
+      S.COULDNT_OPEN_THIS_PAGE_CHECK_YOUR,
+    );
+  const groupsPage = () =>
+    lazyView(
+      () =>
+        import("./views/groups.ts").then(async (m) => {
+          await m.loadStylesheet();
+          return m.createGroupsView(ctx);
+        }),
+      S.COULDNT_OPEN_THIS_PAGE_CHECK_YOUR,
+    );
+  /** A room group's invite link (§47.3), a lazy chunk with the room invite page. */
+  const joinPage = () =>
+    lazyView(() => import("./views/invite.ts").then((m) => m.createJoinView(ctx)), S.COULDNT_OPEN_THIS_PAGE_CHECK_YOUR);
   const router = createRouter({
     onNavigate,
     root: main,
@@ -401,6 +431,10 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
       { pattern: "/invite/:token", public: true, view: withSidebar(panes, rooms, invitePage) },
       { pattern: "/me", view: withSidebar(panes, rooms, profilePage) },
       { pattern: "/inbox", view: withSidebar(panes, rooms, inboxPage) },
+      { pattern: "/discover", view: withSidebar(panes, rooms, discoverPage) },
+      { pattern: "/groups", view: withSidebar(panes, rooms, groupsPage) },
+      // A room group's invite link (§47.3): as a room's, guests are asked to log in or sign up, and come back to it.
+      { pattern: "/join/:token", public: true, view: withSidebar(panes, rooms, joinPage) },
     ],
   });
 
@@ -449,6 +483,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
       router.stop();
       unread.stop();
       collections.stop();
+      groups.stop();
       prefetch.stop();
       sync.stop();
       clear(root);

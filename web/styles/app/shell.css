@@ -198,12 +198,89 @@ div.brand .brand-title::after {
   height: 2.75rem;
 }
 
-/* A new version is out (§27.4): one line above everything, the page shrinks under it. */
+/* A new version is out (§27.4, improvement 30): a pill in the accent floating over the room just under its header,
+   centred on the room (half the 17.5rem sidebar right of the window's middle). Fixed, so nothing on the page moves.
+   On a phone (narrow.css) it sits under the header and pinned message, almost the screen's width. */
 .update-bar {
-  padding: 0.375rem 1rem;
-  text-align: center;
-  background: var(--tint);
+  position: fixed;
+  top: 4.5rem;
+  left: calc(50% + 8.75rem);
+  z-index: 50;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.25rem 0.5rem 0.25rem 0.875rem;
+  border-radius: var(--pill);
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--accent) 60%, transparent);
   font-size: 0.875rem;
+  font-weight: 500;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.update-bar .ub-icon {
+  display: grid;
+  place-items: center;
+}
+
+.update-bar .ub-icon::before,
+.update-bar .ub-close::before {
+  content: "";
+  display: block;
+  background: currentColor;
+}
+
+.update-bar .ub-icon::before {
+  width: 1.125rem;
+  height: 1.125rem;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-2.64-6.36L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.update-bar .ub-reload {
+  margin-left: 0.125rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--bg);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* × in a 1.5rem circle with no padding (the app's icon buttons have some), as far from Reload as from the round end. */
+.update-bar .ub-close {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.update-bar .ub-close::before {
+  width: 0.875rem;
+  height: 0.875rem;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 4l8 8M12 4l-8 8'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+@media (hover: hover) {
+  .update-bar .ub-close:hover {
+    background: rgb(255 255 255 / 0.15);
+    opacity: 1;
+  }
 }
 
 .app-main {

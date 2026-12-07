@@ -369,45 +369,81 @@
   color: var(--row-on-fg);
 }
 
-/* Hidden & archived: the count on the right; inside, a part for each, quieter than the rooms. */
-/* Set like the other headings, the count where their "+" is. */
+/* Hidden & archived (improvement 31): its heading in the other sections' small capitals, a hairline running to the
+   count and chevron. Open, one list of dimmed rooms, no box and no "Hidden" / "Archived" headings (kept for screen
+   readers' structure only as the parts): each room shows which it is by its icon, an eye struck through for hidden, a
+   box for archived, in place of its "#" or lock. */
 .room-section[data-section="more"] > summary {
   justify-content: flex-start;
-  margin: 1.25rem 0.5rem 0 0; /* as the section heads' space above (their 1.25rem padding, sidebar change 23) */
-  padding-left: 0.5rem; /* set out like a .fold head, its label in line with theirs */
+  gap: 0.5rem;
+  margin: 1.25rem 0 0; /* as the section heads' space above (their 1.25rem padding, sidebar change 23) */
+  padding: 0 0.375rem 0 0.5rem; /* set out like a .fold head, its label in line with theirs */
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .room-section[data-section="more"] > summary > span:first-child {
+  flex: none;
+}
+
+.room-section[data-section="more"] > summary::after {
+  content: "";
   flex: 1;
+  order: 1;
+  height: 1px;
+  background: var(--line);
 }
 
 .room-section[data-section="more"] .count {
-  width: 1.625rem;
+  order: 2;
+  width: auto;
+  font-weight: 600;
   letter-spacing: 0;
-  text-align: center;
+}
+
+.room-section[data-section="more"] > summary .chev {
+  order: 3;
 }
 
 .more-body {
-  margin: 2px 0 0.25rem;
-  padding: 2px 0 0.375rem;
-  border-radius: 0.625rem;
-  background: var(--hover);
+  margin: 0;
+  padding: 0.25rem 0 0;
 }
 
 .more-part h3 {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0;
-  padding: 0.5rem 0.625rem 0.25rem;
-  color: var(--dim);
-  font-size: 0.6875rem;
-  font-weight: 600;
+  display: none;
 }
 
-.more-part h3::before {
-  width: 0.8125rem;
-  height: 0.8125rem;
+.more-body li a {
+  opacity: 0.75;
+}
+
+.more-body li a > .lead {
+  display: grid;
+  place-items: center;
+  font-size: 0;
+}
+
+.more-body li a > .lead > [aria-hidden] {
+  display: none;
+}
+
+.more-body li a > .lead::before {
+  content: "";
+  width: 0.9375rem;
+  height: 0.9375rem;
+  background: currentColor;
+  mask: var(--i) center / contain no-repeat;
+}
+
+.more-part[data-section="hidden"] li a > .lead::before {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.2 3.2M6.6 6.6A17 17 0 0 0 2 12s3.5 8 10 8a10 10 0 0 0 5.4-1.6M3 3l18 18M10 10a3 3 0 0 0 4 4'/%3E%3C/svg%3E");
+}
+
+.more-part[data-section="archived"] li a > .lead::before {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='5' rx='1'/%3E%3Cpath d='M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4'/%3E%3C/svg%3E");
 }
 
 .empty {
@@ -453,4 +489,48 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Discover's compass in the Collections heading and Room groups' button in the Rooms heading (improvements 32, 33):
+   shown like the "+", and lit while their page is open. While a page is open its heading shows all its buttons. */
+.section-head > .page-button[aria-pressed="true"],
+.section-head:has(> .page-button[aria-pressed="true"]) > .icon-button {
+  opacity: 1;
+}
+
+.section-head > .page-button[aria-pressed="true"] {
+  background: var(--row-on);
+  color: var(--row-on-fg, #fff);
+}
+
+.discover-button {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.25'/%3E%3Cpath d='M10.6 5.4 9.1 9.1 5.4 10.6 6.9 6.9z' fill='%23000'/%3E%3C/svg%3E");
+}
+
+.groups-button {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Crect x='2' y='2.5' width='12' height='4' rx='1.25'/%3E%3Crect x='2' y='9.5' width='12' height='4' rx='1.25'/%3E%3C/svg%3E");
+}
+
+/* Rooms with every room in a group of yours: a quiet line in place of rows, its "Create one" as the heading's "+". */
+.room-section li.rooms-empty {
+  padding: 0.25rem 0.5rem 0.375rem;
+  color: var(--dim);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.rooms-create {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .rooms-create:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 }

@@ -120,6 +120,7 @@ export const NOT_JSON = [
   /^DELETE \/api\/chat\/items\/[^/]+$/,
   /^POST \/api\/chat\/account\/delete$/,
   /^DELETE \/api\/chat\/rooms\/[^/]+\/invite$/,
+  /^DELETE \/api\/chat\/groups\/[^/]+\/invite$/,
   /^GET \/api\/chat\/export\/file$/,
 ];
 

@@ -4,6 +4,32 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.10.0 (2026-12-07)
+
+Discover public collections, sort your rooms into groups of your own and invite people to a whole group at once, on
+the web. The app keeps working as before and doesn't show these yet.
+
+- **Discover collections:** a compass in the sidebar's Collections heading opens a page of everyone's public
+  collections: search by name or owner, Popular, New and Following tabs, cards with a mosaic of each one's newest
+  pictures, and a Follow button on each that puts it in your sidebar at once.
+- **Room groups:** a new button in the Rooms heading opens Room groups. Make groups, rename and delete them, and drag
+  rooms between them (or move them with a menu, on a touch screen). Each group with rooms is a section of your
+  sidebar above Rooms, folded and unfolded like the others. Groups are yours alone; nobody else sees them. With every
+  room in a group, Rooms says "No rooms here right now. Create one".
+- **Invite to a whole group:** a group's invite panel makes one link (lasting 1, 7 or 30 days) that joins every
+  private room in it you may invite to, or adds the people you pick to all of those rooms at once. Someone taken out
+  of a room can't get back into it by the link.
+- **A new version:** the notice is now a pill at the top with **Reload** and ×; × puts it off until the next deploy
+  (or a few hours).
+- **Hidden & archived** is lighter: a small heading with a rule, no grey box, and each room marked with an eye or an
+  archive box instead of "#" or the lock.
+- **For admins:** migration 62 adds `room_groups` and `group_invites`, and rate limits for `PUT /api/chat/groups`
+  (120 a minute) and `POST /api/chat/groups/…` and `/api/chat/joins/…` (20). New routes: `GET /api/chat/discover`,
+  `GET`/`PUT /api/chat/groups`, `/api/chat/groups/{group}/invite` and `/members`, `/api/chat/joins/{token}`; group
+  links are served at `/join/<token>`. Deleting an account deletes its groups and links.
+- **The apps:** the Android app and the console client ignore the new routes and show every room in Rooms; a
+  `/join/` link opens in the browser.
+
 ## 0.9.3 (2026-12-06)
 
 The web app starts with less to download; nothing changes for admins or the apps.

@@ -79,6 +79,14 @@ class AnswersTest {
         "POST /api/chat/subs/seen" to "the answer is ignored",
         "GET /api/chat/stats" to "the web's /stats page only",
         "GET /api/chat/metrics" to "the web's /stats page only",
+        "GET /api/chat/discover" to "Discover (DESIGN.md §46) is on the web only so far",
+        "GET /api/chat/groups" to "room groups (DESIGN.md §47) are on the web only so far",
+        "PUT /api/chat/groups" to "room groups (DESIGN.md §47) are on the web only so far",
+        "GET /api/chat/groups/{group}/invite" to "room groups (DESIGN.md §47) are on the web only so far",
+        "POST /api/chat/groups/{group}/invite" to "room groups (DESIGN.md §47) are on the web only so far",
+        "POST /api/chat/groups/{group}/members" to "room groups (DESIGN.md §47) are on the web only so far",
+        "GET /api/chat/joins/{token}" to "room groups (DESIGN.md §47) are on the web only so far",
+        "POST /api/chat/joins/{token}" to "room groups (DESIGN.md §47) are on the web only so far",
     )
 
     private fun examples(route: String): List<JsonElement> = routes.getValue(route).jsonObject.getValue("examples").jsonArray

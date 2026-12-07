@@ -2163,3 +2163,13 @@ shared room fields (`shared/contract.json`) now list `pins`, so `ROOM_FIELDS` as
 `Room` doesn't decode it yet (`ignoreUnknownKeys`). Nothing else changed: the app keeps working against servers with
 and without pins. To port: a `pins: List<Pin>?` on `Room`, the bar in `RoomScreen` under the header, and Pin / Unpin
 in the long-press menu for whoever may pin (`canPin`: either member of a DM, else `canManage`, never archived).
+
+## 101. Discover and room groups: not on the app yet (2026-12-07)
+
+The web has Discover collections (DESIGN.md §46) and room groups (§47), with new routes: `GET /api/chat/discover`,
+`GET`/`PUT /api/chat/groups`, `/api/chat/groups/{group}/invite` and `/members`, and `/api/chat/joins/{token}`
+(served as `/join/<token>`). Nothing the app reads changed, and it keeps working as before: it ignores the routes
+(`AnswersTest` lists all eight in `notDecoded`), shows every room in Rooms, and opens a `/join/` link in the browser
+(not in the App Links). To port: the groups as sections of `RoomsScreen` (from `room_groups`, live), a screen to sort
+rooms into them, the group invite panel, `/join/` in the App Links with a join screen as the room invite's, and a
+Discover screen off the Collections heading.

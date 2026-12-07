@@ -31,6 +31,10 @@ try {
   for (const s of JSON.parse(localStorage.getItem(FOLD_KEY) ?? "[]")) folded.add(s);
 } catch {}
 
+/** Discover's and Room groups' pages (§46, §47): pressed again, their button goes back to where you were. */
+const PAGES = ["/discover", "/groups"];
+let beforePage = "/";
+
 /** A private collection's marker next to its name. */
 export function visibilityMark(v: Visibility): HTMLElement | null {
   if (v === "public") return null;
@@ -51,7 +55,7 @@ export function visibilityLead(v: Visibility): HTMLElement {
 }
 
 /** What the room list uses of the app shell's services. */
-export type RoomsCtx = Pick<Ctx, "api" | "store" | "sync" | "unread" | "actions" | "navigate" | "collections" | "early">;
+export type RoomsCtx = Pick<Ctx, "api" | "store" | "sync" | "unread" | "actions" | "navigate" | "collections" | "groups" | "early">;
 
 /** The forms' chunk (rooms-forms.ts) with its stylesheet in, once asked for. */
 let formsChunk: Promise<typeof import("./rooms-forms.ts")> | null = null;
@@ -68,7 +72,7 @@ function formsReady(): Promise<typeof import("./rooms-forms.ts")> {
   return formsChunk;
 }
 
-export function createRoomsView({ api, store, sync, unread, actions, navigate, collections, early }: RoomsCtx): View {
+export function createRoomsView({ api, store, sync, unread, actions, navigate, collections, groups, early }: RoomsCtx): View {
   const id = uniqueId("rooms");
   let root: HTMLElement;
   let scope: Scope;
@@ -87,6 +91,42 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
   let forms: Partial<Record<FormKind, FormParts>> = {};
   const guest = () => !store.get().user;
   const open: Record<FormKind, boolean> = { room: false, coll: false };
+  /** Your groups' sections (§47) by group id, built once per mount each and then only updated. */
+  const groupSecs = new Map<string, { el: HTMLElement; fold: HTMLElement; list: HTMLElement }>();
+
+  /** A group's section: its heading folds it (saved with your groups, so on every device), as Rooms' does. */
+  function groupSection(gid: string) {
+    const hit = groupSecs.get(gid);
+    if (hit) return hit;
+    const fold = h("button", {
+      type: "button",
+      class: "fold",
+      on: {
+        click: () => {
+          const next = store.get().groups.map((g) => (g.id === gid ? { ...g, folded: !g.folded } : g));
+          groups.save(next).then(
+            () => {
+              actionError = "";
+            },
+            (e: unknown) => {
+              actionError = S.couldntSaveYourGroups(errorMessage(e));
+              if (scope.active) renderAlert();
+            },
+          );
+        },
+      },
+      signal: scope.signal,
+    });
+    const list = h("ul");
+    const el = h("div", { class: "room-section room-group", dataset: { group: gid } }, [
+      h("div", { class: "section-head" }, [h("h2", {}, fold), h("span", { class: "chev ic i-chev", "aria-hidden": "true" })]),
+      list,
+    ]);
+    const sec = { el, fold, list };
+    groupSecs.set(gid, sec);
+    return sec;
+  }
+
   /** Collection rows by id, with what they were drawn from. */
   const collRows = new Map<string, { sig: unknown[]; el: HTMLElement }>();
 
@@ -496,8 +536,27 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
       on: { click: () => toggleForm("coll", !open.coll) },
       signal: scope.signal,
     });
+    // Discover's compass (§46) and Room groups' button (§47): a page in place of the room, lit while it is open (app.ts
+    // onNavigate keeps that); pressed again, back to where you were.
+    const pageButton = (page: string, cls: string, label: string, title: string) =>
+      h("button", {
+        type: "button",
+        class: `icon-button ic page-button ${cls}`,
+        "aria-label": label,
+        "aria-pressed": String(location.pathname === page),
+        title,
+        dataset: { page },
+        on: {
+          click: () => {
+            if (location.pathname === page) return navigate(beforePage);
+            if (!PAGES.includes(location.pathname)) beforePage = location.pathname;
+            navigate(page);
+          },
+        },
+        signal: scope.signal,
+      });
     // A section's heading folds it: then only its unread rows and the open one stay listed.
-    const head = (section: string, title: string, add: HTMLElement) =>
+    const head = (section: string, title: string, add: HTMLElement | HTMLElement[]) =>
       h("div", { class: "section-head" }, [
         h(
           "h2",
@@ -522,22 +581,32 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
             title,
           ),
         ),
-        add,
+        ...(Array.isArray(add) ? add : [add]),
         // The chevron, after the "+"; part of the heading's look, the button says whether it is folded.
         h("span", { class: "chev ic i-chev", "aria-hidden": "true" }),
       ]);
+    const create = h(
+      "button",
+      { type: "button", class: "rooms-create", on: { click: () => toggleForm("room", true) }, signal: scope.signal },
+      S.CREATE_ONE,
+    );
     return {
       newRoomToggle,
       newDm,
       main: h("div", { class: "room-section", dataset: { section: "rooms" } }),
-      mainHead: head("rooms", S.ROOMS, newRoomToggle),
+      mainHead: head("rooms", S.ROOMS, [pageButton("/groups", "groups-button", S.GROUP_ROOMS, S.GROUP_ROOMS), newRoomToggle]),
       rooms: h("ul"),
+      /** Rooms when every room is in a group of yours (§47): a line saying so, with a way to make one. */
+      roomsEmpty: h("li", { class: "rooms-empty" }, [S.NO_ROOMS_HERE_RIGHT_NOW, create]),
       empty: h("p", { class: "empty" }),
       direct: h("div", { class: "room-section", dataset: { section: "dms" } }),
       directHead: head("dms", S.DIRECT_MESSAGES, newDm),
       dms: h("ul"),
       newColl,
-      collHead: head("collections", S.COLLECTIONS, newColl),
+      collHead: head("collections", S.COLLECTIONS, [
+        pageButton("/discover", "discover-button", S.DISCOVER_COLLECTIONS, S.DISCOVER_PUBLIC_COLLECTIONS),
+        newColl,
+      ]),
       colls: h("div", { class: "room-section", dataset: { section: "collections" } }),
       collList: h("ul"),
       more: collapsible(),
@@ -616,9 +685,29 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
     const shown = <T>(section: string, list: T[], keep: (x: T) => unknown) => (folded.has(section) ? list.filter(keep) : list);
     p.newRoomToggle.setAttribute("aria-expanded", String(open.room));
     p.newColl.setAttribute("aria-expanded", String(open.coll));
+    // Your groups (§47), each a section above Rooms with its rooms in their usual order; one with none listed doesn't
+    // show. Folded, a group keeps only its unread rows and the open one, as Rooms does.
+    const grouped = new Set<string>();
+    const groupEls: HTMLElement[] = [];
+    for (const g of s.groups) {
+      const list = rooms.filter((r) => g.rooms.includes(r.id) && !grouped.has(r.id));
+      if (!list.length) continue;
+      for (const r of list) grouped.add(r.id);
+      const sec = groupSection(g.id);
+      sec.fold.textContent = g.name || S.UNTITLED;
+      sec.fold.setAttribute("aria-expanded", String(!g.folded));
+      reconcile(
+        sec.list,
+        (g.folded ? list.filter(keep) : list).map((r) => roomRow(r, "rooms")),
+      );
+      groupEls.push(sec.el);
+    }
+    for (const id of groupSecs.keys()) if (!s.groups.some((g) => g.id === id)) groupSecs.delete(id);
+    const ungrouped = rooms.filter((r) => !grouped.has(r.id));
     reconcile(
       p.rooms,
-      shown("rooms", rooms, keep).map((r) => roomRow(r, "rooms")),
+      // Every room in a group of yours: Rooms stays, saying so.
+      ungrouped.length || !rooms.length ? shown("rooms", ungrouped, keep).map((r) => roomRow(r, "rooms")) : [p.roomsEmpty],
     );
     // Rooms you hid (or that were archived) are still there, under their own sections (QA BUG-44).
     p.empty.textContent = hidden.length || archived.length ? S.NO_OTHER_ROOMS_HIDDEN_AND_ARCHIVED : S.NO_ROOMS_YET_CREATE_THE_FIRST;
@@ -668,7 +757,7 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
     reconcile(p.inbox, [p.inboxList]);
     reconcile(
       nav,
-      [p.inbox, p.main, p.direct, p.colls, hidden.length || archived.length ? m.el : null].filter((n) => n !== null),
+      [p.inbox, ...groupEls, p.main, p.direct, p.colls, hidden.length || archived.length ? m.el : null].filter((n) => n !== null),
     );
     for (const b of nav.querySelectorAll<HTMLElement>("[data-fold]"))
       b.setAttribute("aria-expanded", String(!folded.has(b.dataset.fold as string)));
@@ -738,6 +827,7 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
       opening = false;
       open.room = open.coll = false;
       collRows.clear();
+      groupSecs.clear();
       forms = {};
       loadingForm = null;
       parts = skeleton();
@@ -759,6 +849,7 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
             s.activeRoomId !== prev.activeRoomId ||
             s.collections !== prev.collections ||
             s.activeCollectionId !== prev.activeCollectionId ||
+            s.groups !== prev.groups ||
             s.user !== prev.user ||
             s.roomsStatus !== prev.roomsStatus
           ) {

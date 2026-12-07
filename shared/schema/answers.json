@@ -814,6 +814,65 @@
         "mentions"
       ],
       "additionalProperties": false
+    },
+    "roomGroups": {
+      "$comment": "Your room groups in their order (pb_hooks/lib/groups.js, DESIGN.md §47.1): each its id (letters and digits, chosen by the client), name (empty: untitled), the rooms in it, and whether it is folded in the sidebar.",
+      "type": "object",
+      "properties": {
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{1,24}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "rooms": {
+                "$ref": "#/$defs/ids"
+              },
+              "folded": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "rooms",
+              "folded"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "groups"
+      ],
+      "additionalProperties": false
+    },
+    "groupInvite": {
+      "$comment": "A room group's invite link (DESIGN.md §47.3) as invite is a room's, the rooms of the group it joins now (private rooms you may invite to), and how many rooms the group has that you can see.",
+      "type": "object",
+      "properties": {
+        "invite": {
+          "$ref": "#/$defs/invite"
+        },
+        "rooms": {
+          "$ref": "#/$defs/ids"
+        },
+        "total": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "invite",
+        "rooms",
+        "total"
+      ],
+      "additionalProperties": false
     }
   },
   "routes": {
@@ -1891,6 +1950,253 @@
         }
       ]
     },
+    "GET /api/chat/groups": {
+      "$comment": "Your room groups (DESIGN.md §47.1); none at first.",
+      "schema": {
+        "$ref": "#/$defs/roomGroups"
+      },
+      "examples": [
+        {
+          "groups": []
+        },
+        {
+          "groups": [
+            {
+              "id": "mgx3k2a",
+              "name": "Design team",
+              "rooms": [
+                "r00000000000001",
+                "r00000000000002"
+              ],
+              "folded": false
+            }
+          ]
+        }
+      ]
+    },
+    "PUT /api/chat/groups": {
+      "$comment": "Replace your room groups ({ groups }), answered as saved: names tidied, a room only in its first group (DESIGN.md §47.1).",
+      "schema": {
+        "$ref": "#/$defs/roomGroups"
+      },
+      "examples": [
+        {
+          "groups": []
+        },
+        {
+          "groups": [
+            {
+              "id": "mgx3k2a",
+              "name": "Design team",
+              "rooms": [
+                "r00000000000001",
+                "r00000000000002"
+              ],
+              "folded": false
+            }
+          ]
+        }
+      ]
+    },
+    "GET /api/chat/groups/{group}/invite": {
+      "$comment": "Your group's invite link (DESIGN.md §47.3). DELETE revokes it (204).",
+      "schema": {
+        "$ref": "#/$defs/groupInvite"
+      },
+      "examples": [
+        {
+          "invite": null,
+          "rooms": [
+            "r00000000000001"
+          ],
+          "total": 3
+        },
+        {
+          "invite": {
+            "token": "Qm3xT8kLp2Vw9ZrB4nHs7YdC",
+            "created": "2026-12-07 10:00:00.000Z",
+            "expires": "2026-12-14 10:00:00.000Z",
+            "uses": 1
+          },
+          "rooms": [
+            "r00000000000001",
+            "r00000000000002"
+          ],
+          "total": 2
+        }
+      ]
+    },
+    "POST /api/chat/groups/{group}/invite": {
+      "$comment": "A new invite link for your group ({ days: 1 | 7 | 30 }, 7 when not given), replacing its last (DESIGN.md §47.3). 400 when it has no private room you may invite to.",
+      "schema": {
+        "$ref": "#/$defs/groupInvite"
+      },
+      "examples": [
+        {
+          "invite": {
+            "token": "Qm3xT8kLp2Vw9ZrB4nHs7YdC",
+            "created": "2026-12-07 10:00:00.000Z",
+            "expires": "2026-12-14 10:00:00.000Z",
+            "uses": 1
+          },
+          "rooms": [
+            "r00000000000001",
+            "r00000000000002"
+          ],
+          "total": 2
+        }
+      ]
+    },
+    "POST /api/chat/groups/{group}/members": {
+      "$comment": "Add people ({ users: [id] }) to every private room of your group you may invite to (DESIGN.md §47.3): `rooms` those rooms, `added` for each person the rooms they were added to, `full` rooms that had no room left.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "rooms": {
+            "$ref": "#/$defs/ids"
+          },
+          "added": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/ids"
+            }
+          },
+          "full": {
+            "$ref": "#/$defs/ids"
+          }
+        },
+        "required": [
+          "rooms",
+          "added",
+          "full"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "rooms": [
+            "r00000000000001",
+            "r00000000000002"
+          ],
+          "added": {
+            "u00000000000003": [
+              "r00000000000002"
+            ]
+          },
+          "full": []
+        }
+      ]
+    },
+    "GET /api/chat/joins/{token}": {
+      "$comment": "Where a group's invite link goes, for anyone who has it (guests too; DESIGN.md §47.3): the group's name, the rooms it joins, who made it, until when it works, and whether you are in all of them already. 404 when it doesn't work.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "members": {
+                  "$ref": "#/$defs/count"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "members"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "by": {
+            "type": "string"
+          },
+          "expires": {
+            "$ref": "#/$defs/time"
+          },
+          "member": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "group",
+          "rooms",
+          "by",
+          "expires",
+          "member"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "group": {
+            "name": "Design team"
+          },
+          "rooms": [
+            {
+              "id": "r00000000000001",
+              "name": "design",
+              "members": 5
+            },
+            {
+              "id": "r00000000000002",
+              "name": "critique",
+              "members": 3
+            }
+          ],
+          "by": "Ada",
+          "expires": "2026-12-14 10:00:00.000Z",
+          "member": false
+        }
+      ]
+    },
+    "POST /api/chat/joins/{token}": {
+      "$comment": "Join every room a group's link joins, signed in (DESIGN.md §47.3): `rooms` the ones you are in now, `full` those that had no room for you. 404 when the link doesn't work.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "rooms": {
+            "$ref": "#/$defs/ids"
+          },
+          "full": {
+            "$ref": "#/$defs/ids"
+          }
+        },
+        "required": [
+          "rooms",
+          "full"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "rooms": [
+            "r00000000000001",
+            "r00000000000002"
+          ],
+          "full": []
+        }
+      ]
+    },
     "GET /api/chat/media/{room}": {
       "$comment": "A page of a room's images and videos, newest first (pb_hooks/lib/media.js).",
       "schema": {
@@ -2110,6 +2416,101 @@
               "preview": []
             }
           ]
+        }
+      ]
+    },
+    "GET /api/chat/discover": {
+      "$comment": "A page of everyone's public collections that have items, for Discover (pb_hooks/lib/collections.js, DESIGN.md §46): ?sort=popular|new|following, ?q= (the name or the owner's name), ?page=1. `more`: there is another page.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "items": {
+                  "$ref": "#/$defs/count"
+                },
+                "last_added": {
+                  "$ref": "#/$defs/time"
+                },
+                "owner": {
+                  "$ref": "#/$defs/profile"
+                },
+                "followers": {
+                  "$ref": "#/$defs/count"
+                },
+                "following": {
+                  "type": "boolean"
+                },
+                "mine": {
+                  "type": "boolean"
+                },
+                "preview": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/itemPreview"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "items",
+                "last_added",
+                "owner",
+                "followers",
+                "following",
+                "mine",
+                "preview"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "more"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "items": [
+            {
+              "id": "c00000000000002",
+              "name": "Dogs",
+              "items": 4,
+              "last_added": "2026-11-15 10:43:04.516Z",
+              "owner": {
+                "id": "u00000000000002",
+                "name": "Bea",
+                "avatar": ""
+              },
+              "followers": 3,
+              "following": true,
+              "mine": false,
+              "preview": [
+                {
+                  "id": "t00000000000002",
+                  "file": "dog_k2j4h5g6f7.png",
+                  "video": false,
+                  "poster": false
+                }
+              ]
+            }
+          ],
+          "more": false
         }
       ]
     },

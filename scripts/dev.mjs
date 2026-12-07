@@ -9,6 +9,7 @@ import {
   ACCESS,
   BASE_OPTIONS,
   COLLECTIONS,
+  DISCOVER,
   EMOJI,
   FORMS,
   INBOX,
@@ -65,6 +66,7 @@ const ctx = await esbuild.context({
     { in: PINS.css, out: "pins" },
     { in: SEARCH.css, out: "search" },
     { in: SELECTION.css, out: "selection" },
+    { in: DISCOVER.css, out: "discover" },
   ],
   define: viewerDefine(
     "assets/viewer.css",
@@ -78,6 +80,7 @@ const ctx = await esbuild.context({
     "assets/pins.css",
     "assets/search.css",
     "assets/selection.css",
+    "assets/discover.css",
   ),
   sourcemap: "inline",
   entryNames: "assets/[name]",

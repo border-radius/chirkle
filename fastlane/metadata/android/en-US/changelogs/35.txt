@@ -1,0 +1,1 @@
+Discover public collections from everyone and follow them, sort your rooms into groups of your own and invite people to a whole group at once: on the web for now. On this version the app keeps working with servers that have them, and shows every room under Rooms as before.

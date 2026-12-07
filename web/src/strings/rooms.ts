@@ -52,3 +52,10 @@ export const unreadTitle = (n: number, at: number) => {
   return `${main}, ${at > 99 ? "99+" : at} ${at === 1 ? "mentions you or replies to you" : "mention you or reply to you"}`;
 };
 export const COULDNT_OPEN_THE_FORM_CHECK = "Couldn't open the form. Check your connection.";
+export const DISCOVER_COLLECTIONS = "Discover collections";
+export const DISCOVER_PUBLIC_COLLECTIONS = "Discover public collections";
+export const GROUP_ROOMS = "Group rooms";
+export const UNTITLED = "Untitled";
+export const NO_ROOMS_HERE_RIGHT_NOW = "No rooms here right now. ";
+export const CREATE_ONE = "Create one";
+export const couldntSaveYourGroups = (why: string) => `Couldn't save your groups. ${why}`;

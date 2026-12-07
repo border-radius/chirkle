@@ -43,6 +43,7 @@ routerAdd("POST", "/api/chat/ban", (e) => require(`${__hooks}/lib/moderation.js`
 routerAdd("POST", "/api/chat/forward", (e) => require(`${__hooks}/lib/bulk.js`).forward(e), $apis.requireAuth("users"));
 routerAdd("GET", "/api/chat/media/{room}", (e) => require(`${__hooks}/lib/media.js`).list(e));
 routerAdd("GET", "/api/chat/collections", (e) => require(`${__hooks}/lib/collections.js`).list(e), $apis.requireAuth("users"));
+routerAdd("GET", "/api/chat/discover", (e) => require(`${__hooks}/lib/collections.js`).discover(e), $apis.requireAuth("users"));
 routerAdd("GET", "/api/chat/badges", (e) => require(`${__hooks}/lib/collections.js`).badges(e));
 routerAdd("POST", "/api/chat/items", (e) => require(`${__hooks}/lib/collections.js`).saveItem(e), $apis.requireAuth("users"));
 routerAdd("GET", "/api/chat/saved", (e) => require(`${__hooks}/lib/collections.js`).saved(e), $apis.requireAuth("users"));
@@ -73,6 +74,20 @@ routerAdd("POST", "/api/chat/rooms/{room}/invite", (e) => require(`${__hooks}/li
 routerAdd("DELETE", "/api/chat/rooms/{room}/invite", (e) => require(`${__hooks}/lib/invites.js`).revoke(e), $apis.requireAuth("users"));
 routerAdd("GET", "/api/chat/invites/{token}", (e) => require(`${__hooks}/lib/invites.js`).preview(e));
 routerAdd("POST", "/api/chat/invites/{token}", (e) => require(`${__hooks}/lib/invites.js`).join(e), $apis.requireAuth("users"));
+// Room groups (§47): yours, a group's invite link, and people added to all its rooms at once.
+routerAdd("GET", "/api/chat/groups", (e) => require(`${__hooks}/lib/groups.js`).list(e), $apis.requireAuth("users"));
+routerAdd("PUT", "/api/chat/groups", (e) => require(`${__hooks}/lib/groups.js`).save(e), $apis.requireAuth("users"));
+routerAdd("GET", "/api/chat/groups/{group}/invite", (e) => require(`${__hooks}/lib/groups.js`).getInvite(e), $apis.requireAuth("users"));
+routerAdd("POST", "/api/chat/groups/{group}/invite", (e) => require(`${__hooks}/lib/groups.js`).makeInvite(e), $apis.requireAuth("users"));
+routerAdd(
+  "DELETE",
+  "/api/chat/groups/{group}/invite",
+  (e) => require(`${__hooks}/lib/groups.js`).revokeInvite(e),
+  $apis.requireAuth("users"),
+);
+routerAdd("POST", "/api/chat/groups/{group}/members", (e) => require(`${__hooks}/lib/groups.js`).addMembers(e), $apis.requireAuth("users"));
+routerAdd("GET", "/api/chat/joins/{token}", (e) => require(`${__hooks}/lib/groups.js`).preview(e));
+routerAdd("POST", "/api/chat/joins/{token}", (e) => require(`${__hooks}/lib/groups.js`).join(e), $apis.requireAuth("users"));
 
 // The core collections' hooks (messages, rooms, users) are all here, with the optional features' parts (lib/features.js)
 // called in order: the federation's first, then the core's, then the Telegram bridge's; after the save, the other way
@@ -159,6 +174,8 @@ onRecordUpdateRequest((e) => {
   if (fed && members && e.record) fed.mirror.sendMembers(e.app, e.record, members);
   // Taken out of a private room: its invite link doesn't let them back in (§44.2, QA BUG-280).
   if (e.record) require(`${__hooks}/lib/invites.js`).barRemoved(e.app, wasMembers, e.record);
+  // Nor with a group's link (§47).
+  if (e.record) require(`${__hooks}/lib/groups.js`).barRemoved(e.app, wasMembers, e.record);
 }, "rooms");
 
 onRecordCreate((e) => {

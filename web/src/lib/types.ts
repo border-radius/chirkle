@@ -259,3 +259,11 @@ export interface InboxEvent {
 
 /** What the app shows before (or without) the site record. */
 export const DEFAULT_SITE: Site = { title: "Chirkle", logo: "", inviteOnly: false, passwordReset: false };
+
+/** One of your room groups (§47): its id (made by the client), name ("" untitled), rooms, and folded in the sidebar. */
+export interface RoomGroup {
+  id: string;
+  name: string;
+  rooms: string[];
+  folded: boolean;
+}

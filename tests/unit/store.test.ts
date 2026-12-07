@@ -69,6 +69,7 @@ describe("initialState", () => {
       listLoads: 0,
       activeRoomId: null,
       collections: null,
+      groups: [],
       activeCollectionId: null,
       away: false,
       site: DEFAULT_SITE,

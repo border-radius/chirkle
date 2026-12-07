@@ -34,6 +34,8 @@ describe("checkBudget (DESIGN.md §7.7)", () => {
       "forms",
       "pins",
       "selection",
+      "discover",
+      "groups",
     ]);
   });
 

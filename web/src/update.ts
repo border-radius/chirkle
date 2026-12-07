@@ -1,4 +1,6 @@
-// A new version (§27.4): when a deploy changed the app, a line above the app says so, with a link that reloads the page.
+// A new version (§27.4): when a deploy changed the app, a pill in the accent floats over the room under the header
+// (improvement 30): the words, Reload, and × for not now. It is fixed, so nothing on the page moves. Put off, it comes
+// back with the next deploy, or with this one after SNOOZE.
 // The page names its build's script (/assets/app-HASH.js); a newer index.html names another one. It is checked after
 // realtime reconnects (a deploy restarts the server), when the tab comes back into view, and every half hour.
 
@@ -11,12 +13,14 @@ const MIN_GAP = 60_000;
 const EVERY = 30 * 60_000;
 /** After a reconnect, every open tab checks at once: spread over this long. */
 const SPREAD = 10_000;
+/** How long × puts off the same new version. */
+export const SNOOZE = 4 * 60 * 60_000;
 
 /** The build's script in an index.html, e.g. "/assets/app-AB12CD34.js". */
 export const appScript = (html: string) => /<script type="module" src="(\/assets\/app[^"]*\.js)"/.exec(html)?.[1];
 
 /**
- * Watch for a new version; the line goes at the top of `root` (#app). `current`: this page's script (none: nothing to
+ * Watch for a new version; the pill goes first in `root` (#app). `current`: this page's script (none: nothing to
  * compare). Returns a function that stops it.
  */
 export function startUpdates(
@@ -27,33 +31,35 @@ export function startUpdates(
 ): () => void {
   let last = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** The version put off with ×, and until when. */
+  let snoozed: { script: string; until: number } | undefined;
   const shown = () => root.querySelector(".update-bar");
   const check = async (force?: boolean) => {
     if (!current || shown() || (!force && Date.now() - last < MIN_GAP)) return;
     last = Date.now();
     // Offline, a server mid-restart, a proxy's error page: no script named, nothing to say yet.
     const next = appScript(await load().catch(() => ""));
-    if (next && next !== current && !shown()) {
-      root.prepend(
-        h("div", { class: "update-bar", role: "status" }, [
-          S.A_NEW_VERSION_OF_THE_APP,
-          // The page itself, loaded again: the router would show it in place (and middle-click opens it fresh anyway).
-          h(
-            "a",
-            {
-              href: location.href,
-              on: {
-                click: (e) => {
-                  e.preventDefault();
-                  location.reload();
-                },
-              },
-            },
-            S.RELOAD,
-          ),
-        ]),
-      );
-    }
+    if (!next || next === current || shown()) return;
+    if (snoozed && snoozed.script === next && Date.now() < snoozed.until) return;
+    const bar = h("div", { class: "update-bar", role: "status" }, [
+      h("span", { class: "ub-icon", "aria-hidden": "true" }),
+      h("span", { class: "ub-text" }, S.A_NEW_VERSION_OF_THE_APP),
+      h("button", { type: "button", class: "ub-reload", on: { click: () => location.reload() } }, S.RELOAD),
+      h("button", {
+        type: "button",
+        class: "ub-close",
+        "aria-label": S.NOT_NOW,
+        title: S.NOT_NOW,
+        on: {
+          click: () => {
+            snoozed = { script: next, until: Date.now() + SNOOZE };
+            bar.remove();
+          },
+        },
+      }),
+    ]);
+    // First in #app, as the old line was: it is fixed now, so it takes no room there.
+    root.prepend(bar);
   };
   const onVisible = () => document.visibilityState === "visible" && void check();
   document.addEventListener("visibilitychange", onVisible);

@@ -17,6 +17,7 @@ const define = {
   PINS_CSS: JSON.stringify("/assets/pins.css"),
   SEARCH_CSS: JSON.stringify("/assets/search.css"),
   SELECTION_CSS: JSON.stringify("/assets/selection.css"),
+  DISCOVER_CSS: JSON.stringify("/assets/discover.css"),
 };
 
 export default defineConfig({

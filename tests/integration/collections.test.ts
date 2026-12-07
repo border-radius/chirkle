@@ -621,3 +621,53 @@ describe("the media worker and items (§31)", () => {
     expect((await fetch(url)).status).toBe(404);
   });
 });
+
+describe("Discover (§46)", () => {
+  interface Card {
+    id: string;
+    name: string;
+    items: number;
+    owner: { id: string; name: string; avatar: string };
+    followers: number;
+    following: boolean;
+    mine: boolean;
+    preview: Preview;
+  }
+  const discover = (u: TestUser, query: Record<string, string> = {}) =>
+    u.pb.send<{ items: Card[]; more: boolean }>(`/api/chat/discover?${new URLSearchParams(query)}`, {});
+  const follow = (u: TestUser, collection: string, on = true) => u.pb.send("/api/chat/subs", { method: "POST", body: { collection, on } });
+
+  it("lists public collections with items, most followed first, searched by name, and those you follow", async () => {
+    const a = await newUser(`owner-${uniq()}`);
+    const b = await newUser();
+    const c = await newUser();
+    const tag = uniq();
+    const one = await newCollection(a, { public: true, name: `Kitties ${tag}` });
+    const two = await newCollection(a, { public: true, name: `Mountains ${tag}` });
+    const hidden = await newCollection(a, { name: `Private ${tag}` });
+    const empty = await newCollection(a, { public: true, name: `Empty ${tag}` });
+    for (const coll of [one, two, hidden]) await save(a, { collection: coll.id, file: png("p.png") });
+    await follow(b, two.id);
+    await follow(c, two.id);
+    await follow(c, one.id);
+
+    const found = (await discover(b, { q: tag })).items;
+    expect(found.map((x) => x.id)).toEqual([two.id, one.id]);
+    expect(found[0]).toMatchObject({ name: `Mountains ${tag}`, items: 1, followers: 2, following: true, mine: false });
+    expect(found[0]!.owner).toMatchObject({ id: a.user.id, name: a.user.name });
+    expect(found[0]!.preview).toHaveLength(1);
+    expect(found[1]!.following).toBe(false);
+    expect(found.some((x) => x.id === hidden.id || x.id === empty.id)).toBe(false);
+    // Case and the owner's name match too; yours say so.
+    expect((await discover(a, { q: `kitties ${tag}`.toUpperCase() })).items.map((x) => x.mine)).toEqual([true]);
+    expect((await discover(b, { q: a.user.name.toLowerCase() })).items.map((x) => x.id).sort()).toEqual([one.id, two.id].sort());
+    expect((await discover(b, { sort: "following", q: tag })).items.map((x) => x.id)).toEqual([two.id]);
+    // New: the most recently added to first.
+    await save(a, { collection: one.id, file: png("q.png") });
+    expect((await discover(b, { sort: "new", q: tag })).items.map((x) => x.id)).toEqual([one.id, two.id]);
+    // "%" and "_" are letters, not wildcards.
+    expect((await discover(b, { q: "%" })).items.every((x) => x.name.includes("%"))).toBe(true);
+    expect(await status(discover(b, { sort: "best" }))).toBe(400);
+    expect(await status(client().send("/api/chat/discover", {}))).toBe(401);
+  });
+});

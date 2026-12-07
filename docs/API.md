@@ -85,6 +85,13 @@ BUG-280). The link itself is
 `/invite/<token>` on the server (a web page; the app opens it too, App Links). `room_invites` has no API rules. Both
 clients use all of these.
 
+Since 2026-12-07 (DESIGN.md §46, §47), on the web only so far: `GET /api/chat/discover?sort=popular|new|following&q=&page=`
+→ `{ items, more }` (public collections with items, 48 a page); `GET` and `PUT /api/chat/groups` → `{ groups }` (your
+room groups, `room_groups`, readable by its owner on the records API and live); `GET`, `POST { days }` and `DELETE
+/api/chat/groups/{group}/invite` (one link per group, `group_invites`, no API rules); `POST
+/api/chat/groups/{group}/members { users }` → `{ rooms, added, full }`; `GET` (guests too) and `POST
+/api/chat/joins/{token}`, served as `/join/<token>`. The app and the console client ignore them.
+
 Since 2026-11-12 (DESIGN.md §42): `GET /api/chat/metrics` (superusers only; JSON, or Prometheus text with
 `?format=prometheus`) reports queues, workers, realtime, the database's size and memory; the `/stats` page shows it to
 a superuser, the app doesn't use it. `POST /api/retention/tick` (superusers, tests) runs the daily prune now. The
@@ -112,7 +119,7 @@ against a current server and one without the routes (or an old release's hooks, 
 **Custom routes** (`pb_hooks/main.pb.js`, `federation.pb.js`):
 `/api/chat/rooms`, `rooms/{room}/messages`, `notifiable`, `dms`, `unread`, `unread/{room}`, `reads`, `reactions`, `pins` (since 2026-11-28, DESIGN.md §45: answers the room; rooms carry `pins`, which the app ignores for now), `delete`, `ban`, `forward`, `media/{room}`,
 `posters/{message}/{file}`, `posters/items/{item}/{file}`, `collections`, `badges`, `items`, `items/{id}`, `saved`,
-`subs`, `subs/seen`, `users`, `password`, `export`, `export/file`, `account/delete`, `rooms/{room}/invite`, `invites/{token}`, `remote-users`, and since 2026-11-10 (DESIGN.md §41) `mentionable`, `inbox`, `inbox/seen` (`unread` also answers `inbox` and `mentions`). Also `/api/files/*` (messages' and items' files by URL alone since 2026-11-04, DESIGN.md §37.3: a token is ignored; by collection name, `/api/files/messages/…` and `/api/files/collection_items/…`, not by its id, since 2026-11-09; the app sends one only to a server from before, which lists `files` as 404), `/api/health` and
+`subs`, `subs/seen`, `users`, `password`, `export`, `export/file`, `account/delete`, `rooms/{room}/invite`, `invites/{token}`, `remote-users`, since 2026-12-07 `discover`, `groups`, `groups/{group}/invite`, `groups/{group}/members`, `joins/{token}`, and since 2026-11-10 (DESIGN.md §41) `mentionable`, `inbox`, `inbox/seen` (`unread` also answers `inbox` and `mentions`). Also `/api/files/*` (messages' and items' files by URL alone since 2026-11-04, DESIGN.md §37.3: a token is ignored; by collection name, `/api/files/messages/…` and `/api/files/collection_items/…`, not by its id, since 2026-11-09; the app sends one only to a server from before, which lists `files` as 404), `/api/health` and
 `/.well-known/assetlinks.json`.
 
 **Realtime** (`/api/realtime`): `rooms`, `chat/messages` (since 2026-11-09, PERF.md §7: each message created, updated or
@@ -120,7 +127,7 @@ deleted, once, to everyone who can see its room, as `{ action, record }` with `f
 `forwarded_from` expanded; the web's room and activity both listen to it; the app asks `GET /api/chat/live` first,
 `{ "topic": "chat/messages" }`, and on a 404 subscribes as before), `messages` (still served, for apps from before:
 one room's, expanding `author,forwarded_from` but not `reply_to` since 2026-10-30; or every room's with
-`fields.activity`; each listener costs the server a JS call per message), `hidden_rooms`, `room_reads`, `collections`, `collection_subs`, `chat/badges`, `chat/inbox` (since 2026-11-10: your inbox rows added and taken away, `{ action, id, kind, room, message, created }`) and `PB_CONNECT`. Every connected client
+`fields.activity`; each listener costs the server a JS call per message), `hidden_rooms`, `room_reads`, `collections`, `collection_subs`, `room_groups` (since 2026-12-07, the web), `chat/badges`, `chat/inbox` (since 2026-11-10: your inbox rows added and taken away, `{ action, id, kind, room, message, created }`) and `PB_CONNECT`. Every connected client
 also gets `chat/keepalive` (`{}`) every 3 minutes, so that PocketBase doesn't close a quiet connection; clients ignore
 it.
 

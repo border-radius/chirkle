@@ -587,6 +587,83 @@ function markSeen(e) {
   return e.json(200, { collection: id, seen_at: row.getString("seen_at") });
 }
 
+// ---------------------------------------------------------------- discover (§46)
+
+/** Cards in one page of Discover. */
+const DISCOVER_PAGE = 48;
+const DISCOVER_SORTS = ["popular", "new", "following"];
+
+/**
+ * GET /api/chat/discover?sort=popular|new|following&q=&page=1 → { items, more }: everyone's public collections that
+ * have something in them, for Discover (§46). Popular: most followed first; New: the most recently added to; Following:
+ * those you follow. `q` matches the name or the owner's name (case and accents folded as names are). Each item has
+ * its name, owner, item count, followers, whether you follow it (`following`) or it is yours (`mine`), and its newest
+ * pictures (`preview`, as the room list's).
+ * @param {core.RequestEvent} e
+ */
+function discover(e) {
+  const user = me(e);
+  const url = e.request?.url;
+  const sort = String(url?.query().get("sort") || "popular");
+  if (!DISCOVER_SORTS.includes(sort))
+    throw badRequest("sort", `Must be one of ${DISCOVER_SORTS.join(", ")}.`, "Failed to list collections.");
+  const q = nameKey(String(url?.query().get("q") || "").trim()).slice(0, 100);
+  const page = Math.max(1, Math.min(1000, Number.parseInt(String(url?.query().get("page") || "1"), 10) || 1));
+  const like = `%${q.replace(/[\\%_]/g, (/** @type {string} */ c) => `\\${c}`)}%`;
+  const order =
+    sort === "new" ? "COALESCE(NULLIF(c.last_added, ''), c.created) DESC, c.id" : "followers DESC, c.items DESC, c.name_key, c.id";
+  const rows = arrayOf(
+    new DynamicModel({
+      id: "",
+      name: "",
+      items: 0,
+      last_added: "",
+      owner: "",
+      owner_name: "",
+      owner_avatar: "",
+      followers: 0,
+      following: 0,
+    }),
+  );
+  e.app
+    .db()
+    .newQuery(
+      `SELECT c.id, c.name, c.items, c.last_added, c.owner, COALESCE(u.name, '') AS owner_name,
+         COALESCE(u.avatar, '') AS owner_avatar,
+         (SELECT COUNT(*) FROM collection_subs f WHERE f.collection = c.id) AS followers,
+         EXISTS (SELECT 1 FROM collection_subs s WHERE s.collection = c.id AND s.user = {:me}) AS following
+       FROM collections c
+       LEFT JOIN users u ON u.id = c.owner
+       WHERE c.public = TRUE AND c.items > 0
+         ${q ? "AND (c.name_key LIKE {:like} ESCAPE '\\' OR LOWER(COALESCE(u.name, '')) LIKE {:like} ESCAPE '\\')" : ""}
+         ${sort === "following" ? "AND EXISTS (SELECT 1 FROM collection_subs s2 WHERE s2.collection = c.id AND s2.user = {:me})" : ""}
+       ORDER BY ${order}
+       LIMIT ${DISCOVER_PAGE + 1} OFFSET ${(page - 1) * DISCOVER_PAGE}`,
+    )
+    .bind({ me: user.id, like })
+    .all(rows);
+  const more = rows.length > DISCOVER_PAGE;
+  const shown = rows.slice(0, DISCOVER_PAGE);
+  const previews = previewsOf(
+    e.app,
+    shown.map((c) => c.id),
+  );
+  return e.json(200, {
+    items: shown.map((c) => ({
+      id: c.id,
+      name: c.name,
+      items: c.items,
+      last_added: c.last_added,
+      owner: { id: c.owner, name: c.owner_name, avatar: c.owner_avatar },
+      followers: c.followers,
+      following: !!c.following,
+      mine: c.owner === user.id,
+      preview: previews[c.id] ?? [],
+    })),
+    more,
+  });
+}
+
 module.exports = {
   MAX_COLLECTIONS,
   MAX_ITEMS,
@@ -594,6 +671,7 @@ module.exports = {
   afterCollectionUpdate,
   afterCollectionSaved,
   list,
+  discover,
   badges,
   tellBadges,
   saveItem,

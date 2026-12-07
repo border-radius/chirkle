@@ -414,6 +414,9 @@ function erase(app, userId, messages) {
       ["account_jobs", "user"],
       // The invite links it made (§44): a room it no longer manages takes no one in by its hand (QA BUG-281).
       ["room_invites", "created_by"],
+      // Its room groups and their links (§47).
+      ["room_groups", "user"],
+      ["group_invites", "user"],
     ]) {
       for (;;) {
         const rows = tx.findRecordsByFilter(collection, `${field} = {:id}`, "", PAGE, 0, { id: userId });

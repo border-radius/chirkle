@@ -8,6 +8,7 @@ import type { Cache, Kept, KeptList } from "../../web/src/cache.ts";
 import { createCollections } from "../../web/src/collections.ts";
 import type { Ctx } from "../../web/src/context.ts";
 import { createDrafts } from "../../web/src/drafts.ts";
+import { createGroups } from "../../web/src/groups.ts";
 import { isMedia, isVideo } from "../../web/src/lib/files.ts";
 import { newId } from "../../web/src/lib/id.ts";
 import { toPb } from "../../web/src/lib/time.ts";
@@ -281,6 +282,8 @@ export function viewContext(api: Api, store: Store<AppState>, navigate: (hash: s
     unread,
     // Not started: a test that needs the collections in the store starts it (and stops it).
     collections: createCollections({ api, store }),
+    // Not started either: a test of room groups starts it (and stops it).
+    groups: createGroups({ api, store }),
     actions: createRoomActions({ api, store }),
     navigate,
     reopen: vi.fn(),

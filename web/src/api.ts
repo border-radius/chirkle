@@ -13,6 +13,7 @@ import {
   type Message,
   type Posting,
   type Room,
+  type RoomGroup,
   type Site,
   type User,
   type Visibility,
@@ -234,6 +235,13 @@ export interface Api {
   subscribeCollections(ids: readonly string[], fn: () => void): Promise<Unsubscribe>;
   /** The id of any collection whose badge may say something else now: made public or private, renamed, deleted. */
   subscribeBadges(fn: (id: string) => void): Promise<Unsubscribe>;
+  // room groups (§47): the page's other calls (invites, adding people) are its lazy chunk's, through `request`
+  /** Your groups, in their order. */
+  roomGroups(signal?: AbortSignal): Promise<RoomGroup[]>;
+  /** Replace your groups; resolves to them as the server keeps them (names tidied). */
+  saveRoomGroups(groups: readonly RoomGroup[]): Promise<RoomGroup[]>;
+  /** Your groups as another tab or device saves them. */
+  subscribeRoomGroups(fn: (groups: RoomGroup[]) => void): Promise<Unsubscribe>;
   /** Any request to the server, for a lazy chunk (which can't import this module); rejects with ApiError. */
   request<T>(path: string, r?: Request): Promise<T>;
 
@@ -693,6 +701,11 @@ export function createApi(client: PbClient): Api {
       };
     },
     subscribeBadges: (fn) => wrap(pb.realtime.subscribe("chat/badges", (d) => fn((d as { id: string }).id))),
+    roomGroups: async (signal) => (await wrap(pb.send<{ groups: RoomGroup[] }>("/api/chat/groups", { signal }))).groups,
+    saveRoomGroups: async (groups) =>
+      (await wrap(pb.send<{ groups: RoomGroup[] }>("/api/chat/groups", { method: "PUT", body: { groups } }))).groups,
+    subscribeRoomGroups: (fn) =>
+      subscribe<{ groups: RoomGroup[] | null }>("room_groups", (_action, row) => fn(row.groups ?? []), { fields: "groups" }),
     request: (path, r) => wrap(pb.send(path, r)),
     media: (room, after, signal) => wrap(pb.send<MediaPage>(`/api/chat/media/${room}`, { query: after, signal })),
 

@@ -1,0 +1,780 @@
+/* Discover collections (DESIGN.md §46) and Room groups (§47), improvements 32 and 33: the two pages. Not part of
+   app.css: their chunks link this file before they show (views/discover.ts loadStylesheet). The sidebar's buttons for
+   them, and its group sections, are in app.css (room-list.css). Uses app.css's custom properties. */
+
+/* 32. Discover (/discover): a heading with search, Popular / New / Following, and a grid of cards like the sidebar's (a
+   2×2 mosaic, the name, the owner's face and name, the number of items) with Follow. On a phone it takes the screen. */
+
+.discover {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.25rem 2rem 3rem;
+}
+
+.disc-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  margin: -1.25rem -2rem 0;
+  padding: 1rem 2rem 0.75rem;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+}
+
+.disc-mark {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  background: var(--grad);
+  color: #fff;
+}
+
+.disc-mark::before {
+  content: "";
+  width: 1.125rem;
+  height: 1.125rem;
+  background: currentColor;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.25'/%3E%3Cpath d='M10.6 5.4 9.1 9.1 5.4 10.6 6.9 6.9z' fill='%23000'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.disc-head h1 {
+  margin: 0 auto 0 0;
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.disc-search {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  width: min(20rem, 45%);
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: var(--pill);
+  background: var(--hover);
+  color: var(--dim);
+}
+
+/* The icon is a box of its own, so it centres in the field instead of sitting on the text's baseline. */
+.disc-search .ic {
+  display: grid;
+  place-items: center;
+}
+.disc-search .ic::before {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+}
+.disc-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.disc-search:focus-within {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.disc-lead {
+  margin: 0.25rem 0 1rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.disc-sorts {
+  display: flex;
+  gap: 0.375rem;
+  margin-bottom: 1.25rem;
+}
+
+.disc-sorts button {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  height: 2rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--hover);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.disc-sorts button[aria-selected="true"] {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.disc-sorts .n {
+  opacity: 0.7;
+}
+
+.disc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 1.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.disc-grid li {
+  position: relative;
+}
+.disc-card {
+  display: grid;
+  gap: 0.2rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.disc-card .thumbs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 2px;
+  aspect-ratio: 1;
+  margin-bottom: 0.4rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+
+.disc-card:hover .thumbs {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+.disc-card .thumbs > * {
+  min-width: 0;
+  min-height: 0;
+}
+.disc-card .thumbs img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.disc-card .thumbs i {
+  background: color-mix(in srgb, var(--hue) 22%, var(--bg));
+}
+.disc-name {
+  color: var(--fg);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.disc-meta {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  min-width: 0;
+  color: var(--dim);
+  font-size: 0.8125rem;
+}
+
+.disc-meta .avatar {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+}
+.disc-meta > span:not(.disc-n) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.disc-n {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Follow sits on the mosaic's top right corner, frosted, so it never crowds the name. */
+.disc-follow {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  height: 1.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--pill);
+  background: rgb(20 16 40 / 0.55);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  color: #fff;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.disc-follow:hover {
+  background: rgb(20 16 40 / 0.72);
+}
+.disc-follow[aria-pressed="true"] {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.disc-follow[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+
+@media (max-width: 720px) {
+  .discover {
+    padding: 0.75rem 1rem 2rem;
+  }
+  .disc-head {
+    flex-wrap: wrap;
+    margin: -0.75rem -1rem 0;
+    padding: 0.75rem 1rem 0.625rem;
+  }
+  /* A way back to the room list (the app bar is hidden here, as on every page but the list). */
+  .disc-head .back {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-left: -0.5rem;
+    color: var(--fg);
+  }
+  .disc-mark {
+    display: none;
+  }
+  .disc-head h1 {
+    font-size: 1.25rem;
+  }
+  .disc-search {
+    order: 5;
+    width: 100%;
+  }
+  .disc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 0.75rem;
+  }
+  .disc-follow {
+    top: 0.375rem;
+    right: 0.375rem;
+    height: 1.5rem;
+    padding: 0 0.625rem;
+    font-size: 0.6875rem;
+  }
+}
+
+/* 33. Room groups (/groups): a page where you make groups
+   and drag rooms between them (the sidebar shows each group of yours as a section like Rooms, above Rooms).
+   The page reuses Discover's heading (32): a tile, the title, here a New group button; then a
+   card per group, yours first, Rooms last, each a list of rooms with a grip to drag and a menu to move. */
+
+.grp-mark::before {
+  content: "";
+  width: 0.9375rem;
+  height: 0.9375rem;
+  background: currentColor;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Crect x='2' y='2.5' width='12' height='4' rx='1.25'/%3E%3Crect x='2' y='9.5' width='12' height='4' rx='1.25'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.organize {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.25rem 2rem 3rem;
+}
+.grp-mark::before {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.grp-new {
+  height: 2.25rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--fill);
+  color: var(--on-fill);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.grp-new::before {
+  content: "+ ";
+}
+
+.grp-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1.25rem;
+}
+
+.grp-card {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--raised);
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+
+.grp-card.fixed {
+  background: none;
+  border-style: dashed;
+}
+.grp-card.over {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.grp-card > header {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem 0.75rem 0.5rem 1rem;
+}
+
+.grp-name {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0.375rem;
+  margin-left: -0.375rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+span.grp-name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Rename: a small pencil right after the name; it turns the name into a field. */
+.grp-rename {
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  margin-right: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.grp-rename::before {
+  content: "";
+  width: 0.875rem;
+  height: 0.875rem;
+  background: currentColor;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.5 2.5l3 3L6 13H3v-3z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.grp-rename:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+.grp-name.fixed {
+  margin-right: auto;
+}
+input.grp-name:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  background: var(--bg);
+}
+.grp-name.fixed {
+  color: var(--muted);
+}
+.grp-note {
+  color: var(--dim);
+  font-size: 0.75rem;
+}
+
+.grp-del {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.grp-del::before {
+  content: "";
+  width: 0.9375rem;
+  height: 0.9375rem;
+  background: currentColor;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.grp-del:hover {
+  background: var(--hover);
+  color: var(--danger, #d33);
+}
+.grp-card ul {
+  margin: 0;
+  padding: 0 0.5rem 0.5rem;
+  list-style: none;
+}
+
+.grp-card li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  height: 2.25rem;
+  padding: 0 0.375rem 0 0.25rem;
+  border-radius: 0.625rem;
+  cursor: grab;
+}
+
+.grp-card li:hover {
+  background: var(--hover);
+}
+.grp-card li.dragging {
+  opacity: 0.4;
+}
+
+.grp-grip {
+  width: 0.75rem;
+  height: 1rem;
+  background: radial-gradient(circle, var(--dim) 1.1px, transparent 1.4px) 0 0 / 0.375rem 0.333rem;
+  opacity: 0.6;
+}
+
+.grp-hash {
+  width: 1rem;
+  color: var(--dim);
+  text-align: center;
+}
+.grp-room {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grp-card select {
+  max-width: 7rem;
+  height: 1.625rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+.grp-card li.grp-empty {
+  justify-content: center;
+  height: 3rem;
+  border: 1.5px dashed var(--border);
+  color: var(--dim);
+  font-size: 0.8125rem;
+  cursor: default;
+}
+
+.grp-card li.grp-empty:hover {
+  background: none;
+}
+
+@media (max-width: 720px) {
+  .organize {
+    padding: 0.75rem 1rem 2rem;
+  }
+  .organize .disc-head {
+    flex-wrap: nowrap;
+  }
+  .grp-new {
+    height: 2rem;
+    padding: 0 0.875rem;
+    font-size: 0.8125rem;
+  }
+  .grp-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 33 (continued). Invite to a whole group: a person-plus button in each card's heading opens a panel under it. “Invite
+   link” gives one link that joins every room in the group (copy, expiry); “Add people” picks people from a list with
+   search and adds them to every room in the group at once. */
+.grp-invite-toggle {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.grp-invite-toggle::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6.5' cy='5.5' r='2.5'/%3E%3Cpath d='M1.75 13.5c.5-2.4 2.4-3.75 4.75-3.75s4.25 1.35 4.75 3.75M13 5.5v4M11 7.5h4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.grp-invite-toggle:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+.grp-invite-toggle[aria-expanded="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+
+.grp-invite {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0.75rem 0.625rem;
+  padding: 0.625rem;
+  border-radius: 0.75rem;
+  background: var(--hover);
+}
+
+.grp-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.1875rem;
+  border-radius: var(--pill);
+  background: var(--bg);
+}
+
+.grp-tabs button {
+  flex: 1;
+  height: 1.75rem;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.grp-tabs button[aria-selected="true"] {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.grp-row {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.grp-link,
+.grp-search {
+  flex: 1;
+  min-width: 0;
+  height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.grp-link {
+  color: var(--muted);
+}
+
+.grp-copy,
+.grp-add {
+  height: 2rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--fill);
+  color: var(--on-fill);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.grp-add:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.grp-foot {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: 0.375rem;
+}
+/* Nothing in the panel may push it wider than its card. */
+.grp-invite,
+.grp-invite > *,
+.grp-row > * {
+  min-width: 0;
+}
+.grp-tabs button {
+  min-width: 0;
+}
+.grp-hint {
+  flex: 1 1 8rem;
+}
+.grp-add {
+  flex: 0 1 auto;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.grp-hint {
+  min-width: 0;
+  color: var(--dim);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+.grp-invite select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.grp-card ul.grp-people {
+  max-height: 11rem;
+  overflow-y: auto;
+  padding: 0;
+}
+.grp-card ul.grp-people li {
+  height: auto;
+  padding: 0;
+  cursor: default;
+}
+.grp-card ul.grp-people li:hover {
+  background: none;
+}
+
+.grp-person {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+  height: 2.125rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.grp-person:hover:not(:disabled) {
+  background: var(--bg);
+}
+.grp-person[aria-pressed="true"] {
+  background: var(--tint);
+}
+.grp-person:disabled {
+  color: var(--dim);
+  cursor: default;
+}
+.grp-person .avatar {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+}
+.grp-state {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.grp-person:disabled .grp-state {
+  color: var(--dim);
+  font-weight: 500;
+}
+.grp-done {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.grp-done:empty {
+  display: none;
+}
+
+/* What the pages say while loading, when there's nothing to show, or why something failed; and Discover's next page. */
+.disc-status,
+.grp-status {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.disc-status:empty,
+.grp-status:empty {
+  display: none;
+}
+
+.disc-more {
+  display: block;
+  height: 2.25rem;
+  margin: 1.5rem auto 0;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--hover);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.grp-invite p.grp-hint {
+  margin: 0;
+}
