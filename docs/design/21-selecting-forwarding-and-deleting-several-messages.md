@@ -19,6 +19,9 @@ forwarding and deleting several messages).
   that leaves the window, or is deleted meanwhile, is unselected.
 - **At most 50** (`MAX_SELECTED` in `lib/limits.ts`, `MAX_MESSAGES` in `pb_hooks/lib/bulk.js`). One more is refused
   with a notice above the list (gone when selecting stops), and its checkbox stays unchecked.
+- **A lazy chunk** (`views/room/selection.ts`, the `selection` feature, 2026-12-07) with its own stylesheet
+  (`web/styles/selection.css`: the checkboxes, the tint and the bar). Pointing at Select starts loading it; selecting
+  starts once it is in, or says "Couldn't start selecting. Check your connection." when it can't be loaded.
 
 ## 21.2 Deleting: `POST /api/chat/delete`
 

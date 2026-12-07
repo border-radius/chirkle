@@ -49,6 +49,8 @@ test("a moderator deletes someone else's messages, one and several, and everyone
   const two = message(m, "spam two");
   await two.hover();
   await two.getByRole("button", { name: "Select" }).click();
+  // Selecting starts once its lazy chunk is in.
+  await expect(m.getByRole("toolbar", { name: "Selected messages" })).toContainText("1 selected");
   await message(m, "spam three").click();
   await m
     .getByRole("button", { name: /^Delete/ })

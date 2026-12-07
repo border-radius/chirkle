@@ -55,12 +55,18 @@ export const FORMS = Object.freeze({ js: "web/src/views/rooms-forms.ts", css: "w
 /** A room's pinned messages (§45): the pin bar, a lazy chunk with a stylesheet it links (`PINS_CSS`). */
 export const PINS = Object.freeze({ js: "web/src/views/room/pins.ts", css: "web/styles/pins.css" });
 
+/**
+ * Selecting messages (§21.1): the selection bar, a lazy chunk the room loads when Select is first pressed, with a
+ * stylesheet it links (`SELECTION_CSS`): the bar and the checkboxes on the messages.
+ */
+export const SELECTION = Object.freeze({ js: "web/src/views/room/selection.ts", css: "web/styles/selection.css" });
+
 /** The composer's "@" suggestions (§41): a lazy chunk; its list is styled by the emoji picker's stylesheet, which it links. */
 export const MENTION = Object.freeze({ js: "web/src/ui/mention-suggest.ts" });
 
 /**
- * Pages and dialogs out of app.js (2026-11-10): settings, log in and sign up, forward, the people search. Settings links
- * a stylesheet of its own for its §43 cards (`ACCOUNT_CSS`); the rest of its styles are in app.css.
+ * Pages and dialogs out of app.js (2026-11-10): settings, log in and sign up, forward, the people search. Settings waits
+ * for a stylesheet of its own with all its styles (`ACCOUNT_CSS`, 2026-12-07: they were in app.css but the §43 cards').
  */
 export const PROFILE = Object.freeze({ js: "web/src/views/profile.ts", css: "web/styles/account.css" });
 export const LOGIN = Object.freeze({ js: "web/src/views/login.ts" });
@@ -95,6 +101,7 @@ export const FEATURES = Object.freeze({
   invite: INVITE,
   forms: FORMS,
   pins: PINS,
+  selection: SELECTION,
 });
 
 /**
@@ -148,6 +155,7 @@ export const STATIC_DIR = "web/public";
  * @param {string} formsCssPath the sidebar's creation cards' (§23.1, §31)
  * @param {string} pinsCssPath the pin bar's (§45)
  * @param {string} searchCssPath message search's (§29)
+ * @param {string} selectionCssPath the selection bar's (§21.1)
  */
 export const viewerDefine = (
   cssPath,
@@ -160,6 +168,7 @@ export const viewerDefine = (
   formsCssPath,
   pinsCssPath,
   searchCssPath,
+  selectionCssPath,
 ) => ({
   VIEWER_CSS: JSON.stringify(`/${cssPath}`),
   MEDIA_CSS: JSON.stringify(`/${mediaCssPath}`),
@@ -171,6 +180,7 @@ export const viewerDefine = (
   FORMS_CSS: JSON.stringify(`/${formsCssPath}`),
   PINS_CSS: JSON.stringify(`/${pinsCssPath}`),
   SEARCH_CSS: JSON.stringify(`/${searchCssPath}`),
+  SELECTION_CSS: JSON.stringify(`/${selectionCssPath}`),
 });
 
 /**

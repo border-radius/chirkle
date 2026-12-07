@@ -35,7 +35,8 @@ export function createFooter({
   signal,
 }: {
   composer: Composer;
-  selection: Selection;
+  /** Null until Select was first pressed (a lazy chunk). */
+  selection: () => Selection | null;
   room: () => Room | undefined;
   me: () => User | null;
   /** Nothing left to insert into or react to. */
@@ -72,10 +73,11 @@ export function createFooter({
       const r = room();
       // (The composer element, and anything typed into it, is kept for when the load succeeds.)
       if (!r || failed) return el.replaceChildren();
-      if (selection.ids) {
+      const sel = selection();
+      if (sel?.ids) {
         // The composer (and anything typed into it) comes back when selecting ends.
-        selection.refresh();
-        show(selection.bar);
+        sel.refresh();
+        show(sel.bar);
         closePicker();
       } else if (r.archived) {
         el.replaceChildren(banner);

@@ -19,13 +19,25 @@ import * as S from "../strings/profile.ts";
 import { SIZE_KEY, SIZES, type Size, savedSize, savedTheme, setSize, setTheme, THEME_KEY, THEMES, type Theme } from "../theme.ts";
 import { avatar } from "../ui/avatar.ts";
 
-/** The §43 cards' stylesheet's URL, set by the build (scripts/lib/build-utils.mjs). */
+/** The page's stylesheet's URL (web/styles/account.css), set by the build (scripts/lib/build-utils.mjs). */
 declare const ACCOUNT_CSS: string;
 
-/** Link it once; the cards are at the page's end, so they are styled before anyone gets to them. */
-function linkStylesheet() {
-  if (document.querySelector(`link[href="${ACCOUNT_CSS}"]`)) return;
-  document.head.append(h("link", { rel: "stylesheet", href: ACCOUNT_CSS }));
+let sheet: Promise<void> | null = null;
+/**
+ * Links account.css once; resolves when it has loaded (or failed, to be tried again next time). The app waits for it
+ * before showing the page (app.ts), so the page never shows unstyled.
+ */
+export function loadStylesheet(): Promise<void> {
+  sheet ??= new Promise((resolve) => {
+    const failed = () => {
+      link.remove();
+      sheet = null;
+      resolve();
+    };
+    const link = h("link", { rel: "stylesheet", href: ACCOUNT_CSS, on: { load: () => resolve(), error: failed } });
+    document.head.append(link);
+  });
+  return sheet;
 }
 
 /** How often a page that shows an export being made asks whether it is made (§43.2). */
@@ -441,7 +453,7 @@ export function createProfileView({ api, store, logOut, notify }: Pick<Ctx, "api
   return {
     mount(el) {
       root = el;
-      linkStylesheet();
+      void loadStylesheet();
       nameInput.value = me()?.name ?? "";
       handleInput.value = me()?.handle ?? "";
       fileInput.addEventListener(

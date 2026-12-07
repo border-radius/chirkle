@@ -6,7 +6,6 @@
 
 import { h } from "../../dom.ts";
 import { checkFiles, formatBytes, isVideo } from "../../lib/files.ts";
-import { prepareImage } from "../../lib/image.ts";
 import { LIMITS, textLength } from "../../lib/limits.ts";
 import type { LocalFile } from "../../lib/types.ts";
 import * as S from "../../strings/room-composer.ts";
@@ -41,6 +40,19 @@ const IMAGE_EDGE = 2048;
 
 /** Images get a preview in the tray (never SVG: it is shown as a file), and so do videos (their first frame). */
 const previewable = (f: File) => f.type.startsWith("image/") && f.type !== "image/svg+xml";
+
+/**
+ * The images among `files` scaled down and re-encoded (lib/image.ts, a chunk of its own loaded with the first image
+ * attached, out of the critical path). Sent as they are if it can't be loaded (offline, a new version deployed).
+ */
+async function prepareImages(files: readonly File[]): Promise<File[]> {
+  if (!files.some(previewable)) return [...files];
+  const prepareImage = await import("../../lib/image.ts").then(
+    (m) => m.prepareImage,
+    () => null,
+  );
+  return Promise.all(files.map((f) => (prepareImage && previewable(f) ? prepareImage(f, IMAGE_EDGE) : f)));
+}
 
 /**
  * Why an edit of `raw` can't be saved, as a sentence; "" when it can. A message with attachments may be left
@@ -319,7 +331,7 @@ export function createComposer(opts: {
     if (!added.length || signal.aborted) return;
     preparing++;
     onInput();
-    const prepared = await Promise.all(added.map((f) => (previewable(f) ? prepareImage(f, IMAGE_EDGE) : Promise.resolve(f))));
+    const prepared = await prepareImages(added);
     preparing--;
     if (signal.aborted) return;
     const { accepted, rejected } = checkFiles(

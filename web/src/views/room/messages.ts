@@ -7,11 +7,11 @@
 
 import { h, reconcile } from "../../dom.ts";
 import { avatarColor } from "../../lib/avatar.ts";
-import { quickEmoji, rememberEmoji } from "../../lib/emoji.ts";
 import { linkify } from "../../lib/links.ts";
 import { splitMentions } from "../../lib/mentions.ts";
 import { emptyForward, forwardHeader, type MessageWindow, onlyEmoji, quoteText, startsGroup } from "../../lib/messages.ts";
 import { reactors } from "../../lib/reactions.ts";
+import { quickEmoji, rememberEmoji } from "../../lib/recent-emoji.ts";
 import { captureAnchor, restoreAnchor } from "../../lib/scroll.ts";
 import { dayLabel, formatClock, formatFull, formatTime, parsePb } from "../../lib/time.ts";
 import type { Badge, LinkPreview, Message, Quoted, Reaction, User } from "../../lib/types.ts";

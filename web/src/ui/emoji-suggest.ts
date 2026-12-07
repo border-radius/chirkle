@@ -7,8 +7,8 @@
 // capture phase, so the composer's own Enter (send) doesn't see the ones it uses.
 
 import { h } from "../dom.ts";
-import { rememberEmoji } from "../lib/emoji.ts";
 import { emojiNamed, findEmoji, type NamedEmoji } from "../lib/emoji-names.ts";
+import { rememberEmoji } from "../lib/recent-emoji.ts";
 import * as S from "../strings/ui-emoji-suggest.ts";
 
 /** How many emoji the list offers at most. */

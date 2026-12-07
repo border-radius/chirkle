@@ -1,11 +1,30 @@
 // Selecting messages (§21.1): which ones are selected, and the bar shown instead of the composer meanwhile: how many,
-// Forward, Delete (only when every one is yours, with a confirm step) and Cancel. Up to MAX_SELECTED at a time.
+// Forward, Delete (only when every one is yours, with a confirm step) and Cancel. Up to MAX_SELECTED at a time. A lazy
+// chunk, which the room loads when Select is first pressed (or pointed at), with a stylesheet of its own
+// (web/styles/selection.css: the bar and the messages' checkboxes).
 
 import { h } from "../../dom.ts";
 import { MAX_SELECTED } from "../../lib/limits.ts";
 import type { Message } from "../../lib/types.ts";
 import * as S from "../../strings/room-selection.ts";
 import type { Notice } from "./notice.ts";
+
+declare const SELECTION_CSS: string;
+
+let sheet: Promise<void> | null = null;
+/** Links selection.css once; resolves when it has loaded (or failed, to be tried again next time). */
+export function loadStylesheet(): Promise<void> {
+  sheet ??= new Promise((resolve) => {
+    const failed = () => {
+      link.remove();
+      sheet = null;
+      resolve();
+    };
+    const link = h("link", { rel: "stylesheet", href: SELECTION_CSS, on: { load: () => resolve(), error: failed } });
+    document.head.append(link);
+  });
+  return sheet;
+}
 
 const LIMIT_NOTICE = S.youCanSelectUpToMessages(MAX_SELECTED);
 

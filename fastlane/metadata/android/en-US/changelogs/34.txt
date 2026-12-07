@@ -1,0 +1,1 @@
+The web app downloads less before it starts: the emoji list, selecting messages, Settings' styles, image resizing and the viewer's glue now load when first used. No changes in the Android app itself.

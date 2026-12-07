@@ -4,6 +4,21 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.9.3 (2026-12-06)
+
+The web app starts with less to download; nothing changes for admins or the apps.
+
+- **Faster first load:** what every visit downloads before the app starts is about 3.6 KB smaller gzipped (69.9 KB,
+  was 73.5 KB). Parts most visits don't use now load the first time they are needed:
+  - the full emoji list, with the emoji picker (a message's one-tap reactions only need the emoji you used recently);
+  - selecting messages (to forward or delete several), when you first point at or press **Select**. On a slow
+    connection selecting can take a moment to start, and if it can't be loaded the room says "Couldn't start
+    selecting. Check your connection.";
+  - Settings' styles, with the Settings page (it shows once they are in, so never unstyled);
+  - resizing images you attach, with the first image;
+  - what connects the image viewer and the media grid to the room, with them (a thumbnail or **Media** pointed at
+    starts loading it). If it can't be loaded, a thumbnail opens its file in a new tab, as when the viewer can't load.
+
 ## 0.9.2 (2026-12-06)
 
 A hardening fix for `chirkle install-service`; nothing changes for people using Chirkle or for the apps.

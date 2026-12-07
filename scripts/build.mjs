@@ -26,6 +26,7 @@ import {
   PINS,
   PROFILE,
   SEARCH,
+  SELECTION,
   STATIC_DIR,
   STATS,
   STATS_OPTIONS,
@@ -63,6 +64,7 @@ const viewerCss = await esbuild.build({
     { in: FORMS.css, out: "sidebar-forms" },
     { in: PINS.css, out: "pins" },
     { in: SEARCH.css, out: "search" },
+    { in: SELECTION.css, out: "selection" },
   ],
   bundle: true,
   outdir: OUTDIR,
@@ -77,6 +79,7 @@ const accountCssPath = outputOf(viewerCss.metafile, OUTDIR, PROFILE.css);
 const formsCssPath = outputOf(viewerCss.metafile, OUTDIR, FORMS.css);
 const pinsCssPath = outputOf(viewerCss.metafile, OUTDIR, PINS.css);
 const searchCssPath = outputOf(viewerCss.metafile, OUTDIR, SEARCH.css);
+const selectionCssPath = outputOf(viewerCss.metafile, OUTDIR, SELECTION.css);
 
 const result = await esbuild.build({
   ...BASE_OPTIONS,
@@ -92,6 +95,7 @@ const result = await esbuild.build({
     formsCssPath,
     pinsCssPath,
     searchCssPath,
+    selectionCssPath,
   ),
 });
 
@@ -145,6 +149,7 @@ const cssOf = {
   [FORMS.css]: formsCssPath,
   [PINS.css]: pinsCssPath,
   [SEARCH.css]: searchCssPath,
+  [SELECTION.css]: selectionCssPath,
 };
 
 /** @type {Record<string, number>} */

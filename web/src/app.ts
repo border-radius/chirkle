@@ -371,7 +371,15 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
     );
   /** Settings (a lazy chunk). */
   const profilePage = () =>
-    lazyView(() => import("./views/profile.ts").then((m) => m.createProfileView(ctx)), S.COULDNT_OPEN_SETTINGS_CHECK_YOUR_CONNECTION);
+    lazyView(
+      // Shown once its stylesheet is in (all of Settings' styles are in it), so never unstyled.
+      () =>
+        import("./views/profile.ts").then(async (m) => {
+          await m.loadStylesheet();
+          return m.createProfileView(ctx);
+        }),
+      S.COULDNT_OPEN_SETTINGS_CHECK_YOUR_CONNECTION,
+    );
   /** An invite link's page (§44, a lazy chunk). */
   const invitePage = () =>
     lazyView(() => import("./views/invite.ts").then((m) => m.createInviteView(ctx)), S.COULDNT_OPEN_THIS_PAGE_CHECK_YOUR);

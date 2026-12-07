@@ -16,6 +16,7 @@ const define = {
   FORMS_CSS: JSON.stringify("/assets/sidebar-forms.css"),
   PINS_CSS: JSON.stringify("/assets/pins.css"),
   SEARCH_CSS: JSON.stringify("/assets/search.css"),
+  SELECTION_CSS: JSON.stringify("/assets/selection.css"),
 };
 
 export default defineConfig({

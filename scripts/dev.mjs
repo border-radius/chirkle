@@ -19,6 +19,7 @@ import {
   PINS,
   PROFILE,
   SEARCH,
+  SELECTION,
   STATIC_DIR,
   STATS,
   STATS_OPTIONS,
@@ -63,6 +64,7 @@ const ctx = await esbuild.context({
     { in: FORMS.css, out: "sidebar-forms" },
     { in: PINS.css, out: "pins" },
     { in: SEARCH.css, out: "search" },
+    { in: SELECTION.css, out: "selection" },
   ],
   define: viewerDefine(
     "assets/viewer.css",
@@ -75,6 +77,7 @@ const ctx = await esbuild.context({
     "assets/sidebar-forms.css",
     "assets/pins.css",
     "assets/search.css",
+    "assets/selection.css",
   ),
   sourcemap: "inline",
   entryNames: "assets/[name]",

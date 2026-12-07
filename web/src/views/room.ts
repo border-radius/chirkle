@@ -30,7 +30,7 @@ import { createComposer, validEdit } from "./room/composer.ts";
 import { type Change, createRoomController, type Phase, type RoomController } from "./room/controller.ts";
 import { createFooter } from "./room/footer.ts";
 import type { ForwardDialog } from "./room/forward.ts";
-import { createGallery } from "./room/gallery.ts";
+import type { Gallery } from "./room/gallery.ts";
 import { createRoomHeader } from "./room/header.ts";
 import { createMessageList } from "./room/messages.ts";
 import { createNameLookup } from "./room/names.ts";
@@ -42,7 +42,7 @@ import { reactionFocus } from "./room/reactions.ts";
 import { createReading } from "./room/reading.ts";
 import { createReply } from "./room/reply.ts";
 import type { Search } from "./room/search.ts";
-import { createSelection } from "./room/selection.ts";
+import type { Selection } from "./room/selection.ts";
 
 /**
  * Two changes as one: the later scroll and notice, and a render if either asked for one, keeping the anchor if either
@@ -115,7 +115,11 @@ export function createRoomView({
     onJumpToBeginning: () => void now(() => ctl.jump("first")),
     // The lit search button closes it again (with search in the header pill, the bar has no Close of its own).
     onSearch: () => (search ? search.close() : void openSearch()),
-    onMedia: () => gallery.openGrid(),
+    onMedia: () =>
+      void loadGallery().then(
+        (g) => g?.openGrid(),
+        () => scope.active && say(S.COULDNT_OPEN_MEDIA_CHECK_YOUR_CONNECTION),
+      ),
     onAccess: () => void openAccess(),
     onClosed: () => navigate("/"),
     onNotify: notify,
@@ -227,7 +231,7 @@ export function createRoomView({
         intro: beginningIntro(),
         targetId: s.targetId,
         unreadId: s.unreadId,
-        selected: selection.ids,
+        selected: selection?.ids ?? null,
       };
     },
     me,
@@ -236,7 +240,7 @@ export function createRoomView({
     repliable: (m) => ctl.repliable(m),
     onReply: (id) => reply.start(id),
     selectable: (m) => ctl.selectable(m),
-    onSelect: (id) => selection.toggle(id),
+    onSelect: (id) => (selection ? selection.toggle(id) : void startSelecting(id)),
     onForward: (id) => void openForward([id]),
     pinned: (id) => pinsOf(room()).some((p) => p.message === id),
     pinnable: () => {
@@ -258,7 +262,12 @@ export function createRoomView({
     onDiscard: (id) => now(() => ctl.discard(id)),
     fileUrl: api.fileUrl,
     posterUrl: api.posterUrl,
-    onOpenImage: (m, file, opener) => void gallery.view(m, file, opener),
+    // Without the gallery chunk (offline, a new version deployed), the file opens in a new tab, as without the viewer.
+    onOpenImage: (m, file, opener) =>
+      void loadGallery().then(
+        (g) => g?.view(m, file, opener),
+        () => scope.active && window.open(api.fileUrl(m, file), "_blank", "noopener"),
+      ),
     badge: colls.badge,
     ...(me() ? { onSave: colls.saveFile } : {}),
     avatarUrl: api.avatarUrl,
@@ -315,7 +324,7 @@ export function createRoomView({
           const target = "room" in to ? to.room : await actions.openDm(to.user.id);
           const n = (await api.forward(ids, target.id)).length;
           if (!scope.active) return null;
-          selection.end();
+          selection?.end();
           if (target.id !== roomId) navigate(`/r/${target.id}`);
           else notice.flash(n === 1 ? S.MESSAGE_FORWARDED : S.messagesForwarded(n));
           return null;
@@ -342,27 +351,32 @@ export function createRoomView({
 
   // ---------------------------------------------------------------- selecting (§21)
 
-  const selection = createSelection({
-    find: (id) => ctl.find(id),
-    selectable: (m) => ctl.selectable(m),
-    deletable: (m) => ctl.deletable(m),
-    onStart: (id) => {
-      pickers.close();
-      messages.focusIn(id, ["input.select"], true);
-    },
-    onChange: (list) => {
-      renderFooter();
-      if (list) render({ anchor: true });
-    },
-    focusComposer: () => composer.focus(),
-    onForward: (ids) => void openForward(ids),
-    onDelete: (ids) => void deleteSelected(ids),
-    notice,
-    signal,
-  });
+  /** Selecting (§21.1), once Select was first pressed: a lazy chunk, with its stylesheet. */
+  let selection: Selection | null = null;
+  /** The message to select once the chunk is in, while it loads. */
+  let selectAfterLoad: string | null = null;
+  const newSelection = (create: typeof import("./room/selection.ts").createSelection) =>
+    create({
+      find: (id) => ctl.find(id),
+      selectable: (m) => ctl.selectable(m),
+      deletable: (m) => ctl.deletable(m),
+      onStart: (id) => {
+        pickers.close();
+        messages.focusIn(id, ["input.select"], true);
+      },
+      onChange: (list) => {
+        renderFooter();
+        if (list) render({ anchor: true });
+      },
+      focusComposer: () => composer.focus(),
+      onForward: (ids) => void openForward(ids),
+      onDelete: (ids) => void deleteSelected(ids),
+      notice,
+      signal,
+    });
   const footer = createFooter({
     composer,
-    selection,
+    selection: () => selection,
     room,
     me,
     closePicker: () => pickers.close(),
@@ -409,30 +423,45 @@ export function createRoomView({
     [
       [".emoji-button, .actions .react, .reactions .add-reaction", () => import("../ui/emoji-picker.ts").then((m) => m.loadStylesheet())],
       [".search-toggle.i-search", () => import("./room/search.ts").then((m) => m.loadStylesheet())],
-      [".search-toggle.i-media", () => import("./room/media.ts").then((m) => m.loadStylesheet())],
-      ["a.att-tile", () => import("./room/viewer.ts").then((m) => m.loadStylesheet())],
+      [
+        ".search-toggle.i-media",
+        () => Promise.all([import("./room/gallery.ts"), import("./room/media.ts").then((m) => m.loadStylesheet())]),
+      ],
+      ["a.att-tile", () => Promise.all([import("./room/gallery.ts"), import("./room/viewer.ts").then((m) => m.loadStylesheet())])],
       [".room-members", () => import("./room/access.ts")],
       [".actions .forward, .selection-bar .i-fwd", () => import("./room/forward.ts")],
+      [".actions .select", () => import("./room/selection.ts").then((m) => m.loadStylesheet())],
     ],
     signal,
   );
   const pickers = createPickers({ api, roomId: () => roomId, shell, scope, say });
-  const gallery = createGallery({
-    api,
-    roomId: () => roomId,
-    room,
-    win: () => state().win,
-    goTo: (id) => now(() => ctl.goTo(id)),
-    saveFile: colls.saveFile,
-    signedIn: () => !!me(),
-    screen: () => parking.screen,
-    scope,
-    say,
-  });
+  /**
+   * The viewer and the media grid (room/gallery.ts), from the first thumbnail or Media pressed: a chunk loaded with
+   * theirs (and warmed with them), so app.js doesn't carry it. Null if the room was left meanwhile.
+   */
+  let gallery: Gallery | null = null;
+  const loadGallery = () =>
+    import("./room/gallery.ts").then((m) => {
+      if (scope.active) gallery ??= newGallery(m.createGallery);
+      return gallery;
+    });
+  const newGallery = (createGallery: typeof import("./room/gallery.ts").createGallery) =>
+    createGallery({
+      api,
+      roomId: () => roomId,
+      room,
+      win: () => state().win,
+      goTo: (id) => now(() => ctl.goTo(id)),
+      saveFile: colls.saveFile,
+      signedIn: () => !!me(),
+      screen: () => parking.screen,
+      scope,
+      say,
+    });
 
   /** Render the list, then mark what it shows as read (once it is laid out). */
   function render(o?: { anchor?: boolean }) {
-    selection.prune();
+    selection?.prune();
     messages.render(o);
     // Deleted (or gone from the list) meanwhile: nothing left to react to (QA BUG-121).
     if (pickers.reactingTo && pickers.isOpen) {
@@ -447,6 +476,28 @@ export function createRoomView({
     const failed = await now(() => ctl.removeMany(ids));
     // Say why: network trouble, rate limiting or the server's reason (QA BUG-58).
     if (failed && scope.active) say(S.couldntDeleteThoseMessages(reasonOf(failed)));
+  }
+
+  /**
+   * Select was pressed on message `id` before the selection chunk was in: load it (and its stylesheet), then select the
+   * message last pressed (pressing again meanwhile doesn't toggle it back off).
+   */
+  function startSelecting(id: string) {
+    const loading = selectAfterLoad !== null;
+    selectAfterLoad = id;
+    if (loading) return;
+    import("./room/selection.ts")
+      .then(async (m) => {
+        await m.loadStylesheet();
+        if (scope.active) selection ??= newSelection(m.createSelection);
+      })
+      .then(
+        () => selection?.toggle(selectAfterLoad!),
+        () => scope.active && say(S.COULDNT_START_SELECTING_CHECK_YOUR_CONNECTION),
+      )
+      .finally(() => {
+        selectAfterLoad = null;
+      });
   }
 
   async function openForward(ids: string[]) {
@@ -785,7 +836,7 @@ export function createRoomView({
         onBusy: bar.set,
         cache,
         early: params.msgId ? undefined : early?.take(roomId),
-        onEvent: gallery.changed,
+        onEvent: (m, gone) => gallery?.changed(m, gone),
       });
 
       pill.addEventListener(
@@ -807,7 +858,7 @@ export function createRoomView({
         "keydown",
         (e) => {
           if (e.key !== "Escape" || e.defaultPrevented || forwardDialog?.el.open) return;
-          if (selection.escape()) e.preventDefault();
+          if (selection?.escape()) e.preventDefault();
         },
         { signal },
       );

@@ -18,7 +18,11 @@ describe("room view", () => {
     const targetEls = () => [...dialog().querySelectorAll<HTMLButtonElement>(".forward-list button")];
     const targets = () => targetEls().map((b) => b.lastElementChild!.textContent);
     const target = (label: string) => targetEls().find((b) => b.lastElementChild!.textContent === label)!;
-    const select = (id: string) => button(msgEl(id), "Select")!.click();
+    /** Select pressed: selecting is a lazy chunk, which starts once it (and its stylesheet) has loaded. */
+    const select = async (id: string) => {
+      button(msgEl(id), "Select")!.click();
+      await vi.waitFor(() => expect(bar()).not.toBeNull());
+    };
     /** Forward pressed: the dialog is a lazy chunk, open once it has loaded. */
     const forward = async (el: HTMLElement | null) => {
       button(el!, "Forward")!.click();
@@ -30,7 +34,7 @@ describe("room view", () => {
       const [a, b] = await seedMessages(room.id, me.user.id, 2);
       await mount(room);
       expect(bar()).toBeNull();
-      select(a!.id);
+      await select(a!.id);
       expect(box(a!.id)!.checked).toBe(true);
       expect(box(b!.id)!.checked).toBe(false);
       expect(document.activeElement).toBe(box(a!.id));
@@ -50,12 +54,12 @@ describe("room view", () => {
       expect(bar()).toBeNull();
       expect(box(a!.id)).toBeNull();
       type("draft");
-      select(a!.id);
+      await select(a!.id);
       key(box(a!.id)!, "Escape");
       expect(bar()).toBeNull();
       expect(composer()!.value).toBe("draft");
       expect(document.activeElement).toBe(composer());
-      select(a!.id);
+      await select(a!.id);
       button(bar(), "Cancel")!.click();
       expect(bar()).toBeNull();
     });
@@ -69,7 +73,7 @@ describe("room view", () => {
       const mine = await me.api.send({ id: newId(), room: room.id, text: "mine" });
       await mount(room);
       expect(button(msgEl(gone.id), "Select")).toBeNull();
-      select(theirs.id);
+      await select(theirs.id);
       expect(box(gone.id)).toBeNull();
       msgEl(mine.id)!.click();
       expect(bar()!.textContent).toContain("2 selected");
@@ -84,7 +88,7 @@ describe("room view", () => {
       await mount(room);
       const extra = await me.api.send({ id: newId(), room: room.id, text: "one more" });
       await vi.waitFor(() => expect(msgEl(extra.id)).not.toBeNull());
-      select(seeded[0]!.id);
+      await select(seeded[0]!.id);
       for (const m of seeded.slice(1)) box(m.id)!.click();
       expect(bar()!.textContent).toContain("50 selected");
       box(extra.id)!.click();
@@ -144,7 +148,7 @@ describe("room view", () => {
       const theirs = await other.api.send({ id: newId(), room: room.id, text: "theirs" });
       const ctl = instrument(me.api);
       await mount(room);
-      select(m1.id);
+      await select(m1.id);
       box(theirs.id)!.click();
       expect(button(bar(), "Delete")!.hidden).toBe(true);
       box(theirs.id)!.click();
@@ -172,12 +176,12 @@ describe("room view", () => {
       ctl.failNext("deleteMany", new ApiError("Too Many Requests.", 429));
       await mount(room);
       const notice = () => root.querySelector(".room-notice")!.textContent;
-      select(m1.id);
+      await select(m1.id);
       button(bar(), "Delete")!.click();
       button(bar(), "Delete")!.click();
       await vi.waitFor(() => expect(notice()).toBe("Couldn't delete those messages. Can't reach the server. Check your connection."));
       expect(bodyOf(m1.id)).toBe("one");
-      select(m1.id);
+      await select(m1.id);
       button(bar(), "Delete")!.click();
       button(bar(), "Delete")!.click();
       await vi.waitFor(() => expect(notice()).toBe("Couldn't delete those messages. Too many attempts. Wait a few seconds and try again."));
@@ -193,7 +197,7 @@ describe("room view", () => {
       const m2 = await me.api.send({ id: newId(), room: room.id, text: "second" });
       await mount(room);
       await vi.waitFor(() => expect(store.get().rooms.has(elsewhere.id)).toBe(true));
-      select(m2.id);
+      await select(m2.id);
       box(m1.id)!.click();
       await forward(bar());
       expect(dialog().open).toBe(true);
@@ -282,7 +286,7 @@ describe("room view", () => {
       const ctl = instrument(me.api);
       await mount(room);
       await vi.waitFor(() => expect(store.get().rooms.has(elsewhere.id)).toBe(true));
-      select(mine.id);
+      await select(mine.id);
       box(theirs.id)!.click();
       await forward(bar());
       await bob.api.softDelete(theirs.id);
@@ -331,7 +335,7 @@ describe("room view", () => {
       await me.api.setArchived(room.id, true);
       await mount(room);
       expect(button(msgEl(m.id), "Forward")).not.toBeNull();
-      select(m.id);
+      await select(m.id);
       expect(button(bar(), "Forward")).not.toBeNull();
       expect(button(bar(), "Delete")!.hidden).toBe(true);
       expect(root.querySelector(".archived-banner")).toBeNull();

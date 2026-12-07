@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h } from "../../../web/src/dom.ts";
-import { recentEmoji } from "../../../web/src/lib/emoji.ts";
+import { recentEmoji } from "../../../web/src/lib/recent-emoji.ts";
 import { createEmojiSuggest, type EmojiSuggest, emojiToken, SUGGEST_MAX } from "../../../web/src/ui/emoji-suggest.ts";
 
 describe("emojiToken (§20.6)", () => {

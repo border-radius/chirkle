@@ -80,6 +80,14 @@
   margin-bottom: 0.875rem;
 }
 
+.field label {
+  display: block;
+  margin-bottom: 0.375rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
 .field input {
   height: 2.625rem;
 }

@@ -10,8 +10,9 @@
 // their names (lib/emoji-names.ts). It links its stylesheet (web/styles/emoji.css) before showing anything.
 
 import { h } from "../dom.ts";
-import { CATEGORIES, type EmojiCategory, recentEmoji, rememberEmoji } from "../lib/emoji.ts";
+import { CATEGORIES, EMOJI, type EmojiCategory } from "../lib/emoji.ts";
 import { findEmoji, namedEmoji } from "../lib/emoji-names.ts";
+import { recentEmoji, rememberEmoji } from "../lib/recent-emoji.ts";
 import * as S from "../strings/ui-emoji-picker.ts";
 
 export { createEmojiSuggest } from "./emoji-suggest.ts";
@@ -192,7 +193,7 @@ export function createEmojiPicker(opts: { signal: AbortSignal }): EmojiPicker {
   /** (Re)build the sections; the categories are built once, "Recent" on every open. */
   function render() {
     const cats: EmojiCategory[] = [];
-    const recent = recentEmoji();
+    const recent = recentEmoji().filter((e) => EMOJI.has(e));
     if (recent.length) cats.push({ name: S.RECENT, icon: "🕘", emoji: recent });
     cats.push(...CATEGORIES);
     if (!built || tabs.childElementCount !== cats.length) {

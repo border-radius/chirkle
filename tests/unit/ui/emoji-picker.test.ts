@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h } from "../../../web/src/dom.ts";
-import { CATEGORIES, recentEmoji } from "../../../web/src/lib/emoji.ts";
+import { CATEGORIES } from "../../../web/src/lib/emoji.ts";
+import { recentEmoji } from "../../../web/src/lib/recent-emoji.ts";
 import { COLS, createEmojiPicker, type EmojiPicker, step } from "../../../web/src/ui/emoji-picker.ts";
 
 describe("step (arrow keys in the picker's grids)", () => {

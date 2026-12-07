@@ -24,8 +24,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     // Ada selects two messages, one of them Bob's: she can forward them, but not delete them.
     await message(a, "lunch at noon?").hover();
     await message(a, "lunch at noon?").getByRole("button", { name: "Select" }).click();
-    await message(a, "sure").click();
+    // Selecting starts once its lazy chunk is in.
     const bar = a.getByRole("toolbar", { name: "Selected messages" });
+    await expect(bar).toContainText("1 selected");
+    await message(a, "sure").click();
     await expect(bar).toContainText("2 selected");
     await expect(composer(a)).toBeHidden();
     await expect(bar.getByRole("button", { name: "Delete" })).toBeHidden();
