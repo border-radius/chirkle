@@ -8,7 +8,7 @@ describe("install-service unit file", () => {
   it("serves a domain with HTTPS on the privileged ports", () => {
     const text = unit("chat.example.com");
     expect(line(text, "ExecStart")).toBe(
-      "ExecStart=/opt/chirkle/chirkle-server serve chat.example.com --dir=/opt/chirkle/pb_data --publicDir=/opt/chirkle/pb_public --migrationsDir=/opt/chirkle/pb_migrations --hooksDir=/opt/chirkle/pb_hooks --hooksPool=100 --hooksWatch=false",
+      "ExecStart=/opt/chirkle/chirkle-server serve chat.example.com --dir=/opt/chirkle/pb_data --publicDir=/opt/chirkle/pb_public --migrationsDir=/opt/chirkle/pb_migrations --hooksDir=/opt/chirkle/pb_hooks --hooksPool=15 --hooksWatch=false",
     );
     expect(line(text, "AmbientCapabilities")).toBe("AmbientCapabilities=CAP_NET_BIND_SERVICE");
     expect(line(text, "Environment")).toBeUndefined();

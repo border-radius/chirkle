@@ -82,7 +82,7 @@ export function unitFile(opts) {
     "--publicDir": join(prefix, "pb_public"),
     "--migrationsDir": join(prefix, "pb_migrations"),
     "--hooksDir": join(prefix, "pb_hooks"),
-    "--hooksPool": "100",
+    "--hooksPool": "15", // as in the Dockerfile (PERF.md §19)
     // Upgrades replace pb_hooks/ and then restart: no reload in between against the old binary.
     "--hooksWatch": "false",
   };

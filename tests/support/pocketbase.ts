@@ -37,6 +37,8 @@ export interface StartOptions {
   env?: Record<string, string>;
   /** Hooks other than the repo's pb_hooks (scripts/stress.ts compares two). Not with fixtureRoute. */
   hooksDir?: string;
+  /** --hooksPool (default 15, as in the Dockerfile; scripts/stress.ts --hooks-pool measures others). */
+  hooksPool?: number;
 }
 
 /**
@@ -106,8 +108,15 @@ export async function startPocketBase(opts: StartOptions = {}): Promise<PocketBa
 
   const port = opts.port ?? (await freePort());
   const url = `http://127.0.0.1:${port}`;
-  // --hooksPool as in the Dockerfile: room pages enrich their messages in parallel, and prefetching asks for many.
-  const args = ["serve", `--http=127.0.0.1:${port}`, `--publicDir=${publicDir}`, "--hooksWatch=false", "--hooksPool=100", ...dirArgs];
+  // --hooksPool as in the Dockerfile (PERF.md §19).
+  const args = [
+    "serve",
+    `--http=127.0.0.1:${port}`,
+    `--publicDir=${publicDir}`,
+    "--hooksWatch=false",
+    `--hooksPool=${opts.hooksPool ?? 15}`,
+    ...dirArgs,
+  ];
   const proc = spawn(bin, args, {
     stdio: opts.verbose ? "inherit" : "pipe",
     env,

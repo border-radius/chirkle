@@ -115,7 +115,7 @@ const pb = spawn(
     `--publicDir=${OUTDIR}`,
     "--migrationsDir=pb_migrations",
     "--hooksDir=pb_hooks",
-    "--hooksPool=100", // as in the Dockerfile: room pages enrich messages in parallel
+    "--hooksPool=15", // as in the Dockerfile (PERF.md §19)
   ],
   { stdio: "inherit" },
 );

@@ -1,0 +1,1 @@
+The server uses less memory, so chat stays fast on small self-hosted servers. No change in the app.

@@ -88,8 +88,8 @@ function serve() {
       defaults["--http"] = `${process.env.HOST || "127.0.0.1"}:${process.env.PORT || "8090"}`;
     }
     defaults["--publicDir"] = join(ROOT, "pb_public");
-    // JS hook runtimes kept warm (as in the Dockerfile): the records API's hooks run in them.
-    defaults["--hooksPool"] = "100";
+    // JS hook runtimes kept warm (as in the Dockerfile; PERF.md §19): writes and feature routes run in them.
+    defaults["--hooksPool"] = "15";
   }
   const flags = Object.entries(defaults)
     .filter(([flag]) => !has(flag))

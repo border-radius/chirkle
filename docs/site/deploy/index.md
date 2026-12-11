@@ -119,7 +119,7 @@ The server is PocketBase with Chirkle's busiest code built in, so it takes the s
 3. Run it, with the capability to bind ports 80 and 443 (`CAP_NET_BIND_SERVICE`):
 
    ```sh
-   /opt/chirkle/chirkle-server serve chat.example.com --hooksPool=100 \
+   /opt/chirkle/chirkle-server serve chat.example.com --hooksPool=15 \
      --dir=/opt/chirkle/pb_data --publicDir=/opt/chirkle/pb_public \
      --migrationsDir=/opt/chirkle/pb_migrations --hooksDir=/opt/chirkle/pb_hooks
    ```

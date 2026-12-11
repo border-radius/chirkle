@@ -407,7 +407,7 @@ collapsed there:
   A client 512 events behind would be disconnected (its app reloads what it missed); none was.
 - CPU stayed at about 50% of the one core in both runs.
 
-`--hooksPool=100` is kept: the JS request hooks and routes still use the pool, and a smaller one hasn't been measured.
+`--hooksPool=100` was kept then: the JS request hooks and routes still use the pool, and a smaller one hadn't been measured. It is 15 since §19.
 
 ## 10. 2026-11-12: one size budget, the inbox counts (REFACTOR items 49, 52)
 
@@ -702,3 +702,31 @@ as its button is pointed at, focused or pressed: one listener on the room view a
 pointer reaching a button and the click there are usually a few hundred milliseconds, enough for a chunk at most a few
 round trips away; on a phone, pointerdown comes before the click too. Each is asked for once (the browser keeps it, and
 the service worker caches it), and a failed load is tried again on the next hover.
+
+## 19. 2026-12-11: `--hooksPool` 100 → 15
+
+A hosted instance on a 965 MB VPS, three Chirkle servers on it at `--hooksPool=100`, swapped all day: about 1 GB in
+swap, 40–85% iowait, and `/api/health` took 0.3–4 s, so every request did (5–20 s for an empty page in the browser).
+Since §9 pages, live messages, unread counts and the room list are Go, and since REFACTOR item 61 the probe checks and
+downloads too: what still runs in the pool is writes (send, edit, react), the feature routes, `onRecordEnrich` and two
+crons. On one core those run one at a time whatever the pool, so 100 warm runtimes mostly held memory.
+
+`scripts/stress.ts --hooks-pool=<n>` (new), the server on one CPU with `--memlimit=700MiB`, `--files=off`, one run each:
+
+| Pool | Busy: actions/s · peak RSS | Busy: page · send · live, p50 / p95 ms | Storm: peak RSS | Storm: page p50 / p95 ms |
+|---|---|---|---|---|
+| 100 | 156 · 613 MB | 246 / 954 · 386 / 1,422 · 575 / 2,269 | 497 MB | 22 / 211 |
+| 25 | 155 · 486 MB | 272 / 949 · 422 / 1,392 · 622 / 2,235 | 395 MB | 21 / 211 |
+| 15 | 149 · 433 MB | 265 / 1,163 · 446 / 1,776 · 654 / 2,604 | 408 MB | 22 / 186 |
+| 8 | 145 · 418 MB | 330 / 1,333 · 481 / 1,846 · 642 / 2,679 | 343 MB | 21 / 339 |
+| 4 | 143 · 438 MB | 339 / 1,192 · 527 / 1,456 · 646 / 2,298 | 361 MB | 17 / 153 |
+
+- **Busy:** 200 users, think 1 s, arrive 5 s, 90 s: the core at 94%, far past a hosted instance's load. 15 against 100:
+  4% fewer actions a second, 10–15% slower at the median, 180 MB less at the peak. No errors at any size; every live
+  event arrived.
+- **Storm:** 500 users arriving within 5 s, think 30 s, 90 s: the pool makes no difference (the pages are Go).
+- **Idle** (started, a few hook-running requests): 86 MB at 100, 62 MB at 15, 59 MB at 8.
+
+So the Dockerfile, `scripts/start.mjs`, `scripts/service.mjs`, `scripts/dev.mjs`, the tests' server and the deploy docs
+use 15, the server's own default. Admission (§14) then has 12 slots. A busy instance with RAM to spare can still pass
+more.

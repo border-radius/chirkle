@@ -68,7 +68,7 @@ doesn't know on to it. The useful ones:
 | `--http=<address>` | Serve plain HTTP on this address, for example `127.0.0.1:8090`. |
 | `--https=<address>` | Serve HTTPS on this address. |
 | `--dir=<folder>` | The data folder. |
-| `--hooksPool=<n>` | How many requests can run the server's scripts at once. Chirkle's setups use 100. |
+| `--hooksPool=<n>` | How many requests can run the server's scripts at once. Chirkle's setups use 15; more costs memory (about 2 MB each under load) and gains little, since pages and live updates don't use them. |
 
 For the one-command systemd install's flags (`--dry-run`, `--prefix` and others), see
 [Run it on a server](../deploy/index.md#options).

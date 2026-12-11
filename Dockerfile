@@ -47,6 +47,6 @@ EXPOSE 8090
 # For plain Docker / Compose (Dokku runs its own check from app.json). busybox wget is in the base image.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:8090/api/health || exit 1
-# --hooksPool: JS hook runtimes kept warm. Beyond the pool (default 15) every call builds a fresh one. The messages enrich
-# hook is Go's now (server/enrich.go), but the records API's request hooks and the other routes still run in these.
-CMD ["/app/chirkle-server", "serve", "--http=0.0.0.0:8090", "--hooksPool=100", "--dir=/pb_data", "--publicDir=/app/pb_public", "--migrationsDir=/app/pb_migrations", "--hooksDir=/app/pb_hooks"]
+# --hooksPool: JS hook runtimes kept warm; beyond the pool every call builds a fresh one. Pages, live messages and unread
+# counts are Go, so only writes and feature routes run JS: 15 is nearly as fast as 100 and ~180 MB smaller (PERF.md §19).
+CMD ["/app/chirkle-server", "serve", "--http=0.0.0.0:8090", "--hooksPool=15", "--dir=/pb_data", "--publicDir=/app/pb_public", "--migrationsDir=/app/pb_migrations", "--hooksDir=/app/pb_hooks"]

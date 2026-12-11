@@ -4,6 +4,18 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.10.1 (2026-12-11)
+
+The server uses much less memory, so instances on small machines stop swapping and slowing down.
+
+- **Fewer warm script runtimes:** the server now keeps 15 JS hook runtimes ready instead of 100 (`--hooksPool=15`
+  in the Docker image, `chirkle start`, the systemd service and the deploy docs). Pages, live messages, unread counts
+  and the room list run in Go now, so the extra runtimes mostly held memory: under heavy load the server
+  peaks about 180 MB lower, at nearly the same speed (docs/PERF.md §19). On a host with 1 GB of RAM running several
+  instances this was enough to push it into swap, and every request, even an empty one, took seconds.
+- **For admins:** nothing to do with the Docker image or `chirkle start`. If you start the server yourself with
+  `--hooksPool=100`, you can drop it or set 15; a busy instance with RAM to spare can still pass more.
+
 ## 0.10.0 (2026-12-07)
 
 Discover public collections, sort your rooms into groups of your own and invite people to a whole group at once, on

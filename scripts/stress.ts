@@ -5,6 +5,7 @@
 //   node --no-warnings scripts/stress.ts [--users=100] [--seconds=90] [--think=1000] [--s3-delay=150]
 //        [--photos=0.1] [--live=on|off] [--hooks=pb_hooks] [--images=dir] [--out=result.json]
 //        [--cpu=7] [--memlimit=700MiB] [--warm] [--files=on|off] [--arrive=5] [--workers=n]
+//        [--hooks-pool=15]
 //
 // A small VPS (PERF.md §8): --cpu pins the server (and what it spawns: ffmpeg) to that one CPU with GOMAXPROCS=1, and
 // --memlimit sets GOMEMLIMIT. Run the script itself on the other CPUs (taskset -c 0-5 node …), not the pinned one's
@@ -51,6 +52,8 @@ const PHOTOS = Number(arg("photos", "0.1"));
 const LIVE = arg("live", "on") !== "off";
 const S3_DELAY_MS = Number(arg("s3-delay", "150"));
 const HOOKS = arg("hooks", "");
+/** The server's --hooksPool (production: 15, PERF.md §19). */
+const HOOKS_POOL = Number(arg("hooks-pool", "15"));
 const OUT = arg("out", "");
 const CPU = arg("cpu", "");
 const MEMLIMIT = arg("memlimit", "");
@@ -334,6 +337,7 @@ async function coordinate(): Promise<void> {
   const pb = await startPocketBase({
     ...(HOOKS ? { hooksDir: HOOKS } : {}),
     fixtureRoute: true, // the users are seeded in SQL
+    hooksPool: HOOKS_POOL,
     // The workers on, as in production; no page has a link, so previews fetch nothing.
     verbose: process.argv.includes("--server-log"),
     env: { MEDIA_CRON: "on", LINK_PREVIEWS: "off", ...(CPU ? { GOMAXPROCS: "1" } : {}), ...(MEMLIMIT ? { GOMEMLIMIT: MEMLIMIT } : {}) },
