@@ -15,6 +15,9 @@ The server uses much less memory, so instances on small machines stop swapping a
   instances this was enough to push it into swap, and every request, even an empty one, took seconds.
 - **For admins:** nothing to do with the Docker image or `chirkle start`. If you start the server yourself with
   `--hooksPool=100`, you can drop it or set 15; a busy instance with RAM to spare can still pass more.
+- **Room groups keep quick changes (web):** naming a new group right after making it could save it with no name,
+  since the two saves could reach the server in either order; they are now sent one after the other. A reload of the
+  groups that ran during a save no longer puts back the groups from before it.
 
 ## 0.10.0 (2026-12-07)
 

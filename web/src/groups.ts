@@ -19,11 +19,15 @@ export function createGroups({ api, store }: { api: Api; store: Store<AppState> 
   /** Saves out now: a live event or load from before they are in mustn't put the old groups back meanwhile. */
   let saving = 0;
   let issued = 0;
+  /** The saves, one at a time in order: two sent at once (New, then its name) could reach the server swapped. */
+  let queue: Promise<unknown> = Promise.resolve();
 
   async function load(s: Scope) {
     const seq = ++issued;
+    // Read while a save is out, the server may answer from before it: that save's own answer is newer.
+    const overlapped = saving > 0;
     const groups = await api.roomGroups(s.signal).catch(() => null);
-    if (groups && s.active && seq === issued && !saving) store.set({ groups });
+    if (groups && s.active && seq === issued && !saving && !overlapped) store.set({ groups });
   }
 
   return {
@@ -56,8 +60,10 @@ export function createGroups({ api, store }: { api: Api; store: Store<AppState> 
       saving++;
       issued++; // a load already out answers from before this
       let kept: RoomGroup[];
+      const sent = queue.then(() => api.saveRoomGroups(groups));
+      queue = sent.catch(() => {});
       try {
-        kept = await api.saveRoomGroups(groups);
+        kept = await sent;
       } catch (e) {
         saving--;
         if (s.active) void load(s);
