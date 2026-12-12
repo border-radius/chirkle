@@ -221,6 +221,53 @@ describe("the Room groups page (§47.1)", () => {
     expect(members).toContain(other.user.id);
     await other.api.unsubscribeAll();
   });
+
+  it("marks a private room with its lock and an Open Air room with its globe, as the sidebar (QA BUG-304)", async () => {
+    const pub = await room(`a-${uniq()}`);
+    const priv = await room(`b-${uniq()}`);
+    const open = await room(`c-${uniq()}`);
+    const patch = (id: string, body: Record<string, unknown>) =>
+      me.api.request(`/api/collections/rooms/records/${id}`, { method: "PATCH", body });
+    await patch(priv.id, { visibility: "private", members: [me.user.id] });
+    await patch(open.id, { visibility: "open" });
+    mount(createGroupsView(context()));
+    const icon = (id: string) => card("")?.querySelector(`li[data-id="${id}"] .grp-hash`);
+    await vi.waitFor(() => expect(icon(open.id)?.classList.contains("i-globe")).toBe(true));
+    expect(icon(pub.id)!.textContent).toBe("#");
+    expect(icon(priv.id)!.classList.contains("i-lock")).toBe(true);
+    expect(icon(priv.id)!.textContent).toBe(" (Private)");
+  });
+
+  it("keeps the people search, what it found and who is picked when the page is drawn again (QA BUG-305)", async () => {
+    const other = await signedUp(`zed-${uniq()}`);
+    const p = await room(`p-${uniq()}`);
+    await me.api.request(`/api/collections/rooms/records/${p.id}`, {
+      method: "PATCH",
+      body: { visibility: "private", members: [me.user.id] },
+    });
+    await me.api.saveRoomGroups([{ id: "g1", name: "G", rooms: [p.id], folded: false }]);
+    mount(createGroupsView(context()));
+    await vi.waitFor(() => expect(card("g1")?.querySelector(".grp-invite-toggle")).toBeTruthy());
+    card("g1")!.querySelector<HTMLButtonElement>(".grp-invite-toggle")!.click();
+    const tab = await vi.waitFor(() =>
+      found([...(card("g1")?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])].find((b) => b.textContent === "Add people")),
+    );
+    tab.click();
+    const search = await vi.waitFor(() => found(card("g1")?.querySelector<HTMLInputElement>("input.grp-search")));
+    search.value = other.user.name;
+    search.dispatchEvent(new Event("input"));
+    const person = () =>
+      [...(card("g1")?.querySelectorAll<HTMLButtonElement>(".grp-person") ?? [])].find((x) => x.textContent?.includes(other.user.name));
+    (await vi.waitFor(() => found(person()))).click();
+    // Any live change draws the page again (here a room's rename).
+    const before = card("g1");
+    await me.api.request(`/api/collections/rooms/records/${p.id}`, { method: "PATCH", body: { name: `q-${uniq()}` } });
+    await vi.waitFor(() => expect(card("g1")).not.toBe(before));
+    expect(card("g1")!.querySelector<HTMLInputElement>("input.grp-search")!.value).toBe(other.user.name);
+    expect(person()?.getAttribute("aria-pressed")).toBe("true");
+    expect(card("g1")!.querySelector(".grp-add")!.textContent).toBe(`Add ${other.user.name} to 1 room`);
+    await other.api.unsubscribeAll();
+  });
 });
 
 describe("Discover (§46)", () => {

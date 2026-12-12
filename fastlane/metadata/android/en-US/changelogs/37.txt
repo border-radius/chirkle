@@ -1,0 +1,1 @@
+Fixes on the server: searching Discover (on the web) by a collection owner's name now finds names in any script, such as Cyrillic or accented letters. Nothing changes in the app.

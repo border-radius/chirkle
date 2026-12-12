@@ -635,7 +635,7 @@ function discover(e) {
        FROM collections c
        LEFT JOIN users u ON u.id = c.owner
        WHERE c.public = TRUE AND c.items > 0
-         ${q ? "AND (c.name_key LIKE {:like} ESCAPE '\\' OR LOWER(COALESCE(u.name, '')) LIKE {:like} ESCAPE '\\')" : ""}
+         ${q ? "AND (c.name_key LIKE {:like} ESCAPE '\\' OR COALESCE(u.name_key, '') LIKE {:like} ESCAPE '\\')" : ""}
          ${sort === "following" ? "AND EXISTS (SELECT 1 FROM collection_subs s2 WHERE s2.collection = c.id AND s2.user = {:me})" : ""}
        ORDER BY ${order}
        LIMIT ${DISCOVER_PAGE + 1} OFFSET ${(page - 1) * DISCOVER_PAGE}`,

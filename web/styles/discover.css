@@ -482,6 +482,15 @@ input.grp-name:focus {
   color: var(--dim);
   text-align: center;
 }
+/* A private room's lock, an Open Air room's globe: in the "#"'s place. */
+.grp-hash.ic {
+  display: flex;
+  justify-content: center;
+}
+.grp-hash.ic::before {
+  width: 0.875rem;
+  height: 0.875rem;
+}
 .grp-room {
   flex: 1;
   min-width: 0;

@@ -65,11 +65,12 @@ export function createGroups({ api, store }: { api: Api; store: Store<AppState> 
       try {
         kept = await sent;
       } catch (e) {
-        saving--;
+        // Only this session's count: stop() zeroed it, and a save from before must not take the next one's below 0.
+        if (scope === s) saving--;
         if (s.active) void load(s);
         throw e;
       }
-      saving--;
+      if (scope === s) saving--;
       if (s.active && store.get().groups === groups) store.set({ groups: kept });
     },
   };

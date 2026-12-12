@@ -138,6 +138,8 @@ test("on a phone, a long room name in the composer's placeholder ends in …, an
   await mine.locator(".body").tap();
   await mine.getByRole("button", { name: "Select" }).tap();
   const bar = page.getByRole("toolbar", { name: "Selected messages" });
+  // Selecting loads on first use (0.9.3): evaluateAll doesn't wait, so wait for the bar's last button first.
+  await expect(bar.getByRole("button", { name: "Cancel" })).toBeVisible();
   const tops = await bar
     .locator("button:visible")
     .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)));

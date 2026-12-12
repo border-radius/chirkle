@@ -2741,3 +2741,73 @@ picture that doesn't load shows the initials" (a file the server doesn't have; f
   yet, a debug build), with the emulator busy; not measured with a release build.
 - On the web, Jump to's "most recent first" is kept in memory: after a reload, rooms are ordered by their last message
   until opened again (§32, as designed).
+
+# QA pass 46 — heavy testing, room groups and Discover, 2026-12-12
+
+All the suites first (`npm run check`, the Playwright e2e suite, the console client's against a real server), then the
+0.10.x features through the API and in Chromium on a fresh `bin/chirkle-server`: room groups (names: lengths, emoji,
+control and bidi characters, 51 groups; links: guests, joining twice, the owner joining, someone taken out and added
+back, a group renamed or remade with the same id, an archived or public room in it, every wrong `days`; adding people:
+yourself, unknown, banned, a DM in the group, someone else's private room put in your own group), Discover (search in
+other scripts and accents, `%`, every odd `page` and `sort`), and the Room groups page (icons, the invite panel, the
+people search under live changes). Numbering continues from BUG-302.
+
+| # | Severity | Area | Summary | Fix in | Status |
+|---|---|---|---|---|---|
+| BUG-303 | Medium | Server, Discover | Searching by owner found nobody whose name has a letter beyond ASCII (Cyrillic, "É"…), even typed exactly | server, web n/a (nothing to change), app n/a (no Discover) | Fixed |
+| BUG-305 | Medium | Web, room groups | Add people: a live change (a message, a rename) emptied the search, its results and hid whom you had picked | web, app n/a (no groups yet) | Fixed |
+| BUG-304 | Low | Web, room groups | The Room groups page showed "#" for every room, private and Open Air ones too (as BUG-300 in Forward) | web, app n/a (no groups yet) | Fixed |
+| BUG-306 | Low | Web, room groups | Logged out and in while a group save was out, your groups stopped following your other tabs until a reload | web, app n/a (no groups yet) | Fixed |
+
+## BUG-303 — Discover didn't find owners by a name beyond ASCII (Medium)
+
+**Steps:** someone named "Ирина" or "Élodie" makes a public collection; in Discover search "Ирина" (or "ирина",
+"élodie"). **Expected:** their collections. **Actual:** "Nothing matches". **Cause:** the query is folded as names are
+(`nameKey`, Unicode), but the owner's name was compared with SQLite's `LOWER()`, which folds ASCII letters only, so
+"Ирина" became "ирина" on one side and stayed "Ирина" on the other; an ASCII part of the name matched. User search had
+the same in QA BUG-55. **Fix:** match the owner's `users.name_key`, folded the same way (`collections.js`). Test:
+`collections.test.ts` "finds a collection by its owner's name with letters beyond ASCII…" (fails without).
+
+## BUG-305 — The group's people search lost under a live change (Medium, Web)
+
+**Steps:** Room groups, a group's invite panel, Add people, search someone and pick them; then anything changes live
+(a message in any room, a room renamed). **Expected:** the search, its results and your pick stay. **Actual:** the page
+is drawn again for any change to the rooms (it holds off only while the search field has the focus, and the pick moved
+it to the button): the field emptied, the list went back to the people you share rooms with, and the one picked
+vanished from sight while "Add … to 1 room" still named them. **Fix:** each panel's query and results are kept across
+redraws (a search still out is asked again), and those picked are listed first (`views/groups.ts`). Test:
+`groups.test.ts` (component) "keeps the people search, what it found and who is picked…".
+
+## BUG-304 — "#" for every room on the Room groups page (Low, Web)
+
+**Steps:** a private and an Open Air room; open Room groups. **Expected:** the lock and the globe, as in the sidebar
+next to it (§23). **Actual:** "#" for all. **Fix:** the row's icon by the room's visibility, with its name for screen
+readers (`views/groups.ts`, `discover.css`). Test: `groups.test.ts` (component) "marks a private room with its lock…".
+
+## BUG-306 — Groups no longer live after logging out during a save (Low, Web)
+
+**Cause:** `stop()` set the count of saves out to 0, and the save from before then took it to -1 when it finished;
+with it non-zero, every live change and reload of your groups was ignored until the page was reloaded. **Fix:** only a
+save of the running session counts down (`groups.ts`). Test: `tests/unit/groups.test.ts` (fails without).
+
+## Test fixed
+
+- `mobile.spec.ts` "a long room name in the composer's placeholder…" measured the selection bar's buttons before the
+  lazily loaded bar had drawn them (0 found, so 0 lines) when the machine was busy; it waits for Cancel now.
+
+## Checked and fine
+
+- Group links: guests preview but can't join; joining again or as the link's owner counts no use; someone taken out of
+  one room is offered only the others and isn't put back, until added back by hand (the route or the members list);
+  a renamed group's link dies and stays dead when a group of the old id is made again; archived, public and DM rooms
+  are never joined; Bob can't invite to (or add himself to) Alice's private room by putting it in a group of his.
+- Discover: `%` and `_` are letters, odd pages answer, a bad sort is a 400.
+- The console client's suite against the server, with its workers on (with `ACCOUNT_CRON=off` the export test waits
+  forever, as expected).
+
+## Noted, not changed
+
+- A banned person's public collections stay in Discover (their messages stay too; a ban ends sessions, it doesn't hide
+  what they made). For a decision.
+- Discover's "Show more" pages by offset: following cards on Popular reorders it, so the next page can repeat or skip
+  one. Rare and harmless; keyset paging would fix it.

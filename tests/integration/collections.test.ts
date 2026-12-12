@@ -670,4 +670,19 @@ describe("Discover (§46)", () => {
     expect(await status(discover(b, { sort: "best" }))).toBe(400);
     expect(await status(client().send("/api/chat/discover", {}))).toBe(401);
   });
+
+  it("finds a collection by its owner's name with letters beyond ASCII, as typed or in any case (QA BUG-303)", async () => {
+    const tag = uniq();
+    const a = await newUser();
+    await a.pb.collection("users").update(a.user.id, { name: `Ирина Élodie ${tag}` });
+    const b = await newUser();
+    const one = await newCollection(a, { public: true, name: `Cats ${tag}` });
+    await save(a, { collection: one.id, file: png("p.png") });
+    for (const q of [`Ирина Élodie ${tag}`, `ирина élodie ${tag}`, `élodie ${tag}`, `ИРИНА ÉLODIE ${tag}`]) {
+      expect(
+        (await discover(b, { q })).items.map((x) => x.id),
+        q,
+      ).toContain(one.id);
+    }
+  });
 });

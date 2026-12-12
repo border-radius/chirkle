@@ -12,6 +12,7 @@ import { errorMessage } from "../api.ts";
 import type { Ctx } from "../context.ts";
 import { clear, h } from "../dom.ts";
 import { type GroupInvite, INVITE_DAYS, type InviteApi, type InviteDays } from "../invite-api.ts";
+import { VISIBILITY, visibilityOf } from "../lib/rooms.ts";
 import type { Room, RoomGroup, User } from "../lib/types.ts";
 import type { View } from "../router.ts";
 import { createScope, type Scope } from "../scope.ts";
@@ -43,6 +44,8 @@ export function createGroupsView({ api, store, groups }: Pick<Ctx, "api" | "stor
   const tabs = new Map<string, Tab>();
   const invites = new Map<string, GroupInvite>();
   const picked = new Map<string, Map<string, User>>();
+  /** Each people tab's search and what it found: the page is redrawn on any live change, which mustn't lose them. */
+  const searches = new Map<string, { q: string; found: User[] | null }>();
   /** What each panel last said (added, or why not). */
   const notes = new Map<string, string>();
   let invitesApi: Promise<InviteApi> | null = null;
@@ -65,6 +68,16 @@ export function createGroupsView({ api, store, groups }: Pick<Ctx, "api" | "stor
   /** Your rooms that the sidebar lists under Rooms or a group: not hidden or archived ones, not DMs. By name. */
   const rooms = (): Room[] => [...roomSections(store.get()).rooms].sort((a, b) => a.name.localeCompare(b.name));
   const nameOf = (g: RoomGroup) => g.name || S.UNTITLED;
+  /** "#", a lock or a globe, as the sidebar says who can see the room (§23, as QA BUG-300 in Forward). */
+  const roomIcon = (r: Room) => {
+    const v = visibilityOf(r);
+    const { label } = VISIBILITY[v];
+    return v === "public"
+      ? h("span", { class: "grp-hash", "aria-hidden": "true" }, "#")
+      : h("span", { class: `grp-hash ic ${v === "open" ? "i-globe" : "i-lock"}`, title: label }, [
+          h("span", { class: "visually-hidden" }, ` (${label})`),
+        ]);
+  };
 
   function save(next: RoomGroup[]) {
     status.textContent = "";
@@ -136,7 +149,7 @@ export function createGroupsView({ api, store, groups }: Pick<Ctx, "api" | "stor
       ]);
       const row = h("li", { draggable: "true", dataset: { id } }, [
         h("span", { class: "grp-grip", "aria-hidden": "true" }),
-        h("span", { class: "grp-hash", "aria-hidden": "true" }, "#"),
+        roomIcon(r),
         h("span", { class: "grp-room" }, r.name),
         select,
       ]);
@@ -339,7 +352,15 @@ export function createGroupsView({ api, store, groups }: Pick<Ctx, "api" | "stor
       for (const r of store.get().rooms.values()) for (const u of r.expand?.members ?? []) if (u.id !== me) seen.set(u.id, u);
       return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name)).slice(0, KNOWN);
     };
-    const search = h("input", { class: "grp-search", type: "search", placeholder: S.SEARCH_PEOPLE, "aria-label": S.SEARCH_PEOPLE_TO_ADD });
+    const kept = searches.get(g.id) ?? { q: "", found: null };
+    searches.set(g.id, kept);
+    const search = h("input", {
+      class: "grp-search",
+      type: "search",
+      value: kept.q,
+      placeholder: S.SEARCH_PEOPLE,
+      "aria-label": S.SEARCH_PEOPLE_TO_ADD,
+    });
     const ul = h("ul", { class: "grp-people" });
     const go = h("button", { type: "button", class: "grp-add" });
     const label = () => {
@@ -349,7 +370,10 @@ export function createGroupsView({ api, store, groups }: Pick<Ctx, "api" | "stor
         inv.rooms.length,
       );
     };
-    const draw = (people: User[]) => {
+    const draw = (found: User[]) => {
+      // Those picked stay in sight (a redraw or another search would hide them), first.
+      const ids = new Set(found.map((u) => u.id));
+      const people = [...[...sel.values()].filter((u) => !ids.has(u.id)), ...found];
       ul.replaceChildren(
         ...people
           .filter((u) => u.id !== me)
@@ -370,7 +394,7 @@ export function createGroupsView({ api, store, groups }: Pick<Ctx, "api" | "stor
                     click: () => {
                       if (on) sel.delete(u.id);
                       else sel.set(u.id, u);
-                      draw(people);
+                      draw(found);
                       label();
                     },
                   },
@@ -391,13 +415,19 @@ export function createGroupsView({ api, store, groups }: Pick<Ctx, "api" | "stor
     search.addEventListener("input", () => {
       clearTimeout(timer);
       const q = search.value.trim();
+      kept.q = search.value;
+      kept.found = null;
       if (!q) return draw(known());
       timer = setTimeout(() => {
         searching?.abort();
         const ask = new AbortController();
         searching = ask;
         api.searchUsers(q, ask.signal).then(
-          (found) => !ask.signal.aborted && draw(found),
+          (found) => {
+            if (ask.signal.aborted) return;
+            kept.found = found;
+            draw(found);
+          },
           () => {},
         );
       }, 200);
@@ -425,7 +455,9 @@ export function createGroupsView({ api, store, groups }: Pick<Ctx, "api" | "stor
       }
       render();
     });
-    draw(known());
+    draw(kept.found ?? known());
+    // Redrawn while its search was out: that answer goes to the old list, so ask again.
+    if (kept.q.trim() && !kept.found) search.dispatchEvent(new Event("input"));
     label();
     return [
       search,

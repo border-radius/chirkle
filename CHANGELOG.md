@@ -4,6 +4,23 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.10.2 (2026-12-12)
+
+Fixes to Discover and Room groups on the web, found in a round of heavy testing (docs/QA.md, QA pass 46).
+
+- **Discover finds owners by any name:** searching for the person who made a collection found nobody whose name has
+  a letter beyond ASCII, such as Cyrillic or "É", even typed exactly as written. It now matches names in any script
+  and any case, as the collection names already did.
+- **Adding people to a group keeps your search:** in a group's **Add people**, anything changing live (a new message,
+  a room renamed) used to empty the search, bring back the default list and hide whoever you had just picked, while
+  the button still named them. The search, its results and your picks now stay, and those picked are listed first.
+- **Room groups shows who can see each room:** private rooms have their lock and Open Air rooms their globe on the Room
+  groups page, as in the sidebar, instead of "#" for every room.
+- **Groups stay live after logging out and in quickly:** logging out while a change to your groups was still being
+  saved could stop your groups from following your other tabs until a reload.
+- **For admins and the apps:** no migration and no change to the API; the Android app and the console client are
+  unchanged.
+
 ## 0.10.1 (2026-12-11)
 
 The server uses much less memory, so instances on small machines stop swapping and slowing down.
