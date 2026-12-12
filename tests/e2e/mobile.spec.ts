@@ -14,10 +14,10 @@ test("on a phone: list → room → send → back to the list", async ({ page })
   await expect(page.locator("kbd:visible")).toHaveCount(0);
 
   await page.getByRole("link", { name: room.name }).tap();
-  await expect(page.locator("header.room-header h1")).toHaveText(`#${room.name}`);
+  await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(`#${room.name}`);
   await expect(page.locator("aside.sidebar")).toBeHidden();
 
-  const form = await page.locator("form.composer").boundingBox();
+  const form = await page.locator(".kept:not([aria-hidden]) form.composer").boundingBox();
   expect(form).not.toBeNull();
   expect(form!.y + form!.height).toBeLessThanOrEqual(844 + 1);
 
@@ -34,7 +34,7 @@ test("on a phone: list → room → send → back to the list", async ({ page })
   await expect(actions).toHaveCSS("opacity", "0");
   await mine.locator(".body").tap();
   await expect(actions).toHaveCSS("opacity", "1");
-  await page.locator("header.room-header h1").tap();
+  await page.locator(".kept:not([aria-hidden]) header.room-header h1").tap();
   await expect(actions).toHaveCSS("opacity", "0");
 
   // BUG-32: another user's long name truncates; their message time stays on screen
@@ -72,7 +72,7 @@ test("on a phone, a tapped message's buttons: on screen, gone when you're done, 
   const last = message(page, "msg 30");
   await last.locator(".body").tap();
   const bar = await last.locator(".actions").boundingBox();
-  const form = await page.locator("form.composer").boundingBox();
+  const form = await page.locator(".kept:not([aria-hidden]) form.composer").boundingBox();
   expect(bar!.y + bar!.height).toBeLessThanOrEqual(form!.y);
 
   // Done with React: focus goes back to its button, which must not keep the buttons up.
@@ -112,7 +112,7 @@ test("on a phone, focusing a text field can't zoom the page in: fields are 16px,
 
   await login(page, ada);
   await page.getByRole("link", { name: room.name }).tap();
-  await expect(page.locator("form.composer textarea")).toBeVisible();
+  await expect(page.locator(".kept:not([aria-hidden]) form.composer textarea")).toBeVisible();
   for (const size of await sizes()) expect(parseFloat(size)).toBeGreaterThanOrEqual(16);
   await page.getByRole("link", { name: "Back to rooms" }).tap();
   await page.locator("button.new-room-toggle").tap();
@@ -129,7 +129,7 @@ test("on a phone, a long room name in the composer's placeholder ends in …, an
   await login(page, ada);
   await page.getByRole("link", { name: room.name }).tap();
   // Browsers ignore text-overflow on a textarea's placeholder: it was cut off mid-word (composer.ts fits it).
-  const box = page.locator("form.composer textarea");
+  const box = page.locator(".kept:not([aria-hidden]) form.composer textarea");
   await expect(box).toHaveAttribute("placeholder", /^Message #quar.*…$/);
 
   // Selecting: Forward, Delete and Cancel on one line (Cancel wrapped onto a line of its own). At the default Medium
@@ -201,13 +201,13 @@ test('on a phone at the Large text size, the room menu, the attach menu and the 
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
   };
-  await page.locator("header.room-header details.menu > summary").click();
+  await page.locator(".kept:not([aria-hidden]) header.room-header details.menu > summary").click();
   await onScreen("header.room-header details.menu[open] .menu-items");
   await page.keyboard.press("Escape");
-  await page.locator("form.composer details.menu > summary").click();
+  await page.locator(".kept:not([aria-hidden]) form.composer details.menu > summary").click();
   await onScreen("form.composer details.menu[open] .menu-items");
   await page.keyboard.press("Escape");
-  await page.locator("form.composer textarea").fill("@");
+  await page.locator(".kept:not([aria-hidden]) form.composer textarea").fill("@");
   await expect(page.locator(".emoji-suggest li").first()).toBeVisible();
   await onScreen(".emoji-suggest");
 });

@@ -109,7 +109,7 @@ test("after a reload, a kept room shows before the server has answered anything,
   // Bob reads elsewhere while Ada writes: the room is prefetched with what she wrote.
   const lobby = await apiRoom(ada);
   await page.locator(`a[href="/r/${lobby.id}"]`).click();
-  await expect(page.locator("header.room-header h1")).toHaveText(`#${lobby.name}`);
+  await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(`#${lobby.name}`);
   await apiSend(ada, room, "unread one");
   await apiSend(ada, room, "unread two");
   await expect.poll(() => kept(page, room.id)).toContain("unread two");
@@ -125,7 +125,7 @@ test("after a reload, a kept room shows before the server has answered anything,
   // Sent once the page is gone: kept live in the room left open (PERF.md §5), it would be in the cache already.
   await apiSend(ada, room, "unread three");
   await expect(message(page, "unread two")).toBeVisible();
-  await expect(page.locator("header.room-header h1")).toHaveText(`#${room.name}`);
+  await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(`#${room.name}`);
   await expect(message(page, "unread three")).toHaveCount(0);
   release();
   await expect(message(page, "unread three")).toBeVisible();
@@ -156,7 +156,7 @@ test("QA BUG-102: a reload into a prefetched room with many unread messages leav
   await apiSend(ada, room, "read already");
   const page = await openRoom(browser, bob, room);
   await page.locator(`a[href="/r/${lobby.id}"]`).click();
-  await expect(page.locator("header.room-header h1")).toHaveText(`#${lobby.name}`);
+  await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(`#${lobby.name}`);
   for (let i = 1; i <= 60; i++) await apiSend(ada, room, `unread ${i}`);
   // A burst is fetched once, and again only 30 s later (QA BUG-108); the counts loaded at start fetch it at once.
   await page.reload();

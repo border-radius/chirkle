@@ -48,8 +48,15 @@ type roomState struct {
 	offset  int    // lines scrolled up from the bottom
 	atTop   bool   // the first line drawn is the window's first (set by View)
 	draft   string
-	newer   bool // the window doesn't reach the latest (gone to a message further back): ↓ loads more, G the latest
-	toNew   bool // opening with unread messages: once the page comes, scrolled to the "New" line
+	newer   bool                // the window doesn't reach the latest (gone to a message further back): ↓ loads more, G the latest
+	toNew   bool                // opening with unread messages: once the page comes, scrolled to the "New" line
+	drawn   map[string]drawnMsg // each message's lines as last drawn, by id (drawMessage)
+}
+
+// drawnMsg: a message's lines and what they were drawn from (drawKey).
+type drawnMsg struct {
+	key   string
+	lines []string
 }
 
 // App is the program's model.
@@ -58,6 +65,7 @@ type App struct {
 	cfg     *config.File
 	site    api.Site
 	st      render.Styles
+	stGen   int // bumped when st changes (drawKey)
 	links   bool
 	w, h    int
 	focus   focus
@@ -323,6 +331,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, a.previewResized()
 	case tea.BackgroundColorMsg:
 		a.st = render.NewStyles(m.IsDark())
+		a.stGen++ // every message is drawn again in the new colours
 		a.compose.SetStyles(textarea.DefaultStyles(m.IsDark()))
 		return a, nil
 	case downloaded, downloadTick:
@@ -1532,6 +1541,8 @@ func (a *App) roomView(w, h int) string {
 }
 
 func (a *App) messageLines(s *roomState, w int, me string) []msgLine {
+	next := make(map[string]drawnMsg, len(s.items))
+	defer func() { s.drawn = next }() // only the messages still in the window stay
 	var lines []msgLine
 	day := ""
 	var prev *api.Message
@@ -1553,8 +1564,9 @@ func (a *App) messageLines(s *roomState, w int, me string) []msgLine {
 		}
 		o := render.Options{Me: me, MyHandle: a.myHandle(), Width: w, Hyperlinks: a.links, FileURL: a.c.FileURL, Styles: a.st, Header: header,
 			Preview: a.previewLines}
-		drawn := render.Lines(o, *m)
+		drawn := a.drawMessage(s, next, o, m)
 		if r := a.room(m.Room); r != nil && !m.Deleted && r.Pinned(m.ID) && len(drawn) > 0 {
+			drawn = slices.Clone(drawn) // the drawn lines are kept: not changed in place
 			// Pinned (§45): said after its first line, the header when it has one.
 			if l := drawn[0]; ansi.StringWidth(l)+10 <= w {
 				drawn[0] = l + a.st.Accent.Render(" · pinned")
@@ -1571,6 +1583,35 @@ func (a *App) messageLines(s *roomState, w int, me string) []msgLine {
 		lines = append(lines, msgLine{a.st.Muted.Render("No messages yet"), -1})
 	}
 	return lines
+}
+
+// drawMessage is render.Lines, kept from the last frame when nothing it is drawn from changed: View runs on every key
+// and event, and wrapping and styling every loaded message each time made typing lag in a long room (~110 ms a frame
+// at 2,000 messages, docs/PERF.md §20). A message with files isn't kept: its pictures' rows are made for each frame
+// (preview.go).
+func (a *App) drawMessage(s *roomState, next map[string]drawnMsg, o render.Options, m *api.Message) []string {
+	if len(m.Files) > 0 || len(m.Local) > 0 {
+		return render.Lines(o, *m)
+	}
+	key := a.drawKey(o, m)
+	if d, ok := s.drawn[m.ID]; ok && d.key == key {
+		next[m.ID] = d
+		return d.lines
+	}
+	lines := render.Lines(o, *m)
+	next[m.ID] = drawnMsg{key, lines}
+	return lines
+}
+
+// drawKey: everything render.Lines draws a message (without files) from: the message as the server sent it, what is
+// only local (sending, refused), the options and the colours.
+func (a *App) drawKey(o render.Options, m *api.Message) string {
+	j, _ := json.Marshal(m)
+	failed := ""
+	if m.Failed != nil {
+		failed = m.Failed.Error()
+	}
+	return fmt.Sprintf("%s\x00%t\x00%s\x00%s\x00%s\x00%d\x00%t\x00%t\x00%d", j, m.Pending, failed, o.Me, o.MyHandle, o.Width, o.Hyperlinks, o.Header, a.stGen)
 }
 
 func centre(s string, w int) string {

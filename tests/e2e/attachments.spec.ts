@@ -568,7 +568,7 @@ test("a forwarded image is the original's: its thumbnail and the viewer load it 
   const dialog = a.getByRole("dialog", { name: "Forward message" });
   await dialog.getByRole("searchbox", { name: "Search rooms and people" }).fill(to.name);
   await dialog.getByRole("button", { name: `# ${to.name}` }).click();
-  await expect(a.locator("header.room-header h1")).toHaveText(`#${to.name}`);
+  await expect(a.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(`#${to.name}`);
   const forwarded = message(a, "look");
   await expect(forwarded).toContainText("Forwarded from Ada");
   expect(await forwarded.getAttribute("data-id")).not.toBe(original);

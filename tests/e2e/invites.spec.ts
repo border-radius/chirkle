@@ -23,7 +23,7 @@ test("an invite link: made in the dialog, opened logged out, joined after loggin
   await a.getByLabel("Room name").fill(name);
   await a.locator("form.new-room .tiles label", { hasText: "Private" }).click();
   await a.getByRole("button", { name: "Create" }).click();
-  await expect(a.locator("header.room-header h1")).toContainText("Private");
+  await expect(a.locator(".kept:not([aria-hidden]) header.room-header h1")).toContainText("Private");
   await send(a, "welcome, everyone");
 
   await headerAction(a, "Room access…");
@@ -48,7 +48,7 @@ test("an invite link: made in the dialog, opened logged out, joined after loggin
   await expect(b).toHaveURL(atPath(new URL(link).pathname));
   await b.getByRole("button", { name: "Join the room" }).click();
 
-  await expect(b.locator("header.room-header h1")).toContainText(`#${name}`);
+  await expect(b.locator(".kept:not([aria-hidden]) header.room-header h1")).toContainText(`#${name}`);
   await expect(b.locator("li.msg", { hasText: "welcome, everyone" })).toBeVisible();
   await expect(b.locator('[data-section="rooms"] li', { hasText: name })).toHaveCount(1);
 

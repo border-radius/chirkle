@@ -420,9 +420,12 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
     const n = unreadCount(s, r);
     const at = mentioned(s, r) ? (s.mentions.get(r.id) ?? 0) : 0;
     const from = at ? (s.mentionsFrom.get(r.id) ?? []) : [];
-    // What the row and its button depend on (rowAction reads the user and, when archived, hidden).
+    // What the row and its button depend on (rowAction reads the user and, when archived, hidden). Of the user, only who
+    // it is and whether a moderator (canManage, otherMember): the session's renewal after a reload replaces the user
+    // object, which rebuilt every row of the list (PERF.md §20).
     const faces = from.map((u) => `${u.id}:${u.name}:${u.avatar}`).join();
-    const sig = [r, section, n, current, s.user, section === "archived" && s.hidden.has(r.id), at, faces];
+    const who = s.user ? `${s.user.id}:${s.user.moderator ? 1 : 0}` : "";
+    const sig = [r, section, n, current, who, section === "archived" && s.hidden.has(r.id), at, faces];
     const hit = rows.get(r.id);
     if (hit?.sig.every((v, i) => v === sig[i])) return hit.el;
     const other = r.kind === "dm" ? otherMember(r, s.user) : undefined;

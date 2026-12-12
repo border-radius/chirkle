@@ -113,7 +113,7 @@ test("collections: make one, save from the chat, follow, see what's new, attach 
 
   // Bob attaches from the collection: the message shows it with a badge that links to it.
   await b.goto(`/r/${room.id}`);
-  await b.locator("form.composer summary").click();
+  await b.locator(".kept:not([aria-hidden]) form.composer summary").click();
   await b.getByRole("button", { name: "From collection" }).click();
   const picker = b.getByRole("dialog", { name: "Attach from collections" });
   // The collections are chips, as the app's, the first one chosen.
@@ -123,7 +123,7 @@ test("collections: make one, save from the chat, follow, see what's new, attach 
   await picker.getByRole("button", { name: "dog.png" }).click();
   await picker.getByRole("button", { name: "Attach 1" }).click();
   await expect(b.locator(".tray-item")).toContainText("From a collection");
-  await b.locator("form.composer").screenshot({ path: "test-results/collection-tray.png" });
+  await b.locator(".kept:not([aria-hidden]) form.composer").screenshot({ path: "test-results/collection-tray.png" });
   await composer(b).fill("from Ada's pets");
   await composer(b).press("Enter");
   const sent = message(b, "from Ada's pets");
@@ -289,7 +289,7 @@ test("collections: the page follows changes; renaming, removing and the dialogs 
     a,
     Array.from({ length: 10 }, (_, i) => ({ name: `f${i}.png`, mimeType: "image/png", buffer: Buffer.from(PNG) })),
   );
-  await a.locator("form.composer summary").click();
+  await a.locator(".kept:not([aria-hidden]) form.composer summary").click();
   await a.getByRole("button", { name: "From collection" }).click();
   await expect(a.getByRole("dialog", { name: "Attach from collections" })).toContainText("The message has all the files it can take.");
   await a.keyboard.press("Escape");
@@ -416,7 +416,7 @@ test("collections: a video with no poster attaches as a tile, and the room stays
   const res = await fetch(`${E2E_BASE}/api/chat/items`, { method: "POST", headers: { authorization: ada.token }, body: form });
   expect(res.ok).toBe(true);
   const a = await openRoom(browser, ada, room);
-  await a.locator("form.composer summary").click();
+  await a.locator(".kept:not([aria-hidden]) form.composer summary").click();
   await a.getByRole("button", { name: "From collection" }).click();
   const picker = a.getByRole("dialog", { name: "Attach from collections" });
   await picker.getByRole("button", { name: "clip.mp4, video" }).click();
@@ -429,6 +429,6 @@ test("collections: a video with no poster attaches as a tile, and the room stays
   await expect(sent.locator(".att-file")).toHaveCount(0);
   await expect(sent.locator(".att-broken")).toBeVisible();
   await expect(a.getByRole("button", { name: "Jump to latest" })).toBeHidden();
-  const gap = () => a.locator("ol.messages").evaluate((l) => l.scrollHeight - l.scrollTop - l.clientHeight);
+  const gap = () => a.locator(".kept:not([aria-hidden]) ol.messages").evaluate((l) => l.scrollHeight - l.scrollTop - l.clientHeight);
   await expect.poll(gap).toBeLessThan(40);
 });

@@ -9,7 +9,7 @@ async function domCount(page: Page) {
 
 /** The first message in the window, and where it will sit on screen once the list is scrolled to the top. */
 async function firstAtTop(page: Page) {
-  return page.locator("ol.messages").evaluate((list) => {
+  return page.locator(".kept:not([aria-hidden]) ol.messages").evaluate((list) => {
     const li = list.querySelector<HTMLElement>("li.msg")!;
     const y = li.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
     return { id: li.dataset.id!, text: li.querySelector(".body")!.textContent, y };
@@ -17,7 +17,7 @@ async function firstAtTop(page: Page) {
 }
 
 const yOf = (page: Page, id: string) =>
-  page.locator("ol.messages").evaluate((list, msgId) => {
+  page.locator(".kept:not([aria-hidden]) ol.messages").evaluate((list, msgId) => {
     const li = list.querySelector<HTMLElement>(`li.msg[data-id="${msgId}"]`);
     return li ? li.getBoundingClientRect().top - list.getBoundingClientRect().top : null;
   }, id);
@@ -29,7 +29,7 @@ test("scroll back through 2000 messages to the first one and return to live", as
   const room = await apiRoom(ada);
   seed(room, ada, TOTAL);
   const a = await openRoom(browser, ada, room);
-  const list = a.locator("ol.messages");
+  const list = a.locator(".kept:not([aria-hidden]) ol.messages");
 
   await expect(messages(a)).toHaveCount(50);
   await expect(messages(a).last().locator(".body")).toHaveText(`history ${TOTAL}`);

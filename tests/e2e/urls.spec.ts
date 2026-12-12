@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { apiRoom, apiSend, apiUser, atPath, login, message, test } from "./fixtures.ts";
 
-const title = (page: import("@playwright/test").Page) => page.locator("header.room-header h1");
+const title = (page: import("@playwright/test").Page) => page.locator(".kept:not([aria-hidden]) header.room-header h1");
 
 test("pages are paths: opened directly, followed in the app without reloading, Back and Forward work (§7.1)", async ({ page }) => {
   const ada = await apiUser("Ada");

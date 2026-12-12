@@ -4,6 +4,27 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.10.3 (2026-12-12)
+
+Speed: going back to a room you just left is about three times faster on the web, a burst of incoming messages costs
+the web half the work, the console client no longer lags while typing in a long room, and the server does more on the
+same CPU (docs/PERF.md §20).
+
+- **Back to a recent room, at once:** the last three rooms you left were kept live, but going back made the browser
+  restyle and lay out every message again. They now keep their layout while hidden, so going back to one takes about
+  a third of the time it did (66 against 200 ms on a slow phone, measured). Browsers without `content-visibility`
+  (Safari before 18) work as before.
+- **Less work for incoming messages:** 60 messages arriving in a burst kept the page busy about half as long, and the
+  tab's unread icon is drawn once per count instead of on every change.
+- **A faster reload:** after a reload the room list no longer rebuilds every row once your session is renewed.
+- **The console client types smoothly in long rooms:** every key redrew and re-wrapped every loaded message, about a
+  tenth of a second per key with 2,000 messages scrolled back. Messages are now drawn once and kept until they change
+  (ten times faster).
+- **The server:** room pages no longer look up the room again for each reply with reactions they show. Under heavy
+  load on one CPU this did about 8% more requests a second, with sends, reactions and live messages about a fifth
+  faster.
+- **For admins and the apps:** no migration and no change to the API. The Android app is unchanged.
+
 ## 0.10.2 (2026-12-12)
 
 Fixes to Discover and Room groups on the web, found in a round of heavy testing (docs/QA.md, QA pass 46).

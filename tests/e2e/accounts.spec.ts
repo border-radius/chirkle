@@ -65,7 +65,7 @@ test("an unsent message survives a reload; entering a room puts the caret in the
   await expect(composer(page)).toBeFocused();
 
   await page.locator("aside.sidebar").getByRole("link", { name: two.name }).click();
-  await expect(page.locator("header.room-header h1")).toHaveText(`#${two.name}`);
+  await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(`#${two.name}`);
   await expect(composer(page)).toBeFocused();
   await expect(composer(page)).toHaveValue("");
   await page.goBack();
@@ -121,7 +121,7 @@ test("scrolled up, 'Jump to latest' takes you back down; a forward confirmation 
   const page = await openRoom(browser, ada, room);
   const jump = page.getByRole("button", { name: "Jump to latest" });
   await expect(jump).toBeHidden();
-  await page.locator("ol.messages").evaluate((el) => el.scrollTo(0, 0));
+  await page.locator(".kept:not([aria-hidden]) ol.messages").evaluate((el) => el.scrollTo(0, 0));
   await expect(jump).toBeVisible();
   await jump.click();
   await expect(jump).toBeHidden();

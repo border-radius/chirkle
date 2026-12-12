@@ -14,7 +14,7 @@ test("markup in messages renders as text and never runs, after sending and after
   await send(a, IMG);
   for (const page of [a, b]) {
     await expect(message(page, IMG)).toBeVisible();
-    await expect(page.locator("ol.messages img, ol.messages svg, ol.messages script")).toHaveCount(0);
+    await expect(page.locator(".kept:not([aria-hidden]) ol.messages img, ol.messages svg, ol.messages script")).toHaveCount(0);
     await expect(page.locator("li.msg .author").first()).toHaveText("<b>Ada</b>");
   }
 
@@ -24,8 +24,8 @@ test("markup in messages renders as text and never runs, after sending and after
   await expect(message(b, SVG)).toBeVisible();
 
   for (const page of [a, b]) {
-    await expect(page.locator("ol.messages img, ol.messages svg, ol.messages script")).toHaveCount(0);
-    await expect(page.locator("header.room-header h1")).toHaveText(`#${room.name}`);
+    await expect(page.locator(".kept:not([aria-hidden]) ol.messages img, ol.messages svg, ol.messages script")).toHaveCount(0);
+    await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(`#${room.name}`);
     expect(await page.evaluate(() => (window as { __pwned?: number }).__pwned)).toBeUndefined();
   }
 });

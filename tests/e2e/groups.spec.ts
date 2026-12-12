@@ -54,7 +54,7 @@ test("room groups: make one, move rooms in, it heads the sidebar; its link joins
   await b.goto(link);
   await expect(b.getByRole("heading", { name: "Join Club" })).toBeVisible();
   await b.getByRole("button", { name: "Join all 2 rooms" }).click();
-  await expect(b.locator("header.room-header h1")).toContainText(one.name);
+  await expect(b.locator(".kept:not([aria-hidden]) header.room-header h1")).toContainText(one.name);
   await expect(b.locator(`[data-room-id="${two.id}"]`)).toBeVisible();
 
   // Pressed again, the groups button goes back.

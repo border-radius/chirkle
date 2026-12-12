@@ -26,7 +26,7 @@ test("unread badges (§18): live count, cleared by opening the room, kept across
   await expect(row2.locator(".badge, .dot")).toHaveText("2 unread");
 
   await row.getByRole("link").click();
-  await expect(b.locator("ol.messages")).toContainText("two");
+  await expect(b.locator(".kept:not([aria-hidden]) ol.messages")).toContainText("two");
   await expect(row2.locator(".badge, .dot")).toHaveCount(0, { timeout: 3_000 });
 
   // Back in the lobby: nothing unread, and new messages count again.
@@ -46,7 +46,7 @@ test("QA: scrolled up in history, a new message stays unread until you scroll do
   const row = b.locator(`li[data-room-id="${room.id}"]`);
   // Leaving the room inside the app (not a page load, which would drop a read still being batched).
   const toLobby = () => b.locator(`li[data-room-id="${lobby.id}"]`).getByRole("link").click();
-  await b.locator("ol.messages").evaluate((el) => (el.scrollTop = 0));
+  await b.locator(".kept:not([aria-hidden]) ol.messages").evaluate((el) => (el.scrollTop = 0));
   await apiSend(ada, room, "unseen");
   await expect(b.locator("button.new-messages")).toBeVisible();
   await b.waitForTimeout(1_500); // longer than the read batching
@@ -55,7 +55,7 @@ test("QA: scrolled up in history, a new message stays unread until you scroll do
 
   // Back in the room and down to the bottom: read.
   await row.getByRole("link").click();
-  await expect(b.locator("ol.messages")).toContainText("unseen");
+  await expect(b.locator(".kept:not([aria-hidden]) ol.messages")).toContainText("unseen");
   await toLobby();
   await expect(row.locator(".badge, .dot")).toHaveCount(0);
 });
@@ -72,7 +72,7 @@ test("§18.5: clicking a room with a badge opens it at the first unread message,
   await expect(row.locator(".badge, .dot")).toHaveText("25 unread", { timeout: 3_000 });
 
   await row.getByRole("link").click();
-  const list = b.locator("ol.messages");
+  const list = b.locator(".kept:not([aria-hidden]) ol.messages");
   const line = list.locator("li.new-line");
   await expect(line).toBeVisible();
   await expect(line).toHaveText("New");
@@ -95,7 +95,7 @@ test("§18.3: opening a room reads only what is on screen; scrolling down reads 
   const toLobby = () => b.locator(`li[data-room-id="${lobby.id}"]`).getByRole("link").click();
 
   await row.getByRole("link").click();
-  const list = b.locator("ol.messages");
+  const list = b.locator(".kept:not([aria-hidden]) ol.messages");
   await expect(list.locator("li.msg", { hasText: /unread 1\b/ })).toBeInViewport();
   await expect(list.locator("li.msg", { hasText: "unread 25" })).not.toBeInViewport();
   // 2026-11-02: open, it keeps its badge and its place at the top while messages below are unread, the badge coming

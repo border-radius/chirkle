@@ -172,7 +172,7 @@ was changed:
   browser reports it, instead of measuring rows after each render and on each scroll event.
 - **One listener per event on the message list** (`views/room/messages.ts`): buttons say what they do (`data-act`);
   toolbars are cloned from one built per kind; an author's menu is made when first opened.
-- **Rooms kept** (`app.ts` `withSidebar`, DESIGN.md §7.5): the last 3 rooms you left stay mounted out of the page, live;
+- **Rooms kept** (`app.ts` `withSidebar`, DESIGN.md §7.5): the last 3 rooms you left stay mounted out of the page (hidden in it since §20), live;
   going back to one shows it as it was, nothing fetched or drawn again.
 - **A room's page asked for early** (`prefetch.ts` `hint`): on pressing its link, or after the pointer rests on it for
   120 ms; the room starts from that request.
@@ -730,3 +730,69 @@ crons. On one core those run one at a time whatever the pool, so 100 warm runtim
 So the Dockerfile, `scripts/start.mjs`, `scripts/service.mjs`, `scripts/dev.mjs`, the tests' server and the deploy docs
 use 15, the server's own default. Admission (§14) then has 12 slots. A busy instance with RAM to spare can still pass
 more.
+
+## 20. 2026-12-12: an audit of all four (server, web, app, console)
+
+Each measured with its own harness on this machine (§1, §4, §6.1; the console by a Go benchmark), the server also with
+`CHIRKLE_PPROF` CPU profiles, the web with Chrome traces (style invalidations and JS stacks, mapped through the build's
+source maps). What was found and changed:
+
+- **Server: expanded replies looked their room up again.** A page's enrich hook leaves the messages of the rooms the
+  route checked to the route (§2.1), by the request's info. PocketBase hands the expanded records' enrich events a
+  shallow copy of that info (`apis.expandFetch`), so every expanded reply with reactions or a reply of its own missed the
+  mark and ran `keepToRoom`, which read its room (`visibleRoom`). The mark is now keyed by the request's query map, which
+  the copy shares (`server/enrich.go` `checkKey`). In a page-only profile `visibleRoom` went from 8.8% of the CPU to 2.3%
+  (the route's own check), `keepToRoom` from 6.5% to nothing.
+- **Web: a room you go back to was restyled and laid out whole.** A kept room (§5) was taken out of the page when you
+  left it, and the browser drops the styles and layout of what leaves the page: going back recalculated the style of
+  every element in it (~140 ms at 4×) and laid it all out (~55 ms). Parked rooms now stay in the page under
+  `content-visibility: hidden` (out of the flow, behind the pane, `aria-hidden`), which keeps both
+  (`app.ts` `setParked`); browsers without it (Safari before 18) take the room out as before. CSS queries for "the
+  room" now say which: `.kept:not([aria-hidden])` (the e2e fixtures, `scripts/profile-web.ts`).
+- **Web: the room list rebuilt every row after a reload.** A row is kept while what it shows is the same, and the user
+  object was part of that: the session's renewal after a reload replaces it, so all rows were made and laid out again.
+  Rows now depend on the user's id and moderator flag only (`views/rooms.ts`).
+- **Web: the unread favicon** is drawn and encoded once per count (`favicon-badge.ts`), not on every change back to a
+  count it showed before.
+- **Console: every frame drew every loaded message.** View runs on every key and event, and wrapped and styled the
+  whole window each time: 3 ms at 50 messages, 29 ms at 500, 114 ms at 2,000 (`BenchmarkView`), so typing lagged in a
+  room scrolled far back. Each message's lines are now kept until what they are drawn from changes
+  (`internal/ui/app.go` `drawMessage`; not messages with files, whose pictures' rows are made per frame): 0.9 / 3.5 /
+  11 ms, half of it the cache key's JSON.
+
+Numbers, before and after, this machine (runs vary by 10–30%, §5):
+
+| Web (§4, 4× CPU, two runs each) | Before | After |
+|---|---|---|
+| Switch back to one of the last 3 rooms (median) | 224 / 200 ms | 66 / 69 ms |
+| 60 incoming messages: long tasks | 2,043 / 1,704 ms | 948 / 942 ms |
+| Reload: messages shown | 1,269 / 1,242 ms | 1,112 / 1,111 ms |
+| Cold load, first visits, scrolling | | within noise |
+
+| Server (§6.1: 200 users, think 1 s, arrive 5 s, 90 s, one CPU, `--files=off`; one run each) | Before | After |
+|---|---|---|
+| Actions a second | 126.5 | 136.6 |
+| Send, p50 / p95 | 683 / 2,480 ms | 574 / 1,947 ms |
+| React, p50 / p95 | 686 / 2,679 ms | 500 / 1,915 ms |
+| Mark read + unread, p50 / p95 | 1,616 / 4,548 ms | 1,318 / 3,594 ms |
+| Live delivery to all 200, p50 / p95 | 1,000 / 3,748 ms | 795 / 2,924 ms |
+| Peak memory | 510 MB | 491 MB |
+
+Found and left, for later:
+
+- **Where the server's CPU goes under overload** (the run above, 30 s profile): the JS hooks of the writes (send,
+  react; `vmsPool`) ~24–30%, PocketBase's `?expand=` on pages ~20% (each relation is fetched with its collection's view
+  rule parsed again, and records are built field by field), GC ~4–12%, unread counts ~7%. Expanding a page's authors,
+  replies and rooms in Go (the route has already checked the room) and moving reactions to Go are the next steps;
+  both change what the access tests cover.
+- **A `304` costs the server a whole page**: `tagged` builds and hashes the page to compare tags. It saves bytes, not
+  CPU.
+- **The Android app sends no `If-None-Match`**: pages and the room list come in full each time (the web gets `304`s,
+  §16). The app's lists are keyed and typed, its JSON is parsed off the main thread, and its Compose classes are
+  declared stable (`compose-stability.conf`); the emulator here has no KVM, so its timings weren't measured.
+- **The reload is still slower than §16 measured** (1.1 s against 0.7 s at 4×), and so is the cold load's room list.
+  With no history on this machine to bisect, it wasn't pinned down; the trace's biggest single costs are the room's
+  first layout and the room list's rows.
+- **The frosted glass** (`backdrop-filter` on the header pill, the composer and the pills, the redesign) makes every
+  frame that changes the list under it paint and blur again: about a third of the burst's main-thread time is paint,
+  layerizing and the hover hit test Chrome runs after each layout. A design question, not changed.

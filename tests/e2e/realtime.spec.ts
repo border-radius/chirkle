@@ -22,9 +22,9 @@ test("two users chat live; a delete becomes a placeholder for everyone and stays
   const placeholder = a.locator("li.msg.deleted");
   await expect(placeholder.locator(".body")).toHaveText("Message deleted", { timeout: 1_000 });
   await expect(placeholder.locator(".author")).toHaveText("Bob");
-  await expect(a.locator("ol.messages")).not.toContainText("oops, wrong room");
+  await expect(a.locator(".kept:not([aria-hidden]) ol.messages")).not.toContainText("oops, wrong room");
 
   await a.reload();
   await expect(a.locator("li.msg.deleted .body")).toHaveText("Message deleted");
-  await expect(a.locator("ol.messages")).not.toContainText("oops, wrong room");
+  await expect(a.locator(".kept:not([aria-hidden]) ol.messages")).not.toContainText("oops, wrong room");
 });

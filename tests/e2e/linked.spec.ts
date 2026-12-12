@@ -98,9 +98,15 @@ test("a shared room: messages both ways live, people from the other instance say
     .not.toBe("");
 
   const annPage = await openRoom(browser, ann, room, A.url);
-  await expect(annPage.locator("header.room-header .shared-badge")).toHaveAttribute("aria-label", `Shared with ${B.host}`);
+  await expect(annPage.locator(".kept:not([aria-hidden]) header.room-header .shared-badge")).toHaveAttribute(
+    "aria-label",
+    `Shared with ${B.host}`,
+  );
   const bobPage = await openRoom(browser, bob, { id: mirrorId, name: `${room.name} (A)` }, B.url);
-  await expect(bobPage.locator("header.room-header .shared-badge")).toHaveAttribute("aria-label", `Shared with ${A.host}`);
+  await expect(bobPage.locator(".kept:not([aria-hidden]) header.room-header .shared-badge")).toHaveAttribute(
+    "aria-label",
+    `Shared with ${A.host}`,
+  );
 
   await send(bobPage, "hello from B");
   const there = message(annPage, "hello from B");
@@ -126,8 +132,11 @@ test("a DM by address: name@host in New message (§33.5)", async ({ browser }) =
   await expect(found).toBeVisible({ timeout: 15_000 });
   await expect(found).toHaveAttribute("title", `On ${B.host}`);
   await found.click();
-  await expect(annPage.locator("header.room-header h1")).toContainText(`${bob.name} (B)`);
-  await expect(annPage.locator("header.room-header .shared-badge")).toHaveAttribute("aria-label", `Shared with ${B.host}`);
+  await expect(annPage.locator(".kept:not([aria-hidden]) header.room-header h1")).toContainText(`${bob.name} (B)`);
+  await expect(annPage.locator(".kept:not([aria-hidden]) header.room-header .shared-badge")).toHaveAttribute(
+    "aria-label",
+    `Shared with ${B.host}`,
+  );
   await send(annPage, "hi Bob, from A");
 
   const bobPage = await openRoom(browser, bob, await apiRoom(bob, `lobby-${uniq()}`, B.url), B.url);

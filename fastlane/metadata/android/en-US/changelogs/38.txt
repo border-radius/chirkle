@@ -1,0 +1,1 @@
+Speed release. The server answers faster under load, so the app gets its pages and live messages sooner on busy instances. Nothing else changes in the app.

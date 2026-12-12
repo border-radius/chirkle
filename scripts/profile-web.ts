@@ -138,6 +138,7 @@ try {
   results.warmMessagesMs = Math.round(warm.messages ?? 0);
   await sleep(3000);
 
+  // A parked room (app.ts) stays in the page, hidden: the lists queried below are the open room's.
   results.switchFirstP50Ms = median(await switches(page, rooms.slice(60, 75)));
   for (const id of rooms.slice(80, 83)) await switchTo(page, id);
   results.switchKeptP50Ms = median(
@@ -151,7 +152,7 @@ try {
   await switchTo(page, busy);
   await sleep(500);
   const scroll = await page.evaluate(async () => {
-    const list = document.querySelector<HTMLElement>("ol.messages")!;
+    const list = document.querySelector<HTMLElement>('ol.messages:not([style*="content-visibility"] ol)')!;
     const frames: number[] = [];
     let last = performance.now();
     const t0 = last;
@@ -170,7 +171,7 @@ try {
 
   // A burst at the live bottom: how long the page is busy for it.
   await page.evaluate(() => {
-    const list = document.querySelector<HTMLElement>("ol.messages")!;
+    const list = document.querySelector<HTMLElement>('ol.messages:not([style*="content-visibility"] ol)')!;
     list.scrollTop = list.scrollHeight;
     const w = window as unknown as { __busy: number };
     w.__busy = 0;
@@ -198,7 +199,7 @@ async function switchTo(page: Page, id: string): Promise<number> {
     a.scrollIntoView();
     const t0 = performance.now();
     a.click();
-    const list = () => document.querySelector("ol.messages");
+    const list = () => document.querySelector('ol.messages:not([style*="content-visibility"] ol)');
     const done = () =>
       location.pathname === `/r/${id}` && list()?.querySelector("li[data-id]") && list()?.getAttribute("aria-busy") !== "true";
     while (!done()) await new Promise((r) => requestAnimationFrame(r));

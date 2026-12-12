@@ -132,7 +132,7 @@ test("turned on in the profile: a DM and a reply to you pop up in a background t
 
   await page.evaluate(() => (window as unknown as { made: { click(): void }[] }).made[1]!.click());
   await expect(page).toHaveURL(atPath(`/r/${dm.id}/m/${psst.id}`));
-  await expect(page.locator("ol.messages li.msg", { hasText: "psst" })).toBeVisible();
+  await expect(page.locator(".kept:not([aria-hidden]) ol.messages li.msg", { hasText: "psst" })).toBeVisible();
   await expect.poll(async () => (await popups(page))[1]!.closed).toBe(true);
 
   // Off again (from the header, not a reload: the recorder stays): silent.

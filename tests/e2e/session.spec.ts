@@ -6,11 +6,11 @@ test("a reload keeps the session; logging out guards rooms even via the back but
   const room = await apiRoom(ada);
   await login(page, ada);
   await page.goto(`/r/${room.id}`);
-  await expect(page.locator("header.room-header h1")).toHaveText(`#${room.name}`);
+  await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(`#${room.name}`);
 
   await page.reload();
   await expect(page).toHaveURL(atPath(`/r/${room.id}`));
-  await expect(page.locator("header.room-header h1")).toHaveText(`#${room.name}`);
+  await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(`#${room.name}`);
   await expect(page.locator(".app-bar:visible, .side-foot")).toContainText("Ada");
 
   await logOut(page);
@@ -21,7 +21,7 @@ test("a reload keeps the session; logging out guards rooms even via the back but
   // Back to the (public) room: as a guest it is out of reach.
   await page.goBack();
   await expect(page.getByText("This room doesn't exist.")).toBeVisible();
-  await expect(page.locator("ol.messages")).toHaveCount(0);
+  await expect(page.locator(".kept:not([aria-hidden]) ol.messages")).toHaveCount(0);
 });
 
 test("tabs share the session: a logout or a login as someone else in one tab is followed by the others", async ({ page, context }) => {
@@ -35,7 +35,7 @@ test("tabs share the session: a logout or a login as someone else in one tab is 
 
   await logOut(page);
   await expect(other).toHaveURL(atPath("/"));
-  await expect(other.locator("ol.messages")).toHaveCount(0);
+  await expect(other.locator(".kept:not([aria-hidden]) ol.messages")).toHaveCount(0);
 
   await login(page, bob);
   await expect(other).toHaveURL(atPath("/"));

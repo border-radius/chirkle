@@ -35,7 +35,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(await seriousViolations(a), "quote").toEqual([]);
 
     // Ada replies to a message far back in history, then follows Bob's quote of it from the bottom.
-    await a.locator("header.room-header summary").click();
+    await a.locator(".kept:not([aria-hidden]) header.room-header summary").click();
     await a.locator(".menu-items").getByRole("button", { name: "Jump to beginning" }).click();
     const old = message(a, /^old 2$/);
     await old.hover();

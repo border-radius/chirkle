@@ -62,7 +62,23 @@ interface Panes {
 const KEPT_ROOMS = 3;
 
 /**
- * The sidebar and a pane beside it. With `keeps` (rooms), a room you leave for another is kept out of the page, live
+ * Parked rooms stay in the page, under `content-visibility: hidden`, where the browser supports it: their styles and
+ * layout are kept, so coming back restyles and lays out only what changed meanwhile. Taken out of the page, a room's
+ * every element was restyled and laid out again on its return: ~200 ms of a switch back at 4× CPU (PERF.md §20).
+ * Behind the pane's own background (z-index), out of the flow, and the same size as the room on show, so that showing
+ * it again changes no box. Browsers without it (Safari before 18) take the room out of the page, as before.
+ */
+const HIDE_IN_PLACE = typeof CSS !== "undefined" && CSS.supports?.("content-visibility", "hidden");
+const PARKED_STYLE = { position: "absolute", inset: "0", "z-index": "-1", "content-visibility": "hidden" };
+/** Parked: also out of the accessibility tree (aria-hidden), and so out of the tests' role and label queries. */
+const setParked = (el: HTMLElement, on: boolean) => {
+  for (const [k, v] of Object.entries(PARKED_STYLE)) el.style.setProperty(k, on ? v : "");
+  if (on) el.setAttribute("aria-hidden", "true");
+  else el.removeAttribute("aria-hidden");
+};
+
+/**
+ * The sidebar and a pane beside it. With `keeps` (rooms), a room you leave for another is kept, hidden (setParked), live
  * (View.park), for the last KEPT_ROOMS: going back puts it back as it was, with what came meanwhile, nothing fetched or
  * built again (PERF.md §5). Not one opened at a message (/r/:id/m/:msgId), which goes to it.
  */
@@ -114,12 +130,16 @@ function withSidebar(panes: Panes, sidebar: () => View, main: () => View, layout
         current = params;
         if (!keepable(left) || !keepable(params) || left.id === params.id || !pane.park) return fresh();
         pane.park();
-        at.remove();
+        if (HIDE_IN_PLACE) {
+          content.style.position = "relative"; // what a parked room is placed in
+          setParked(at, true);
+        } else at.remove();
         parked.set(left.id!, { view: pane, at });
         const back = parked.get(params.id!);
         parked.delete(params.id!);
         if (back) {
-          content.append(back.at);
+          if (HIDE_IN_PLACE) setParked(back.at, false);
+          else content.append(back.at);
           pane = back.view;
           at = back.at;
         }

@@ -39,6 +39,6 @@ test("a slow fetch shows a thin line over the room list and over the room (§7.9
   await expect(roomBar).toHaveClass(/\bon\b/);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/room.png` });
   pageIn();
-  await expect(page.locator("ol.messages li.msg")).toContainText("hello");
+  await expect(page.locator(".kept:not([aria-hidden]) ol.messages li.msg")).toContainText("hello");
   await expect(roomBar).not.toHaveClass(/\bon\b/);
 });

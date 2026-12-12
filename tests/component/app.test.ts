@@ -25,6 +25,8 @@ describe("app boot (§7.1)", () => {
     vi.restoreAllMocks();
   });
 
+  /** In the room on show: a room left for another stays in the page, hidden (app.ts, PERF.md §20). */
+  const shown = <E extends Element = Element>(sel: string) => root.querySelector<E>(`.kept:not([aria-hidden]) ${sel}`);
   /** The app bar's link to your profile: shown only while logged in. */
   const meLink = () => root.querySelector("header.app-bar a.me-link");
   const logoutButton = () => [...root.querySelectorAll("button")].find((b) => b.textContent === "Log out");
@@ -79,7 +81,7 @@ describe("app boot (§7.1)", () => {
     expect(msg.querySelector(".reactions .reaction")!.getAttribute("title")).toBe("Ada reacted with 👍"); // in the window: no lookup needed
     expect(root.querySelector("form.composer")).toBeNull();
     expect(root.querySelector("footer .guest-banner a[href='/login']")).not.toBeNull();
-    expect(root.querySelector("header.room-header h1")!.textContent).toContain("Open Air");
+    expect(shown("header.room-header h1")!.textContent).toContain("Open Air");
     root.querySelector<HTMLElement>("header.room-header summary")!.click();
     const items = [...root.querySelectorAll("header.room-header .menu-items button")].map((b) => b.textContent);
     expect(items).toEqual(["Jump to beginning"]);
@@ -102,7 +104,7 @@ describe("app boot (§7.1)", () => {
     root.querySelector<HTMLInputElement>('input[name="password"]')!.value = ada.password;
     root.querySelector("form")!.requestSubmit();
     await vi.waitFor(() => expect(location.pathname).toBe(`/r/${pub.id}`));
-    await vi.waitFor(() => expect(root.querySelector("header.room-header h1")?.textContent).toBe(`#${pub.name}`));
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${pub.name}`));
     expect(root.querySelector("form.composer")).not.toBeNull();
     await api.unsubscribeAll();
   });
@@ -235,14 +237,14 @@ describe("app boot (§7.1)", () => {
     const r2 = await api.createRoom(`two-${newId()}`);
     history.replaceState(null, "", `/r/${r1.id}`);
     app = startApp({ api, root });
-    await vi.waitFor(() => expect(root.querySelector("header.room-header h1")?.textContent).toBe(`#${r1.name}`));
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${r1.name}`));
     const sidebar = root.querySelector("aside.sidebar")!;
     expect(sidebar.querySelector('nav[aria-label="Rooms"]')).not.toBeNull();
     await vi.waitFor(() => expect(sidebar.querySelector(`a[href="/r/${r1.id}"]`)?.getAttribute("aria-current")).toBe("page"));
     expect(root.querySelector("form.composer")).not.toBeNull();
 
     visit(`/r/${r2.id}`);
-    await vi.waitFor(() => expect(root.querySelector("header.room-header h1")?.textContent).toBe(`#${r2.name}`));
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${r2.name}`));
     expect(app.store.get().activeRoomId).toBe(r2.id);
     await api.unsubscribeAll();
   });
@@ -277,7 +279,7 @@ describe("app boot (§7.1)", () => {
     const r3 = await api.createRoom(`three-${newId()}`); // the newest, but never opened
     history.replaceState(null, "", `/r/${r1.id}`);
     app = startApp({ api, root });
-    await vi.waitFor(() => expect(root.querySelector("header.room-header h1")?.textContent).toBe(`#${r1.name}`));
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${r1.name}`));
     await vi.waitFor(() => expect(app!.store.get().rooms.has(r3.id)).toBe(true));
     const press = (init: KeyboardEventInit, at: Element = document.activeElement ?? document.body) => {
       const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
@@ -289,7 +291,7 @@ describe("app boot (§7.1)", () => {
     expect(press({ key: "P", code: "KeyP", ctrlKey: true, shiftKey: true })).toBe(false);
     expect(press({ key: "k", code: "KeyK" })).toBe(false);
     // From the composer; a Cyrillic layout types "л" on K.
-    expect(press({ key: "л", code: "KeyK", ctrlKey: true }, root.querySelector("form.composer textarea")!)).toBe(true);
+    expect(press({ key: "л", code: "KeyK", ctrlKey: true }, shown("form.composer textarea")!)).toBe(true);
     await vi.waitFor(() => expect(dialog()?.open).toBe(true));
     // Held down: the repeats don't close it (QA BUG-137).
     expect(press({ key: "л", code: "KeyK", ctrlKey: true, repeat: true })).toBe(true);
@@ -303,7 +305,7 @@ describe("app boot (§7.1)", () => {
     input.value = r2.name;
     input.dispatchEvent(new Event("input"));
     press({ key: "Enter" }, input);
-    await vi.waitFor(() => expect(root.querySelector("header.room-header h1")?.textContent).toBe(`#${r2.name}`));
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${r2.name}`));
     expect(location.pathname).toBe(`/r/${r2.id}`);
     expect(dialog()!.open).toBe(false);
     // Ctrl+K Enter: back where you were, though no message says the room was recent (QA BUG-134).
@@ -327,8 +329,8 @@ describe("app boot (§7.1)", () => {
     const r1 = await api.createRoom(`one-${newId()}`);
     history.replaceState(null, "", `/r/${r1.id}`);
     app = startApp({ api, root });
-    await vi.waitFor(() => expect(root.querySelector("header.room-header h1")?.textContent).toBe(`#${r1.name}`));
-    const composer = root.querySelector<HTMLTextAreaElement>("form.composer textarea")!;
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${r1.name}`));
+    const composer = shown<HTMLTextAreaElement>("form.composer textarea")!;
     const sent = vi.spyOn(api, "send");
     const press = (init: KeyboardEventInit) => {
       const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
@@ -354,8 +356,8 @@ describe("app boot (§7.1)", () => {
 
     // Escape while it loads: it doesn't open, and what is typed next is the page's again.
     app = startApp({ api, root });
-    await vi.waitFor(() => expect(root.querySelector("form.composer textarea")).not.toBeNull());
-    const next = root.querySelector<HTMLTextAreaElement>("form.composer textarea")!;
+    await vi.waitFor(() => expect(shown("form.composer textarea")).not.toBeNull());
+    const next = shown<HTMLTextAreaElement>("form.composer textarea")!;
     const pressNext = (init: KeyboardEventInit) => {
       const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
       next.dispatchEvent(e);
@@ -376,7 +378,7 @@ describe("app boot (§7.1)", () => {
     const r2 = await api.createRoom(`two-${newId()}`);
     history.replaceState(null, "", `/r/${r1.id}`);
     app = startApp({ api, root });
-    await vi.waitFor(() => expect(root.querySelector("header.room-header h1")?.textContent).toBe(`#${r1.name}`));
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${r1.name}`));
     const sidebar = root.querySelector("aside.sidebar")!;
     sidebar.querySelector<HTMLButtonElement>("button.new-room-toggle")!.click();
     await vi.waitFor(() => expect(sidebar.querySelector("form.new-room")).not.toBeNull());
@@ -385,7 +387,7 @@ describe("app boot (§7.1)", () => {
     const fetches = ctl.calls("listRooms");
 
     visit(`/r/${r2.id}`);
-    await vi.waitFor(() => expect(root.querySelector("header.room-header h1")?.textContent).toBe(`#${r2.name}`));
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${r2.name}`));
     expect(root.querySelector("aside.sidebar")).toBe(sidebar);
     expect(input.isConnected).toBe(true);
     expect(input.value).toBe("half-typ");
@@ -403,29 +405,30 @@ describe("app boot (§7.1)", () => {
     history.replaceState(null, "", `/r/${r1.id}`);
     app = startApp({ api, root });
     await vi.waitFor(() => expect(root.querySelector("li.msg")?.textContent).toContain("before"));
-    const list = root.querySelector("ol.messages")!;
+    const list = shown("ol.messages")!;
 
     visit(`/r/${r2.id}`);
-    await vi.waitFor(() => expect(root.querySelector("header.room-header h1")?.textContent).toBe(`#${r2.name}`));
-    expect(list.isConnected).toBe(false); // out of the page: not found by queries, not read out
-    expect(root.querySelectorAll("ol.messages")).toHaveLength(1);
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${r2.name}`));
+    // Kept in the page, hidden (styles and layout kept for the return, PERF.md §20), and not read out.
+    expect(list.closest(".kept")?.getAttribute("aria-hidden")).toBe("true");
+    expect(root.querySelectorAll(".kept:not([aria-hidden]) ol.messages")).toHaveLength(1);
     await api.send({ id: newId(), room: r1.id, text: "meanwhile" });
     await vi.waitFor(() => expect(list.textContent).toContain("meanwhile"));
     const pages = ctl.calls("page");
 
     visit(`/r/${r1.id}`);
-    await vi.waitFor(() => expect(root.querySelector("header.room-header h1")?.textContent).toBe(`#${r1.name}`));
-    expect(root.querySelector("ol.messages")).toBe(list);
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${r1.name}`));
+    expect(shown("ol.messages")).toBe(list);
     expect(ctl.calls("page")).toBe(pages);
     expect(root.querySelector("aside.sidebar a[aria-current=page]")?.getAttribute("href")).toBe(`/r/${r1.id}`);
 
     // Opened at a message, it starts afresh, there.
     const m = await api.send({ id: newId(), room: r1.id, text: "linked" });
     visit(`/r/${r2.id}`);
-    await vi.waitFor(() => expect(root.querySelector("header.room-header h1")?.textContent).toBe(`#${r2.name}`));
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${r2.name}`));
     visit(`/r/${r1.id}/m/${m.id}`);
-    await vi.waitFor(() => expect(root.querySelector("ol.messages")).not.toBe(list));
-    expect(root.querySelectorAll("ol.messages")).toHaveLength(1);
+    await vi.waitFor(() => expect(shown("ol.messages")).not.toBe(list));
+    expect(root.querySelectorAll(".kept:not([aria-hidden]) ol.messages")).toHaveLength(1);
   });
 
   it("a network failure during the background refresh keeps the session (offline ≠ logged out)", async () => {

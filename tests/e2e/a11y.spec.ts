@@ -51,7 +51,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(await seriousViolations(page), "attachments").toEqual([]);
 
       await page.goto(`/r/${archived.id}`);
-      await page.locator("header.room-header summary").click();
+      await page.locator(".kept:not([aria-hidden]) header.room-header summary").click();
       await page.locator(".menu-items").getByRole("button", { name: "Archive room" }).click();
       await page.locator(".menu-items").getByRole("button", { name: "Archive", exact: true }).click();
       await expect(page.locator(".archived-banner")).toBeVisible();
@@ -72,7 +72,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.locator(".user-search button.person").first()).toBeVisible();
       expect(await seriousViolations(page), "user search").toEqual([]);
       await page.locator(".user-search button.person", { hasText: "Bob" }).first().click();
-      await expect(page.locator("header.room-header h1")).toContainText("Bob");
+      await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1")).toContainText("Bob");
       expect(await seriousViolations(page), "dm").toEqual([]);
 
       await page.goto("/me");

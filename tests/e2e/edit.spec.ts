@@ -21,7 +21,7 @@ test("an edit shows live for others with (edited); Up arrow edits my last messag
   const edited = message(b, "the plan");
   await expect(edited).toBeVisible({ timeout: 1_000 });
   await expect(edited.locator(".edited")).toHaveText("(edited)");
-  await expect(b.locator("ol.messages")).not.toContainText("teh plan");
+  await expect(b.locator(".kept:not([aria-hidden]) ol.messages")).not.toContainText("teh plan");
 
   // Escape cancels an edit without changes
   const mine = message(a, "the plan");

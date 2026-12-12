@@ -20,7 +20,7 @@ test("direct messages: start one from the user search, reply live, private to th
   await a.getByRole("button", { name: "New message" }).click();
   await a.getByLabel("Find someone to message").fill(`Bob ${tag}`);
   await a.locator(".user-search button.person", { hasText: bob.name }).click();
-  await expect(a.locator("header.room-header h1")).toHaveText(new RegExp(bob.name));
+  await expect(a.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(new RegExp(bob.name));
   await expect(composer(a)).toHaveAttribute("placeholder", `Message ${bob.name}`);
   const dmUrl = await urlOf(a);
   await send(a, "psst, Bob");
@@ -39,8 +39,8 @@ test("direct messages: start one from the user search, reply live, private to th
   await expect(c.getByText("This room doesn't exist.")).toBeVisible();
 
   // Bob closes it; Ada writes again and it comes back for Bob.
-  await b.locator("header.room-header summary").click();
-  await b.locator("header.room-header .menu-items").getByRole("button", { name: "Close conversation" }).click();
+  await b.locator(".kept:not([aria-hidden]) header.room-header summary").click();
+  await b.locator(".kept:not([aria-hidden]) header.room-header .menu-items").getByRole("button", { name: "Close conversation" }).click();
   await expect(bobRow).toHaveCount(0);
   await send(a, "still there?");
   await expect(bobRow).toBeVisible();
@@ -56,6 +56,6 @@ test("Message from an author's name opens the DM (§16.5)", async ({ browser }) 
   await apiSend(bob, room, "ping");
   const theirs = message(page, "ping");
   await theirs.locator("button.author").click();
-  await expect(page.locator("header.room-header h1")).toHaveText(new RegExp(bob.name));
+  await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(new RegExp(bob.name));
   await expect(page.locator(`[data-section="dms"] li`, { hasText: bob.name }).locator("a")).toHaveAttribute("aria-current", "page");
 });

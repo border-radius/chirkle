@@ -21,8 +21,8 @@ test("hiding a room is personal; a hidden room still opens by URL; unhide restor
   // Still reachable by URL, and posting works
   await a.goto("/");
   await a.goto(`/r/${room.id}`);
-  await expect(a.locator("header.room-header h1")).toHaveText(`#${room.name}`);
-  await expect(a.locator("form.composer textarea")).toBeVisible();
+  await expect(a.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(`#${room.name}`);
+  await expect(a.locator(".kept:not([aria-hidden]) form.composer textarea")).toBeVisible();
 
   await headerAction(a, "Unhide room");
   await expect(inSection(a, "rooms")).toBeVisible();

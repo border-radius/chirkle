@@ -37,7 +37,7 @@ test("a private room: only the people its creator adds see it; someone taken out
   await a.getByLabel("Room name").fill(name);
   await a.locator("form.new-room .tiles label", { hasText: "Private" }).click();
   await a.getByRole("button", { name: "Create" }).click();
-  await expect(a.locator("header.room-header h1")).toContainText("Private");
+  await expect(a.locator(".kept:not([aria-hidden]) header.room-header h1")).toContainText("Private");
   await expect(row(a, name).locator(".vis")).toHaveText(" (Private)");
   await send(a, "just us");
 
@@ -93,7 +93,7 @@ test("a private room: only the people its creator adds see it; someone taken out
   await dialog.getByRole("button", { name: `Remove ${bob.name}` }).click();
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(b.getByText("You can't see this room any more.")).toBeVisible();
-  await expect(b.locator("ol.messages")).toHaveCount(0);
+  await expect(b.locator(".kept:not([aria-hidden]) ol.messages")).toHaveCount(0);
   await expect(row(b, name)).toHaveCount(0);
 });
 
@@ -122,7 +122,7 @@ test("Open Air: a guest reads a room live, attachments included, then logs in an
   await expect(dialog.locator(".members")).toBeHidden();
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
-  await expect(a.locator("header.room-header h1")).toContainText("Open Air");
+  await expect(a.locator(".kept:not([aria-hidden]) header.room-header h1")).toContainText("Open Air");
   await attach(a, [{ name: "map.png", mimeType: "image/png", buffer: Buffer.from(PNG) }]);
   await send(a, "here's the map");
 
@@ -136,7 +136,7 @@ test("Open Air: a guest reads a room live, attachments included, then logs in an
   await expect
     .poll(() => map.locator(".att-tile img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
     .toBe(true);
-  await expect(guest.locator("form.composer")).toHaveCount(0);
+  await expect(guest.locator(".kept:not([aria-hidden]) form.composer")).toHaveCount(0);
   await expect(guest.locator(".guest-banner")).toContainText("Log in or sign up to join the conversation.");
   await expect(map.locator(".actions")).toHaveCount(0);
   await apiSend(ada, room, "live for guests too");

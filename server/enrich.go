@@ -6,6 +6,7 @@ package main
 // as JS it cost a hook runtime per message, and a page beyond --hooksPool made new ones.
 
 import (
+	"reflect"
 	"sync"
 
 	"github.com/pocketbase/pocketbase/apis"
@@ -14,14 +15,23 @@ import (
 
 // checked: per request, the rooms a list route checked the caller can see (enrichInRooms), every listed message being in
 // one of them. The hook then leaves those messages to the route, and a page costs no query per message. Keyed by the
-// request's info, which PocketBase keeps once per request and hands to each enrich event (expanded records' too).
-var checked sync.Map // *core.RequestInfo → map[string]bool
+// request's query map (checkKey): PocketBase keeps one RequestInfo per request, but hands the expanded records' enrich
+// events a shallow copy of it (apis.expandFetch), so the info's own address would miss every expanded reply, and each
+// would look its room up again in keepToRoom (PERF.md §20). The copy shares the map.
+var checked sync.Map // checkKey(info) → map[string]bool
+
+func checkKey(info *core.RequestInfo) any {
+	if info.Query == nil {
+		return info
+	}
+	return reflect.ValueOf(info.Query).UnsafePointer()
+}
 
 func inCheckedRoom(info *core.RequestInfo, rec *core.Record) bool {
 	if info == nil {
 		return false
 	}
-	rooms, ok := checked.Load(info)
+	rooms, ok := checked.Load(checkKey(info))
 	return ok && rooms.(map[string]bool)[rec.GetString("room")]
 }
 
@@ -111,8 +121,9 @@ func enrichInRooms(e *core.RequestEvent, rooms []string, items []*core.Record) e
 	for _, r := range rooms {
 		set[r] = true
 	}
-	checked.Store(info, set)
-	defer checked.Delete(info) // also when an enrich hook panics: the mark would stay for ever
+	key := checkKey(info)
+	checked.Store(key, set)
+	defer checked.Delete(key) // also when an enrich hook panics: the mark would stay for ever
 	if err := apis.EnrichRecords(e, items); err != nil {
 		return err
 	}

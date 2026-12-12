@@ -1,4 +1,4 @@
-// A room kept out of the page after you left it (park), until you come back (resume): still live and drawn, never
+// A room kept, hidden, after you left it (park, app.ts setParked), until you come back (resume): still live and drawn, never
 // measured. A scroll asked for meanwhile waits for the resume. At the live bottom (`pinned`), the list stays there;
 // else where it was: the message at the top goes back where it was. (In views/room.ts until REFACTOR item 53.)
 

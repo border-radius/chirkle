@@ -43,7 +43,7 @@ test("a moderator deletes someone else's messages, one and several, and everyone
   await expect(one.getByRole("button", { name: "Edit" })).toHaveCount(0);
   await one.getByRole("button", { name: "Delete" }).click();
   await one.getByRole("button", { name: "Delete message" }).click();
-  await expect(a.locator("ol.messages li.msg").filter({ hasText: "spam one" })).toHaveCount(0);
+  await expect(a.locator(".kept:not([aria-hidden]) ol.messages li.msg").filter({ hasText: "spam one" })).toHaveCount(0);
 
   // Several, selected
   const two = message(m, "spam two");
@@ -58,7 +58,7 @@ test("a moderator deletes someone else's messages, one and several, and everyone
     .click();
   const confirm = m.getByRole("button", { name: /^Delete \d+ messages|^Delete$/ });
   if (await confirm.count()) await confirm.last().click();
-  await expect(a.locator("ol.messages li.msg .body").filter({ hasText: /spam (two|three)/ })).toHaveCount(0);
+  await expect(a.locator(".kept:not([aria-hidden]) ol.messages li.msg .body").filter({ hasText: /spam (two|three)/ })).toHaveCount(0);
 });
 
 test("a moderator changes someone else's room's access, starting in its member list, and archives it", async ({ browser }) => {
@@ -76,10 +76,10 @@ test("a moderator changes someone else's room's access, starting in its member l
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).not.toBeVisible();
   // Still theirs to see
-  await expect(m.locator("header.room-header h1")).toContainText(`#${room.name}`);
+  await expect(m.locator(".kept:not([aria-hidden]) header.room-header h1")).toContainText(`#${room.name}`);
   await expect(m.locator(".archived-banner, .room-gone, .not-found")).toHaveCount(0);
   await headerAction(m, "Archive room");
-  await m.locator("header.room-header .menu-items").getByRole("button", { name: "Archive", exact: true }).click();
+  await m.locator(".kept:not([aria-hidden]) header.room-header .menu-items").getByRole("button", { name: "Archive", exact: true }).click();
   await expect(m.locator(".archived-banner")).toBeVisible();
   // Unarchive from the room list
   await headerAction(m, "Unarchive room");
@@ -96,8 +96,8 @@ test("a moderator bans someone from the DM: their open tab is signed out and the
 
   // The name opens the DM; its menu bans.
   await message(m, "hello there").locator("button.author").click();
-  await expect(m.locator("header.room-header h1")).toHaveText(/Ada/);
-  const menu = m.locator("header.room-header details");
+  await expect(m.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(/Ada/);
+  const menu = m.locator(".kept:not([aria-hidden]) header.room-header details");
   await menu.locator("summary").click();
   await menu.getByRole("button", { name: "Ban…" }).click();
   await expect(menu).toContainText("can't sign in until unbanned");
@@ -139,12 +139,16 @@ test("others get no Ban, no Delete on others' messages and no access settings", 
   await msg.hover();
   await expect(msg.getByRole("button", { name: "Delete" })).toHaveCount(0);
   await expect(msg.locator("details.author-menu")).toHaveCount(0);
-  await b.locator("header.room-header summary").click();
-  await expect(b.locator("header.room-header .menu-items").getByRole("button", { name: /Room access|Archive room/ })).toHaveCount(0);
+  await b.locator(".kept:not([aria-hidden]) header.room-header summary").click();
+  await expect(
+    b.locator(".kept:not([aria-hidden]) header.room-header .menu-items").getByRole("button", { name: /Room access|Archive room/ }),
+  ).toHaveCount(0);
   await b.keyboard.press("Escape");
   await msg.locator("button.author").click();
-  await expect(b.locator("header.room-header h1")).toHaveText(/Ada/);
-  await b.locator("header.room-header summary").click();
-  await expect(b.locator("header.room-header .menu-items").getByRole("button", { name: "Close conversation" })).toBeVisible();
-  await expect(b.locator("header.room-header .menu-items").getByRole("button", { name: /Ban/ })).toHaveCount(0);
+  await expect(b.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(/Ada/);
+  await b.locator(".kept:not([aria-hidden]) header.room-header summary").click();
+  await expect(
+    b.locator(".kept:not([aria-hidden]) header.room-header .menu-items").getByRole("button", { name: "Close conversation" }),
+  ).toBeVisible();
+  await expect(b.locator(".kept:not([aria-hidden]) header.room-header .menu-items").getByRole("button", { name: /Ban/ })).toHaveCount(0);
 });

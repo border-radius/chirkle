@@ -35,7 +35,7 @@ test("sign up, create a room, send the first message", async ({ page }) => {
   await page.getByLabel("Room name").fill(name);
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(atPath(/^\/r\/[a-z0-9]{15}$/));
-  await expect(page.locator("header.room-header h1")).toHaveText(`#${name}`);
+  await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(`#${name}`);
   await expect(page.locator("li.beginning")).toHaveAttribute("aria-label", `Beginning of #${name}`);
   await expect(page.locator("li.beginning .intro-title")).toHaveText(`Welcome to #${name}`);
 

@@ -183,6 +183,9 @@ export const test = base.extend<{ closeOpened: undefined }, { firefoxBlankFirst:
   ],
 });
 
+// The room on show is `.kept:not([aria-hidden])`: rooms left for another stay in the page, hidden (aria-hidden), for a
+// fast return (web/src/app.ts, docs/PERF.md §20), so a room's CSS locators say which room they mean.
+
 /** A new browser context logged in as `user`, opened on `room` or a DM (no name) (closed after the test). */
 export async function openRoom(browser: Browser, user: User, room: Room, base = ""): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 720 } });
@@ -190,15 +193,15 @@ export async function openRoom(browser: Browser, user: User, room: Room, base = 
   const page = await ctx.newPage();
   await login(page, user, base);
   await page.goto(`${base}/r/${room.id}`);
-  if (room.name) await expect(page.locator("header.room-header h1 .name")).toHaveText(`#${room.name}`);
-  await expect(page.locator("ol.messages")).toHaveAttribute("aria-busy", "false");
+  if (room.name) await expect(page.locator(".kept:not([aria-hidden]) header.room-header h1 .name")).toHaveText(`#${room.name}`);
+  await expect(page.locator(".kept:not([aria-hidden]) ol.messages")).toHaveAttribute("aria-busy", "false");
   return page;
 }
 
-export const messages = (page: Page): Locator => page.locator("ol.messages li.msg");
+export const messages = (page: Page): Locator => page.locator(".kept:not([aria-hidden]) ol.messages li.msg");
 export const message = (page: Page, text: string | RegExp): Locator =>
-  page.locator("ol.messages li.msg").filter({ has: page.locator(".body", { hasText: text }) });
-export const composer = (page: Page): Locator => page.locator("form.composer textarea");
+  page.locator(".kept:not([aria-hidden]) ol.messages li.msg").filter({ has: page.locator(".body", { hasText: text }) });
+export const composer = (page: Page): Locator => page.locator(".kept:not([aria-hidden]) form.composer textarea");
 
 export async function send(page: Page, text: string): Promise<void> {
   await composer(page).fill(text);
@@ -207,15 +210,15 @@ export async function send(page: Page, text: string): Promise<void> {
 
 /** Open the room header menu and click an item. */
 export async function headerAction(page: Page, label: string): Promise<void> {
-  await page.locator("header.room-header summary").click();
+  await page.locator(".kept:not([aria-hidden]) header.room-header summary").click();
   // The item's name starts with its label; a hint or a value may follow it ("Room access… Private").
   const name = new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |$)`);
-  await page.locator("header.room-header .menu-items").getByRole("button", { name }).click();
+  await page.locator(".kept:not([aria-hidden]) header.room-header .menu-items").getByRole("button", { name }).click();
 }
 
 /** Attach files through the composer's (hidden) file input, and wait for them to show in the tray. */
 export async function attach(page: Page, files: { name: string; mimeType: string; buffer: Buffer }[]): Promise<void> {
   const before = await page.locator(".tray-item").count();
-  await page.locator("form.composer input[type=file]").setInputFiles(files);
+  await page.locator(".kept:not([aria-hidden]) form.composer input[type=file]").setInputFiles(files);
   await expect(page.locator(".tray-item")).toHaveCount(before + files.length);
 }
