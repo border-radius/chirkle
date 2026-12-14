@@ -1,0 +1,1 @@
+Security fix: moderators can no longer change a private room they are not in. Before, one who knew its id could add themselves to it or open it to everyone. No change in the app.

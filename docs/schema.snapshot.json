@@ -2440,7 +2440,7 @@
         "@request.body.pins:isset = false"
       ],
       "updateRule": [
-        "(created_by = @request.auth.id || (@request.auth.moderator = true && @request.body.name:isset = false))",
+        "(created_by = @request.auth.id || (@request.auth.moderator = true && @request.body.name:isset = false && (visibility != \"private\" || members.id ?= @request.auth.id)))",
         "kind = \"public\"",
         "@request.body.created_by:isset = false",
         "@request.body.archived_at:isset = false",

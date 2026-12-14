@@ -116,6 +116,32 @@ describe("moderators manage rooms (§36.3)", () => {
     await expectRejected(b.pb.collection("rooms").update(room.id, { archived: true }));
   });
 
+  it("not private rooms they aren't in (QA BUG: a moderator added themselves by the records API)", async () => {
+    const a = await newUser();
+    const m = await newModerator();
+    const room = await a.pb.collection("rooms").create({ name: `p-${a.user.id}`, created_by: a.user.id, visibility: "private" });
+    await post(a, room.id, "ours");
+    await expectRejected(m.pb.collection("rooms").update(room.id, { members: [m.user.id] }));
+    await expectRejected(m.pb.collection("rooms").update(room.id, { visibility: "open" }));
+    await expectRejected(m.pb.collection("rooms").update(room.id, { archived: true }));
+    const now = await a.pb.collection("rooms").getOne(room.id);
+    expect(now.members).toEqual([a.user.id]);
+    expect(now.visibility).toBe("private");
+    expect(now.archived).toBe(false);
+    expect(await m.pb.collection("messages").getFullList({ filter: `room = "${room.id}"` })).toEqual([]);
+  });
+
+  it("private rooms they are in", async () => {
+    const a = await newUser();
+    const b = await newUser();
+    const m = await newModerator();
+    const room = await a.pb.collection("rooms").create({ name: `p-${a.user.id}`, created_by: a.user.id, visibility: "private" });
+    await a.pb.collection("rooms").update(room.id, { members: [a.user.id, m.user.id] });
+    const added = await m.pb.collection("rooms").update(room.id, { members: [a.user.id, m.user.id, b.user.id] });
+    expect(added.members).toEqual([a.user.id, m.user.id, b.user.id]);
+    expect((await m.pb.collection("rooms").update(room.id, { archived: true })).archived).toBe(true);
+  });
+
   it("not DMs", async () => {
     const a = await newUser();
     const m = await newModerator();

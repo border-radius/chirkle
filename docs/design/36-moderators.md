@@ -36,8 +36,11 @@ moderator's delete goes to the mirrors like any other delete.
 ## 36.3 Rooms
 
 The rooms update rule now begins `(created_by = @request.auth.id || (@request.auth.moderator = true &&
-@request.body.name:isset = false))`. The rest of the rule still applies, so only public-kind rooms qualify (DMs never)
-and the DM and server fields stay off-limits. A moderator can:
+@request.body.name:isset = false && (visibility != "private" || members.id ?= @request.auth.id)))`. The rest of the
+rule still applies, so only public-kind rooms qualify (DMs never) and the DM and server fields stay off-limits. A
+private room counts only when the moderator is one of its members: PocketBase checks only the update rule on an update,
+not the view rule, so without that part a moderator could add themselves to any private room whose id they knew, or
+make it Open Air (fixed by `pb_migrations/1760000063_moderator_private_rooms.js`). A moderator can:
 - change who can see the room, a private room's members, who can post and its writers;
 - archive and unarchive it;
 - but not rename it.
@@ -92,6 +95,7 @@ Someone who takes no DMs (a person) gets the item (QA BUG-230).
   - a moderator deletes anyone's message, in rooms where they can't post too, but not in DMs, archived rooms or
     private rooms they aren't in, nor through the records API, and not once the flag is gone;
   - a moderator changes another person's room's access and archives it, but doesn't rename it or touch DMs;
+  - nor change a private room they aren't in (add themselves, open it, archive it), only one they are a member of;
   - a ban ends sessions, refuses sign-ins and closes live connections, until unbanned;
   - a ban set in the admin UI does the same;
   - who may ban whom.

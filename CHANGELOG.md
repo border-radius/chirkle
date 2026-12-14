@@ -4,6 +4,19 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.10.4 (2026-12-14)
+
+A security fix: moderators could get into private rooms they weren't in.
+
+- **Private rooms stay private from moderators:** a moderator could change any private room through the records API,
+  even one they weren't in and couldn't see. Knowing its id (from a forwarded message, say), they could add
+  themselves as a member, or make it Open Air, and read everything in it. Now a moderator changes a private room only
+  if they are one of its members, as the design always said (DESIGN.md §36.3). Public and Open Air rooms, and private
+  rooms they are in, work as before.
+- **For admins and the apps:** one migration (`1760000063_moderator_private_rooms.js`) tightens the rooms update rule;
+  it runs by itself when the server starts. Upgrade soon if you have moderators. No change to the API the apps use; the
+  Android app and the console client are unchanged.
+
 ## 0.10.3 (2026-12-12)
 
 Speed: going back to a room you just left is about three times faster on the web, a burst of incoming messages costs
