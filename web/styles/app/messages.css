@@ -49,6 +49,9 @@
   opacity: 0; /* not visibility:hidden — the buttons must stay in the tab order */
   /* Hidden, it must not catch the pointer: it overlaps the message above, which would light up this one's instead. */
   pointer-events: none;
+  /* Not part of the message's text: a double or triple click, or a drag, selects the message without its emoji. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .actions button {

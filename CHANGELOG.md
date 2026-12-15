@@ -4,6 +4,14 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.10.5 (2026-12-15)
+
+A web fix: selecting a message's text no longer picks up the reaction emoji.
+
+- **Selecting a message selects only the message:** a double or triple click on a message, or dragging across it,
+  also selected the three one-tap reactions (your most recent emoji) in its hidden toolbar, so they ended up in what
+  you copied. The toolbar is no longer selectable. The Android app and the console client are unchanged.
+
 ## 0.10.4 (2026-12-14)
 
 A security fix: moderators could get into private rooms they weren't in.

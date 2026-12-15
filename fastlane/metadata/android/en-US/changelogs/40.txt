@@ -1,0 +1,1 @@
+A small fix on the web: selecting a message no longer selects its reaction emoji too. The app itself is unchanged.
