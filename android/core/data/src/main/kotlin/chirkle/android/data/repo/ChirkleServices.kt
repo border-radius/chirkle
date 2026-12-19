@@ -58,6 +58,7 @@ class ChirkleServices(
     val rooms = RoomsSync(api, store, db, main)
     val unread = Unread(api, store, db, main)
     val collections = CollectionsSync(api, store, main)
+    val groups = GroupsSync(api, store, main)
     val prefetch = Prefetch(api, store, cache, main)
     val outbox = Outbox(api, db, appScope) { hooks.scheduleOutbox() }
     val actions = RoomActions(api, store)
@@ -110,6 +111,7 @@ class ChirkleServices(
         opened.clear()
         unread.stop()
         collections.stop()
+        groups.stop()
         prefetch.stop()
         rooms.stop()
         tokens.reset()
@@ -134,6 +136,7 @@ class ChirkleServices(
         if (user != null) {
             unread.start()
             collections.start()
+            groups.start()
             prefetch.start()
             outbox.drain()
             appScope.launch { runCatching { hooks.onSignedIn(user) } }
@@ -218,6 +221,7 @@ class ChirkleServices(
     suspend fun close() = withContext(main) {
         unread.stop()
         collections.stop()
+        groups.stop()
         prefetch.stop()
         rooms.stop()
         pb.realtime.unsubscribeAll()

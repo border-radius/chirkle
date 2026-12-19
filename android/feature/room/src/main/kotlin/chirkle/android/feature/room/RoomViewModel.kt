@@ -550,6 +550,26 @@ class RoomViewModel(
         }
     }
 
+    // ---- pinned messages (DESIGN.md §45)
+
+    /**
+     * The pin the bar shows, by its message ("" for the newest): it stays on it while others are pinned or unpinned,
+     * and moves to the next older one each time it is opened (the web's pins.ts).
+     */
+    var pinShown by mutableStateOf("")
+
+    /**
+     * Pin or unpin message [id]. No notice when it works: the bar and the menu's Unpin already say it; one that fails
+     * says why. The pin just made is the one the bar shows.
+     */
+    fun setPin(id: String, pin: Boolean) {
+        viewModelScope.launch {
+            runCatching { services.actions.setPin(id, pin) }
+                .onSuccess { if (pin) pinShown = id }
+                .onFailure { toast = app.getString(if (pin) R.string.room_couldnt_pin else R.string.room_couldnt_unpin, errorMessage(it)) }
+        }
+    }
+
     // ---- search (§29)
 
     var searching by mutableStateOf(false)

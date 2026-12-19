@@ -2156,7 +2156,7 @@ Hidden & archived fold ("(1)") now match its heading only: the suite's server is
 public rooms are listed there too. Still not run on the app: opening a room from its cache before the server answers,
 a room closing to guests while one reads it, and what the pickers and the download manager do (by hand on a device).
 
-## 100. Pinned messages: the field only (2026-11-28)
+## 100. Pinned messages: the field only (2026-11-28): ported in §102
 
 The web shows a room's pinned messages (DESIGN.md §45): `rooms.pins`, written only by `POST /api/chat/pins`. The
 shared room fields (`shared/contract.json`) now list `pins`, so `ROOM_FIELDS` asks for it too (`ContractTest`), and
@@ -2164,7 +2164,7 @@ shared room fields (`shared/contract.json`) now list `pins`, so `ROOM_FIELDS` as
 and without pins. To port: a `pins: List<Pin>?` on `Room`, the bar in `RoomScreen` under the header, and Pin / Unpin
 in the long-press menu for whoever may pin (`canPin`: either member of a DM, else `canManage`, never archived).
 
-## 101. Discover and room groups: not on the app yet (2026-12-07)
+## 101. Discover and room groups: not on the app yet (2026-12-07): room groups ported in §103
 
 The web has Discover collections (DESIGN.md §46) and room groups (§47), with new routes: `GET /api/chat/discover`,
 `GET`/`PUT /api/chat/groups`, `/api/chat/groups/{group}/invite` and `/members`, and `/api/chat/joins/{token}`
@@ -2173,3 +2173,64 @@ The web has Discover collections (DESIGN.md §46) and room groups (§47), with n
 (not in the App Links). To port: the groups as sections of `RoomsScreen` (from `room_groups`, live), a screen to sort
 rooms into them, the group invite panel, `/join/` in the App Links with a join screen as the room invite's, and a
 Discover screen off the Collections heading.
+
+## 102. Pinned messages (2026-12-19, 0.11.0)
+
+The web's pins (DESIGN.md §45) on the app. `Room.pins` (`Pin`: message, by, at, text) is decoded now, and comes with
+the room everywhere it already did: the room list, `GET` of a room, realtime room updates and the saved list.
+
+- **The pin bar** (`Pins.kt`, under the room's header, of the same glass, while the room has pins): the pin icon,
+  "Pinned message" (or "Pinned message 2 of 3") over the pin's text, or "Attachment" for one without text. Tapping it
+  goes to the message (`RoomController.goTo`, however far back, as a quote does) and moves on to the next older pin, so
+  tapping again walks through them all. With more than one, a chevron lists them all; whoever may pin gets × (Unpin).
+  The pin shown stays the same while others are pinned or unpinned (the web's `current`), and the one you just pinned
+  is the one it shows. On the web the label is for screen readers only; on a phone it is shown small over the text, as
+  the bar has a line of its own.
+- **Pin / Unpin** in the message sheet, between Forward and Select, for whoever may pin (`Room.canPin`: either member
+  of a DM, else `canManage`, never archived); not on a deleted or service message, nor one still sending.
+  `POST /api/chat/pins` (`ChirkleApi.setPin`, `RoomActions.setPin`) answers the room, which goes into the store. A pin
+  or unpin that works says nothing (the bar and the sheet's Unpin already do); one that fails says why.
+- **The pinned mark**: a small pin after a pinned message (`RowActions.pinned`), "Pinned" to TalkBack.
+- **The message sheet** is a row longer with Pin, which ran it off a short screen (Robolectric's 470 dp, and small
+  phones): its rows are 48 dp now (was ListItem's 56), and it scrolls when they still don't fit.
+
+Tests: `UiPinsTest` (Pin from the sheet and Unpin from the bar; the bar walking through two pins, listing them, keeping
+its pin when another is pinned elsewhere, and following an unpin made elsewhere; no Pin or × for someone who may not
+pin; either member of a DM pins).
+
+## 103. Room groups (2026-12-19, 0.11.0)
+
+The web's room groups (DESIGN.md §47) on the app, but for Discover (§46), which stays on the web for now.
+
+- **Your groups** (`repo/Groups.kt`, `GroupsSync`, a port of the web's groups.ts): `AppState.groups`, loaded when
+  someone signs in, then live from your `room_groups` row (so a change on the web or another device shows at once) and
+  read again on every reconnect and once the subscription is in. A change shows at once and is saved
+  (`PUT /api/chat/groups`), one at a time in order; refused, the groups are read back and the change throws, to say
+  why. A live event or a read from before a save that is out doesn't put the old groups back. On a server from before
+  room groups (`GET /api/chat/groups` a 404) `groups` stays null and nothing of them shows.
+- **The room list**: each group of yours with rooms in it is a section above Rooms, its rooms in their usual order
+  (`groupRooms`: a room only in the first group that names it). Its heading folds it, saved with the groups (so on
+  every device), and folded it keeps only its unread rows, as Rooms does. Rooms' heading has a button with two bars,
+  "Group rooms", for the page; with every room in a group, Rooms says "No rooms here right now." and "Create one" opens
+  New room.
+- **Room groups' page** (`GroupsScreen`): New group (its name field ready), a card per group, Rooms last ("Default").
+  The pencil renames (Done, ✓ or leaving the field keeps it; Back doesn't), the bin deletes after asking (its rooms go
+  back to Rooms and its link stops working: the web deletes at once, a phone asks as a tap is easy to miss). Each room
+  has a menu, "Move … to", listing your groups and Rooms (`moveRoom`), which is how the web's touch screens move rooms
+  too: the web's drag and drop is for a mouse.
+- **A group's invite panel**: the person-plus button on a group with rooms. **Invite link**: "Create a link" (7 days),
+  then the link (`/join/<token>`) to copy or share, and the expiry as chips (7, 1, 30 days; the nearest to what is
+  left is lit, another makes a new link); "Joins #a and #b." and, when fewer than the group's rooms, "You can invite to
+  1 of 3 rooms: the private ones you manage." **Add people**: before typing, the people you share rooms with; a search
+  finds others; tap to pick (✓), someone in every room already is greyed ("In every room"); "Add Leo to 2 rooms" adds
+  them all in one call (`POST /api/chat/groups/{group}/members`) and a line says who went where, and which rooms were
+  full. The web has no Revoke for a group's link, nor does the app: deleting the group or making a new link ends it.
+- **A group's link** (`JoinScreen`, the route `JoinLink`): `/join/` is in the App Links, so a link to the server opens
+  in the app. It says which group, its rooms and who made it; signed in, "Join all 2 rooms" adds you to each and opens
+  the first (all full: "Those rooms are full."); a guest logs in and comes back to it, as for a room's link (§74); in
+  all of them already, each room opens from there. A link that doesn't work says so.
+
+Tests: `RoomGroupsTest` (sections, a room in its first group only, moves, new ids), `AnswersTest` (the seven routes
+decoded), `RoutesTest` (`/join/`), `UiGroupsTest` (a group above Rooms, folded for good and renamed elsewhere, live; the
+page's New group, rename, move and delete; the panel's link and Add people; joining by a link, and one that doesn't
+work).

@@ -32,6 +32,8 @@ data class AppState(
     val activeRoomId: String? = null,
     /** Your media collections and those you follow (DESIGN.md §31): null until loaded (and for a guest). */
     val collections: chirkle.android.data.model.Collections? = null,
+    /** Your room groups, in their order (DESIGN.md §47): null until loaded, for a guest, and on a server without them. */
+    val groups: List<chirkle.android.data.model.RoomGroup>? = null,
     /** The app isn't visible (§22.4): nobody is reading the open room, so its new messages count too. */
     val away: Boolean = false,
     /** Branding and signup policy (§24): not the session's, so it stays when the session ends. */

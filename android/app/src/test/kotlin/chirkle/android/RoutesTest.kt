@@ -33,6 +33,14 @@ class RoutesTest {
         assertNull(route("https://chat.example.org/invite/${token.dropLast(1)}!"))
     }
 
+    @Test fun `a room group's link (§47_3)`() {
+        val token = "Qm3xT8kLp2Vw9ZrB4nHs7YdC"
+        assertEquals(chirkle.android.nav.JoinLink(token), route("https://chat.example.org/join/$token"))
+        assertEquals(chirkle.android.nav.JoinLink(token), route("https://example.org/chat/join/$token", "https://example.org/chat"))
+        assertNull(route("https://chat.example.org/join/short"))
+        assertNull(route("https://chat.example.org/join/$token/more"))
+    }
+
     @Test fun `on a server under a path, or on a port`() {
         assertEquals(Room("abcdefghij12345"), route("https://example.org/chat/r/abcdefghij12345", "https://example.org/chat"))
         assertNull(route("https://example.org/r/abcdefghij12345", "https://example.org/chat"))

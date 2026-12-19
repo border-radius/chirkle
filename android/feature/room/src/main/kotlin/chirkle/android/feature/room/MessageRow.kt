@@ -92,6 +92,8 @@ class RowActions(
     val myHandle: String = "",
     /** The author's name was tapped: open the DM with them (DESIGN.md §16.5), or null where it can't be (see RoomScreen). */
     val onAuthor: ((User) -> Unit)? = null,
+    /** Is the message pinned in its room (DESIGN.md §45)? It shows a small pin after its text. */
+    val pinned: (String) -> Boolean = { false },
 )
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -218,6 +220,10 @@ fun MessageRow(
                         }
                         Attachments(m, actions)
                         for (p in m.previews) LinkPreviewRow(p.url, p.title, p.icon)
+                        // Pinned in its room (DESIGN.md §45.4): a small pin after the message, as on the web.
+                        if (actions.pinned(m.id)) {
+                            Icon(ChirkleIcons.Pin, contentDescription = stringResource(R.string.room_pinned), tint = Chirkle.colors.muted, modifier = Modifier.padding(top = 2.dp).size(14.dp))
+                        }
                     }
                 }
                 val reactions = actions.reactions(m)

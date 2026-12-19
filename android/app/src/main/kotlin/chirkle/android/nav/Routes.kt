@@ -22,6 +22,10 @@ import kotlinx.serialization.Serializable
 @Serializable data class CollectionViewer(val collection: String, val item: String) : NavKey
 /** A private room's invite link, /invite/<token> (DESIGN.md §44). */
 @Serializable data class InviteLink(val token: String) : NavKey
+/** A room group's invite link, /join/<token> (DESIGN.md §47.3). */
+@Serializable data class JoinLink(val token: String) : NavKey
+/** Your room groups' page (DESIGN.md §47.2). */
+@Serializable data object Groups : NavKey
 /** Shared files or text waiting for a room to go to (§9.3). */
 @Serializable data object SharePicker : NavKey
 
@@ -32,8 +36,8 @@ import kotlinx.serialization.Serializable
 data class Linked(val account: String, val room: NavKey)
 
 /**
- * The route of a link's path on its server (`/r/:id`, `/r/:id/m/:msgId`, a collection's `/c/:id` or an invite link's
- * `/invite/:token`: pathOnServer), or null.
+ * The route of a link's path on its server (`/r/:id`, `/r/:id/m/:msgId`, a collection's `/c/:id`, an invite link's
+ * `/invite/:token` or a room group's link's `/join/:token`: pathOnServer), or null.
  */
 fun routeOf(seg: List<String>): NavKey? {
     if (seg.size >= 2 && seg[0] == "r" && seg[1].matches(ID)) {
@@ -42,6 +46,7 @@ fun routeOf(seg: List<String>): NavKey? {
     }
     if (seg.size >= 2 && seg[0] == "c" && seg[1].matches(ID)) return CollectionPage(seg[1])
     if (seg.size == 2 && seg[0] == "invite" && seg[1].matches(TOKEN)) return InviteLink(seg[1])
+    if (seg.size == 2 && seg[0] == "join" && seg[1].matches(TOKEN)) return JoinLink(seg[1])
     return null
 }
 

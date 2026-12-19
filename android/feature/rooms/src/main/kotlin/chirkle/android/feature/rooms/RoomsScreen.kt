@@ -83,6 +83,7 @@ import chirkle.android.data.lib.hint
 import chirkle.android.data.lib.label
 import chirkle.android.data.lib.otherMember
 import chirkle.android.data.lib.roomSections
+import chirkle.android.data.lib.groupRooms
 import chirkle.android.data.lib.textLength
 import chirkle.android.data.lib.title
 import chirkle.android.data.lib.unreadBadge
@@ -122,7 +123,7 @@ private enum class Section { Rooms, Dms, Hidden, Archived }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RoomsScreen(onOpenRoom: (String) -> Unit, onProfile: () -> Unit, onLogIn: () -> Unit, onOpenCollection: (String) -> Unit = {}, onAccounts: () -> Unit = {}, onInbox: () -> Unit = {}) {
+fun RoomsScreen(onOpenRoom: (String) -> Unit, onProfile: () -> Unit, onLogIn: () -> Unit, onOpenCollection: (String) -> Unit = {}, onAccounts: () -> Unit = {}, onInbox: () -> Unit = {}, onGroups: () -> Unit = {}) {
     val res = LocalContext.current.resources
     val services = LocalServices.current
     val s by services.store.flow.collectAsStateWithLifecycle()
@@ -281,11 +282,35 @@ fun RoomsScreen(onOpenRoom: (String) -> Unit, onProfile: () -> Unit, onLogIn: ()
             val toggle = services.settings::toggleFolded
             // Mentions & replies (DESIGN.md §41): right after Jump to, with how many are new.
             item(key = "inbox") { InboxRow(s.inbox, s.inboxFrom, onInbox) }
-            foldHeader("rooms", res.getString(R.string.rooms_rooms), "rooms" in folded, toggle, res.getString(R.string.rooms_new_room)) { newRoom = true }
+            // Your room groups (DESIGN.md §47.2): each a section above Rooms with its rooms in their usual order; one with
+            // none of them listed doesn't show. Its heading folds it, saved with your groups (so on every device).
+            val groups = s.groups.orEmpty()
+            val (grouped, ungrouped) = groupRooms(sections.rooms, groups)
+            for ((g, list) in grouped) {
+                groupHeader(g.id, g.name.ifEmpty { res.getString(R.string.rooms_untitled) }, g.folded) {
+                    scope.launch {
+                        runCatching { services.groups.save(groups.map { if (it.id == g.id) it.copy(folded = !it.folded) else it }) }
+                            .onFailure { e -> snackbar.showSnackbar(res.getString(R.string.rooms_couldnt_save_your_groups, errorMessage(e))) }
+                    }
+                }
+                val rows = if (g.folded) list.filter { unreadBadge(it, s.unread, s.hidden.keys) > 0 } else list
+                items(rows, key = { it.id }) { r -> RoomRow(r, s, me.id, onOpenRoom, menuItems(res, r, Section.Rooms, s, ::act, { archiving = it }, services), button = false) }
+            }
+            // Room groups' page from Rooms' heading, on a server that has them.
+            val groupsButton = if (s.groups != null) Triple(ChirkleIcons.Groups, res.getString(R.string.rooms_group_rooms), onGroups) else null
+            foldHeader("rooms", res.getString(R.string.rooms_rooms), "rooms" in folded, toggle, res.getString(R.string.rooms_new_room), groupsButton) { newRoom = true }
             if (sections.rooms.isEmpty() && s.roomsStatus == LoadStatus.Ready) {
                 empty(if (sections.hidden.isNotEmpty() || sections.archived.isNotEmpty()) res.getString(R.string.rooms_no_other_rooms_hidden_and) else res.getString(R.string.rooms_no_rooms_yet_create_the))
+            } else if (ungrouped.isEmpty() && sections.rooms.isNotEmpty()) {
+                // Every room in a group of yours: Rooms stays, saying so, with a way to make one.
+                item(key = "rooms-empty") {
+                    Row(Modifier.padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.rooms_no_rooms_here_right_now), color = Chirkle.colors.muted, modifier = Modifier.weight(1f, fill = false))
+                        TextButton(onClick = { newRoom = true }) { Text(stringResource(R.string.rooms_create_one)) }
+                    }
+                }
             }
-            items(shown("rooms", sections.rooms), key = { it.id }) { r -> RoomRow(r, s, me.id, onOpenRoom, menuItems(res, r, Section.Rooms, s, ::act, { archiving = it }, services), button = false) }
+            items(shown("rooms", ungrouped), key = { it.id }) { r -> RoomRow(r, s, me.id, onOpenRoom, menuItems(res, r, Section.Rooms, s, ::act, { archiving = it }, services), button = false) }
             foldHeader("dms", res.getString(R.string.rooms_direct_messages), "dms" in folded, toggle, res.getString(R.string.rooms_new_direct_message)) { newDm = true }
             items(shown("dms", sections.dms), key = { it.id }) { r ->
                 RoomRow(r, s, me.id, onOpenRoom, listOf(stringResource(R.string.rooms_close_conversation) to { act(R.string.rooms_couldnt_close, r) { services.actions.hide(r.id) } }), button = false)
@@ -488,12 +513,26 @@ private fun LazyListScope.collections(res: Resources, c: chirkle.android.data.mo
     }
 }
 
-/** A section's heading that folds it (the web's fold buttons), and its "+". */
-private fun LazyListScope.foldHeader(section: String, text: String, folded: Boolean, toggle: (String) -> Unit, add: String, onAdd: () -> Unit) = item(key = "header-$section") {
+/** A section's heading that folds it (the web's fold buttons), and its "+"; [extra]: a button before it (icon, label, action). */
+private fun LazyListScope.foldHeader(
+    section: String,
+    text: String,
+    folded: Boolean,
+    toggle: (String) -> Unit,
+    add: String,
+    extra: Triple<androidx.compose.ui.graphics.vector.ImageVector, String, () -> Unit>? = null,
+    onAdd: () -> Unit,
+) = item(key = "header-$section") {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         FoldTitle(text, folded, { toggle(section) }, Modifier.weight(1f))
+        if (extra != null) IconButton(onClick = extra.third, modifier = Modifier.size(48.dp)) { Icon(extra.first, contentDescription = extra.second, tint = Chirkle.colors.muted) }
         IconButton(onClick = onAdd, modifier = Modifier.size(48.dp)) { Icon(ChirkleIcons.Add, contentDescription = add, tint = Chirkle.colors.muted) }
     }
+}
+
+/** A room group's heading (DESIGN.md §47.2): as Rooms', its name folding it; no "+". */
+private fun LazyListScope.groupHeader(id: String, name: String, folded: Boolean, toggle: () -> Unit) = item(key = "group-$id") {
+    FoldTitle(name, folded, toggle, Modifier.fillMaxWidth())
 }
 
 /** A part of Hidden & archived: its icon and name, small. */

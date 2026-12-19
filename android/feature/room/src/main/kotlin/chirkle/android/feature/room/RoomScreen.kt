@@ -92,6 +92,8 @@ import chirkle.android.data.lib.PageKind
 import chirkle.android.data.lib.Side
 import chirkle.android.data.lib.attachmentName
 import chirkle.android.data.lib.canManage
+import chirkle.android.data.lib.canPin
+import chirkle.android.data.lib.isPinned
 import chirkle.android.data.lib.canPost
 import chirkle.android.data.lib.dmClosed
 import chirkle.android.data.lib.highlight
@@ -308,6 +310,7 @@ fun RoomScreen(roomId: String, msgId: String?, nav: RoomNav, incoming: Pair<Stri
         badge = { badges[it] },
         onCollection = nav.collection,
         myHandle = me?.handle.orEmpty(),
+        pinned = { id -> room?.isPinned(id) == true },
         // Not your own name, nor anyone's who takes no DMs, or when you don't (§16.7); guests can't message (§23.3).
         onAuthor = if (me == null || me.noDms) null else ({ u ->
             scope.launch {
@@ -359,7 +362,7 @@ fun RoomScreen(roomId: String, msgId: String?, nav: RoomNav, incoming: Pair<Stri
                         )
                     },
                 )
-                else -> TopAppBar(
+                else -> Column { TopAppBar(
                     colors = glassBar(),
                     navigationIcon = { IconButton(onClick = nav.back) { Icon(ChirkleIcons.Back, contentDescription = stringResource(R.string.room_back_to_rooms)) } },
                     title = {
@@ -407,6 +410,18 @@ fun RoomScreen(roomId: String, msgId: String?, nav: RoomNav, incoming: Pair<Stri
                         }
                     },
                 )
+                // Pinned messages (DESIGN.md §45): the bar under the header, of the same glass, while the room has any.
+                if (room != null) {
+                    PinBar(
+                        room.pins,
+                        vm.pinShown,
+                        onShow = { vm.pinShown = it },
+                        onOpen = { c.goTo(it) },
+                        onUnpin = if (room.canPin(me)) ({ vm.setPin(it, false) }) else null,
+                        modifier = Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = GLASS)),
+                    )
+                }
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -516,6 +531,11 @@ fun RoomScreen(roomId: String, msgId: String?, nav: RoomNav, incoming: Pair<Stri
                 scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", m.text))) }
             })
             if (me != null && c.selectable(m)) add(MenuItem(stringResource(R.string.room_forward), ChirkleIcons.Forward) { sheetFor = null; forwarding = listOf(m.id) })
+            // Pin / Unpin (DESIGN.md §45.2), between Forward and Select as on the web; not a deleted or service message.
+            if (room != null && room.canPin(me) && !m.deleted && !m.isService && m.status == null) {
+                val pinned = room.isPinned(m.id)
+                add(MenuItem(stringResource(if (pinned) R.string.room_unpin else R.string.room_pin), ChirkleIcons.Pin) { sheetFor = null; vm.setPin(m.id, !pinned) })
+            }
             if (c.selectable(m)) add(MenuItem(stringResource(R.string.room_select), ChirkleIcons.Check) { sheetFor = null; vm.toggleSelect(m) })
             if (c.deletable(m)) add(MenuItem(stringResource(R.string.room_delete), ChirkleIcons.Delete, danger = true) { sheetFor = null; confirmDelete = listOf(m.id) })
             // A moderator bans this instance's people, those who take no DMs too (QA BUG-230); an anonymous room's author

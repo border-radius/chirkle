@@ -6,8 +6,8 @@ Any room or DM can keep messages pinned under its header: the rules, the welcome
 later. Server: `pb_hooks/lib/pins.js` (migration 60); web: the pin bar (`views/room/pins.ts`) and Pin / Unpin in each
 message's toolbar (`views/room/messages.ts`). Console client: `p` and `P` and a pin line under the room title
 (`cli/internal/ui/pins.go`, docs/CLI.md §4). Tests: `tests/integration/pins.test.ts`, `tests/e2e/pins.spec.ts`, the
-console client's `TestPins`, `TestPinKeys` and `TestPinLine`. The app
-reads the field (it is in the room fields of `shared/contract.json`) but doesn't show pins yet (`android/PARITY.md`).
+console client's `TestPins`, `TestPinKeys` and `TestPinLine`. The app: the pin bar under the header, Pin / Unpin in the
+message sheet and the pinned mark (`feature/room` `Pins.kt`, docs/ANDROID.md §102; `UiPinsTest`).
 
 ## 45.1 Where they live
 
@@ -59,4 +59,3 @@ a bad body, a deleted or service message, an archived room or a full list; 403 f
 - **Telegram** has pins of its own (`pinChatMessage`, pin service messages): bridging them both ways is the natural next
   step (§26).
 - **Linked instances** (§33): pins are each instance's own; a shared room's aren't sent to its mirrors.
-- **The app** shows no pins yet.

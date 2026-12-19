@@ -83,4 +83,65 @@
     <string name="rooms_couldnt_hide">Couldn\'t hide “%1$s”. %2$s</string>
     <string name="rooms_couldnt_unhide">Couldn\'t unhide “%1$s”. %2$s</string>
     <string name="rooms_couldnt_unarchive">Couldn\'t unarchive “%1$s”. %2$s</string>
+
+    <!-- Room groups (DESIGN.md §47; web/src/strings/rooms.ts, groups.ts) -->
+    <string name="rooms_group_rooms">Group rooms</string>
+    <string name="rooms_untitled">Untitled</string>
+    <string name="rooms_no_rooms_here_right_now">No rooms here right now.</string>
+    <string name="rooms_create_one">Create one</string>
+    <string name="rooms_couldnt_save_your_groups">Couldn\'t save your groups. %1$s</string>
+    <string name="rooms_room_groups">Room groups</string>
+    <string name="rooms_back_to_the_rooms">Back to the rooms</string>
+    <string name="rooms_new_group">New group</string>
+    <string name="rooms_groups_lead">Make groups for your rooms and move rooms between them. A room is in one group at a time; rooms in none of yours stay in Rooms. Your groups sit above Rooms in the room list, and only you see them.</string>
+    <string name="rooms_default">Default</string>
+    <string name="rooms_group_name">Group name</string>
+    <string name="rooms_no_rooms_in_this_group">No rooms here yet: move some in from another group.</string>
+    <string name="rooms_every_room_is_in_a_group">Every room is in a group of yours</string>
+    <string name="rooms_move_to">Move %1$s to</string>
+    <string name="rooms_rename_group">Rename %1$s</string>
+    <string name="rooms_delete_group">Delete %1$s</string>
+    <string name="rooms_delete_group_title">Delete %1$s?</string>
+    <string name="rooms_delete_group_text">Its rooms go back to Rooms, and its invite link stops working.</string>
+    <string name="rooms_delete">Delete</string>
+    <string name="rooms_save">Save</string>
+    <string name="rooms_invite_to_group">Invite people to every room in %1$s</string>
+    <string name="rooms_invite_link">Invite link</string>
+    <string name="rooms_add_people">Add people</string>
+    <string name="rooms_copy">Copy</string>
+    <string name="rooms_copied">Copied</string>
+    <string name="rooms_share">Share</string>
+    <string name="rooms_create_a_link">Create a link</string>
+    <string name="rooms_link_expires">Link expires</string>
+    <plurals name="rooms_expires_in">
+        <item quantity="one">Expires in %d day</item>
+        <item quantity="other">Expires in %d days</item>
+    </plurals>
+    <string name="rooms_loading">Loading…</string>
+    <string name="rooms_search_people">Search people</string>
+    <string name="rooms_search_people_to_add">Search people to add</string>
+    <string name="rooms_in_every_room">In every room</string>
+    <string name="rooms_no_one_found">No one found.</string>
+    <string name="rooms_joins">Joins %1$s.</string>
+    <string name="rooms_to">To %1$s</string>
+    <string name="rooms_you_can_invite_to">You can invite to %1$d of %2$d rooms: the private ones you manage.</string>
+    <string name="rooms_nothing_to_invite_to">None of these rooms is a private room you manage. Everyone here sees the public ones already.</string>
+    <plurals name="rooms_add_to_rooms">
+        <item quantity="one">Add to %d room</item>
+        <item quantity="other">Add to %d rooms</item>
+    </plurals>
+    <plurals name="rooms_add_someone_to_rooms">
+        <item quantity="one">Add %2$s to %1$d room</item>
+        <item quantity="other">Add %2$s to %1$d rooms</item>
+    </plurals>
+    <plurals name="rooms_add_people_to_rooms">
+        <item quantity="one">Add %2$d people to %1$d room</item>
+        <item quantity="other">Add %2$d people to %1$d rooms</item>
+    </plurals>
+    <string name="rooms_added">Added %1$s to %2$s.</string>
+    <string name="rooms_had_no_room_left">%1$s had no room left.</string>
+    <string name="rooms_and">%1$s and %2$s</string>
+    <string name="rooms_couldnt_load_the_invite">Couldn\'t load the invite. %1$s</string>
+    <string name="rooms_couldnt_add_them">Couldn\'t add them. %1$s</string>
+    <string name="rooms_couldnt_make_the_link">Couldn\'t make the link. %1$s</string>
 </resources>

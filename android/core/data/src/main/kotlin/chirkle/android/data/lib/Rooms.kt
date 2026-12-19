@@ -27,6 +27,19 @@ fun Room.canManage(me: User?): Boolean {
     return createdBy == me.id || (me.moderator && shared?.home.isNullOrEmpty())
 }
 
+/**
+ * May [me] pin and unpin messages in the room (DESIGN.md §45.2)? Either member of a DM; in any other room whoever may
+ * manage it. Never in an archived room. The web's canPin; pb_hooks/lib/pins.js canPin.
+ */
+fun Room.canPin(me: User?): Boolean {
+    if (me == null || archived) return false
+    if (isDm) return me.id in members
+    return canManage(me)
+}
+
+/** Is message [id] pinned in the room (§45)? */
+fun Room.isPinned(id: String): Boolean = pins.any { it.message == id }
+
 /** How each visibility is called and explained (§23.1). */
 val Visibility.label: String
     get() = when (this) {
@@ -122,6 +135,38 @@ fun roomSections(rooms: Collection<Room>, hidden: Set<String>, me: String?, acti
     // Rooms and DMs with unread messages first, each group in its usual order.
     val unreadFirst = compareBy<Room> { unreadBadge(it, unread, hidden) == 0 }
     return RoomSections(open.sortedWith(unreadFirst.then(byName)), dms.sortedWith(unreadFirst.then(byActivity)), hid.sortedWith(byName), archived.sortedWith(byName))
+}
+
+/**
+ * Your groups' sections (DESIGN.md §47.2) over [rooms], the rooms Rooms would list, in their order: each group with its
+ * rooms (a room only in the first group that names it), a group with none of them left out; then the rooms in none.
+ * The web's rooms.ts render.
+ */
+fun groupRooms(rooms: List<Room>, groups: List<chirkle.android.data.model.RoomGroup>): Pair<List<Pair<chirkle.android.data.model.RoomGroup, List<Room>>>, List<Room>> {
+    val grouped = HashSet<String>()
+    val out = ArrayList<Pair<chirkle.android.data.model.RoomGroup, List<Room>>>()
+    for (g in groups) {
+        val ids = g.rooms.toHashSet()
+        val list = rooms.filter { it.id in ids && it.id !in grouped }
+        if (list.isEmpty()) continue
+        list.forEach { grouped += it.id }
+        out += g to list
+    }
+    return out to rooms.filter { it.id !in grouped }
+}
+
+/** The group [room] is in: the first of [groups] that names it, or null (Rooms). */
+fun groupOf(room: String, groups: List<chirkle.android.data.model.RoomGroup>): chirkle.android.data.model.RoomGroup? = groups.firstOrNull { room in it.rooms }
+
+/** [groups] with [room] moved to group [to], or (null) out of all of them, into Rooms. The web's groups.ts move. */
+fun moveRoom(groups: List<chirkle.android.data.model.RoomGroup>, room: String, to: String?): List<chirkle.android.data.model.RoomGroup> =
+    groups.map { g -> g.copy(rooms = if (g.id == to) g.rooms.filter { it != room } + room else g.rooms.filter { it != room }) }
+
+/** A new group's id: "g", the time in base 36 and four random letters or digits (the web's newId; 1 to 24 allowed). */
+fun newGroupId(): String {
+    val chars = "abcdefghijklmnopqrstuvwxyz0123456789"
+    val rnd = java.security.SecureRandom()
+    return "g" + System.currentTimeMillis().toString(36) + (1..4).map { chars[rnd.nextInt(chars.length)] }.joinToString("")
 }
 
 /**

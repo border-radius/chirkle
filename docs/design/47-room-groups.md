@@ -6,8 +6,9 @@ Someone in many rooms had one long Rooms section. Room groups let each person so
 own, each a section of the sidebar above Rooms. Improvement 33 of the redesign replica. Server:
 `pb_hooks/lib/groups.js` (migration 62); web: `groups.ts` (the groups in the store), the sections in `views/rooms.ts`,
 the page `views/groups.ts` (a lazy chunk, with Discover's stylesheet, §46) and the join page in `views/invite.ts`.
-Tests: `tests/integration/groups.test.ts`, `tests/component/views/groups.test.ts`. The app and the console client
-don't have them yet (`android/PARITY.md`): they show Rooms as before.
+Tests: `tests/integration/groups.test.ts`, `tests/component/views/groups.test.ts`. The app has them since 0.11.0
+(`GroupsSync`, `GroupsScreen`, `JoinScreen`; docs/ANDROID.md §103, `UiGroupsTest`). The console client doesn't yet: it shows
+Rooms as before.
 
 ## 47.1 Your groups
 

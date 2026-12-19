@@ -14,6 +14,12 @@ import chirkle.android.data.model.Invite
 import chirkle.android.data.model.InviteAnswer
 import chirkle.android.data.model.InvitePreview
 import chirkle.android.data.model.Joined
+import chirkle.android.data.model.GroupAdded
+import chirkle.android.data.model.GroupInvite
+import chirkle.android.data.model.JoinPreview
+import chirkle.android.data.model.JoinedRooms
+import chirkle.android.data.model.RoomGroup
+import chirkle.android.data.model.RoomGroups
 import chirkle.android.data.model.InboxEvent
 import chirkle.android.data.model.Collections
 import chirkle.android.data.model.Cursor
@@ -379,6 +385,59 @@ class ChirkleApi(val pb: PbClient) {
         return decode<Joined>(call(linkPath(token), "POST")).room
     }
 
+    // ---- room groups (DESIGN.md §47)
+
+    private fun groupPath(group: String) = "/api/chat/groups/${java.net.URLEncoder.encode(group, "UTF-8")}"
+    private fun joinPath(token: String) = "/api/chat/joins/${java.net.URLEncoder.encode(token, "UTF-8")}"
+
+    /** Your groups, in their order; null from a server before room groups (its route a 404). */
+    suspend fun roomGroups(): List<RoomGroup>? =
+        try {
+            get<RoomGroups>("/api/chat/groups").groups.orEmpty()
+        } catch (e: ApiError) {
+            if (e.status != 404) throw e
+            null
+        }
+
+    /** Replace your groups: them as the server keeps them (names tidied, a room only in its first group). */
+    suspend fun saveRoomGroups(groups: List<RoomGroup>): List<RoomGroup> {
+        val body = buildJsonObject {
+            put("groups", JsonArray(groups.map { g ->
+                buildJsonObject {
+                    put("id", g.id)
+                    put("name", g.name)
+                    put("rooms", JsonArray(g.rooms.map { JsonPrimitive(it) }))
+                    put("folded", g.folded)
+                }
+            }))
+        }
+        return decode<RoomGroups>(call("/api/chat/groups", "PUT", body = Body.Json(body))).groups.orEmpty()
+    }
+
+    /** Your groups as another device saves them (your room_groups row, live). */
+    suspend fun subscribeRoomGroups(fn: (List<RoomGroup>) -> Unit): Unsubscribe =
+        subscribe("room_groups", mapOf("fields" to "groups"), RoomGroups.serializer()) { c -> fn(c.record.groups.orEmpty()) }
+
+    /** A group's invite link, if any, and the rooms it would join (the private ones you may invite to). */
+    suspend fun groupInvite(group: String): GroupInvite = get("${groupPath(group)}/invite")
+
+    /** A new link for the group working for [days] (1, 7 or 30), replacing its last one. */
+    suspend fun makeGroupInvite(group: String, days: Int): GroupInvite =
+        decode(call("${groupPath(group)}/invite", "POST", body = Body.Json(buildJsonObject { put("days", days) })))
+
+    /** Add [users] to every room of the group you may invite to, in one call. */
+    suspend fun addToGroup(group: String, users: List<String>): GroupAdded =
+        decode(call("${groupPath(group)}/members", "POST", body = Body.Json(buildJsonObject { put("users", JsonArray(users.map { JsonPrimitive(it) })) })))
+
+    /** Where a group's link goes; a 404 [ApiError] when it doesn't work. Guests too. */
+    suspend fun joinPreview(token: String): JoinPreview = get(joinPath(token))
+
+    /** Join every room a group's link joins (signed in). */
+    suspend fun joinGroup(token: String): JoinedRooms {
+        me()
+        return decode(call(joinPath(token), "POST"))
+    }
+
     fun avatarUrl(user: User, size: Int): String =
         if (user.avatar.isEmpty()) "" else pb.fileUrl("users", user.id, user.avatar, mapOf("thumb" to "${size}x$size")).toString()
 
@@ -421,6 +480,14 @@ class ChirkleApi(val pb: PbClient) {
                 }
             })),
         )
+
+    /** Pin (first) or unpin a message in its room (DESIGN.md §45.3): the room as it is now. Idempotent. */
+    suspend fun setPin(message: String, pin: Boolean): Room = decode(
+        call("/api/chat/pins", "POST", ROOM_OPTS, Body.Json(buildJsonObject {
+            put("message", message)
+            put("pin", pin)
+        })),
+    )
 
     // ---- direct messages (§16)
 

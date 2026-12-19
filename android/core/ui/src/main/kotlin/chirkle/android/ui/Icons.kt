@@ -112,4 +112,16 @@ object ChirkleIcons {
     }
     val Top by lazy { icon("top", "M8,11h3v10h2V11h3l-4,-4 -4,4zM4,3v2h16V3H4z") }
     val Upload by lazy { icon("upload", "M9,16h6v-6h4l-7,-7 -7,7h4zM5,18h14v2H5z") }
+    /** Two bars: room groups (DESIGN.md §47), the web's groups button. */
+    val Groups by lazy {
+        icon("groups", "M20,13H4c-0.55,0 -1,0.45 -1,1v5c0,0.55 0.45,1 1,1h16c0.55,0 1,-0.45 1,-1v-5c0,-0.55 -0.45,-1 -1,-1zM20,4H4c-0.55,0 -1,0.45 -1,1v5c0,0.55 0.45,1 1,1h16c0.55,0 1,-0.45 1,-1V5c0,-0.55 -0.45,-1 -1,-1z")
+    }
+    /** A person and a plus: invite (room groups, DESIGN.md §47.3). */
+    val PersonAdd by lazy {
+        icon("person_add", "M15,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zM6,10V7H4v3H1v2h3v3h2v-3h3v-2H6zM15,14c-2.67,0 -8,1.34 -8,4v2h16v-2c0,-2.66 -5.33,-4 -8,-4z")
+    }
+    /** A push pin (pinned messages, DESIGN.md §45). */
+    val Pin by lazy {
+        icon("pin", "M16,9V4h1c0.55,0 1,-0.45 1,-1s-0.45,-1 -1,-1H7C6.45,2 6,2.45 6,3s0.45,1 1,1h1v5c0,1.66 -1.34,3 -3,3v2h5.97v7l1,1 1,-1v-7H19v-2c-1.66,0 -3,-1.34 -3,-3z")
+    }
 }

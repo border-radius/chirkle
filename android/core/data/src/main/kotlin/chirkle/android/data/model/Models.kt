@@ -68,10 +68,19 @@ data class Room(
     val created: String = "",
     /** Shared with other instances (§33). */
     val shared: Shared? = null,
+    /** Its pinned messages, newest first (DESIGN.md §45); none from servers before 2026-11-28. */
+    val pins: List<Pin> = emptyList(),
     val expand: RoomExpand? = null,
 ) {
     val isDm: Boolean get() = kind == "dm"
 }
+
+/**
+ * A pinned message (DESIGN.md §45.1): its id, who pinned it and when, and the start of its text ("" for one with only
+ * attachments), kept on the room so the pin bar shows it without loading the message.
+ */
+@Serializable
+data class Pin(val message: String, val by: String = "", val at: String = "", val text: String = "")
 
 @Serializable
 data class RoomExpand(val members: List<User> = emptyList(), val writers: List<User> = emptyList())
@@ -369,3 +378,43 @@ data class InviteRoom(val id: String, val name: String = "", val members: Int = 
 /** POST /api/chat/invites/{token}: the room joined. */
 @Serializable
 data class Joined(val room: String)
+
+/**
+ * One of your room groups (DESIGN.md §47.1): a section of the room list above Rooms, yours alone. [id] is made by the
+ * client (1 to 24 letters or digits); "" [name] reads "Untitled". A room is in the first group that names it.
+ */
+@Serializable
+data class RoomGroup(val id: String, val name: String = "", val rooms: List<String> = emptyList(), val folded: Boolean = false)
+
+/** What GET and PUT /api/chat/groups answer, and a room_groups row live (its `groups` null before the first save). */
+@Serializable
+data class RoomGroups(val groups: List<RoomGroup>? = null)
+
+/**
+ * A group's invite link (DESIGN.md §47.3, GET /api/chat/groups/{group}/invite): the link (`/join/<token>`) or none,
+ * the group's [rooms] it joins (the private ones you may invite to) and how many rooms the group has.
+ */
+@Serializable
+data class GroupInvite(val invite: Invite? = null, val rooms: List<String> = emptyList(), val total: Int = 0)
+
+/** POST /api/chat/groups/{group}/members: the rooms it was for, who was added to which, and the rooms that were full. */
+@Serializable
+data class GroupAdded(val rooms: List<String> = emptyList(), val added: Map<String, List<String>> = emptyMap(), val full: List<String> = emptyList())
+
+/** Where a group's link goes (GET /api/chat/joins/{token}): the group's name, its rooms, who made it, until when. */
+@Serializable
+data class JoinPreview(
+    val group: JoinGroup = JoinGroup(),
+    val rooms: List<InviteRoom> = emptyList(),
+    val by: String = "",
+    val expires: String = "",
+    /** You are in every room it joins already. */
+    val member: Boolean = false,
+)
+
+@Serializable
+data class JoinGroup(val name: String = "")
+
+/** POST /api/chat/joins/{token}: the rooms you are in now, and those that had no room for you. */
+@Serializable
+data class JoinedRooms(val rooms: List<String> = emptyList(), val full: List<String> = emptyList())

@@ -4,6 +4,24 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.11.0 (2026-12-19)
+
+The Android app catches up with the web: pinned messages and room groups.
+
+- **Pinned messages in the app:** a room's pinned messages show in a bar under its header. Tap it to go to the
+  message, however far back, and tap again for the next one; with several, the arrow lists them all. Whoever may pin
+  (either person in a DM, a room's creator or a moderator) gets **Pin** and **Unpin** when they long-press a message,
+  and × on the bar. A pinned message has a small pin after it. Pins made on the web or another phone show at once.
+- **Room groups in the app:** your groups show as sections above Rooms, with the same rooms as on the web, and folding
+  one is remembered on every device. The new button with two bars in Rooms' heading opens **Room groups**: make,
+  rename and delete groups, and move a room to another group from its menu. A group's person-plus button makes an
+  invite link that joins all its private rooms, or adds people to all of them at once.
+- **Group links open in the app:** a `/join/…` link opens in the app, shows the group's rooms and joins them all with
+  one tap. Without an account you log in first and come back to it.
+- **For admins and the apps:** no migration and no change to the API or the web app. The app uses the routes the web
+  already does (`POST /api/chat/pins`, `/api/chat/groups`, `/api/chat/joins`); against a server from before room groups
+  it shows Rooms as before. The console client is unchanged.
+
 ## 0.10.5 (2026-12-15)
 
 A web fix: selecting a message's text no longer picks up the reaction emoji.

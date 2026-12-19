@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,7 +76,8 @@ fun MessageSheet(
     onDismiss: () -> Unit,
 ) {
     val res = LocalContext.current.resources
-    chirkle.android.ui.ChirkleSheet(onDismiss) {
+    // Scrolls when its rows don't fit (a short screen, a large text size): Pin (DESIGN.md §45) made it a row longer.
+    chirkle.android.ui.ChirkleSheet(onDismiss) { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
         // Which message this is about: its author and first line.
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -113,19 +115,22 @@ fun MessageSheet(
                 }
             }
         }
+        // 48 dp rows (a full touch target; ListItem's 56 dp ran the sheet off a short screen once Pin was in).
         for (item in items) {
-            ListItem(
-                colors = androidx.compose.material3.ListItemDefaults.colors(
-                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                    headlineColor = if (item.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    leadingIconColor = if (item.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-                headlineContent = { Text(item.label) },
-                leadingContent = { Icon(item.icon, contentDescription = null) },
-                modifier = Modifier.clickable { item.run() },
-            )
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { item.run() }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(item.icon, contentDescription = null, tint = if (item.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    item.label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (item.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(start = 16.dp),
+                )
+            }
         }
-    }
+    } }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

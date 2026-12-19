@@ -33,6 +33,12 @@ class RoomActions(private val api: ChirkleApi, private val store: Store) {
         store.update { it.upsertRoom(r) }
     }
 
+    /** Pin or unpin a message in its room (DESIGN.md §45); the room comes back with its pins. */
+    suspend fun setPin(messageId: String, pin: Boolean) {
+        val r = api.setPin(messageId, pin)
+        store.update { it.upsertRoom(r) }
+    }
+
     /** Open (or reopen) the DM with [userId] (§16.2). Already open: no request (the route is rate limited, QA BUG-30). */
     suspend fun openDm(userId: String): Room {
         val s = store.get()

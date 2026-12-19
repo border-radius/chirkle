@@ -87,6 +87,8 @@ fun ChirkleNav(linked: NavKey?, onLinkTaken: () -> Unit, onSignedIn: () -> Unit)
     var guest by rememberSaveable { mutableStateOf(false) }
     /** An invite link a guest went to log in from (DESIGN.md §44): shown again once signed in. */
     var inviteAfterLogin by rememberSaveable { mutableStateOf<String?>(null) }
+    /** A room group's link (DESIGN.md §47.3) a guest went to log in from, the same way. */
+    var joinAfterLogin by rememberSaveable { mutableStateOf<String?>(null) }
     val stack = rememberNavBackStack(if (signedIn) Rooms else Login)
 
     // Signed in or out: a fresh stack (nothing of the last session's screens stays).
@@ -95,9 +97,11 @@ fun ChirkleNav(linked: NavKey?, onLinkTaken: () -> Unit, onSignedIn: () -> Unit)
             if (stack.firstOrNull() !is Rooms) stack.reset(Rooms)
             inviteAfterLogin?.let { stack += InviteLink(it) }
             inviteAfterLogin = null
+            joinAfterLogin?.let { stack += JoinLink(it) }
+            joinAfterLogin = null
             onSignedIn()
         } else if (!guest && stack.firstOrNull() !is Login) stack.reset(Login)
-        else if (guest && stack.any { it is Profile || it is Inbox }) stack.reset(Rooms)
+        else if (guest && stack.any { it is Profile || it is Inbox || it is Groups }) stack.reset(Rooms)
     }
     LaunchedEffect(linked, signedIn) {
         val r = linked ?: return@LaunchedEffect
@@ -133,6 +137,7 @@ fun ChirkleNav(linked: NavKey?, onLinkTaken: () -> Unit, onSignedIn: () -> Unit)
                     onOpenCollection = { stack += CollectionPage(it) },
                     onAccounts = { stack += AccountList },
                     onInbox = { stack += Inbox },
+                    onGroups = { stack += Groups },
                 )
             }
             entry<Room> { key ->
@@ -178,6 +183,22 @@ fun ChirkleNav(linked: NavKey?, onLinkTaken: () -> Unit, onSignedIn: () -> Unit)
                     },
                 ) { stack.removeAt(stack.lastIndex) }
             }
+            entry<JoinLink> { key ->
+                chirkle.android.feature.room.JoinScreen(
+                    key.token,
+                    // The link gives way to the first of its rooms.
+                    onOpenRoom = { room ->
+                        stack.removeAt(stack.lastIndex)
+                        stack += Room(room)
+                    },
+                    onLogIn = {
+                        joinAfterLogin = key.token
+                        guest = false
+                        stack.reset(Login)
+                    },
+                ) { stack.removeAt(stack.lastIndex) }
+            }
+            entry<Groups> { chirkle.android.feature.rooms.GroupsScreen { stack.removeAt(stack.lastIndex) } }
             entry<Viewer> { key -> ViewerScreen(key.roomId, key.msgId, key.file) { stack.removeAt(stack.lastIndex) } }
             entry<Profile> { ProfileScreen { stack.removeAt(stack.lastIndex) } }
             entry<Inbox> { chirkle.android.feature.rooms.InboxScreen(onOpen = { r, m -> stack += Room(r, m) }) { stack.removeAt(stack.lastIndex) } }

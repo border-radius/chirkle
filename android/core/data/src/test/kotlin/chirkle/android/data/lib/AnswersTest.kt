@@ -45,7 +45,7 @@ class AnswersTest {
         "GET /api/chat/unread/{room}" to Cursor.serializer(),
         "POST /api/chat/reads" to ReadPosition.serializer(),
         "POST /api/chat/dms" to Room.serializer(),
-        "POST /api/chat/pins" to Room.serializer(), // the app shows no pins yet (PARITY.md): a room with them still decodes
+        "POST /api/chat/pins" to Room.serializer(),
         "GET /api/chat/users" to ListSerializer(User.serializer()),
         "POST /api/chat/remote-users" to User.serializer(),
         "GET /api/chat/mentionable" to ListSerializer(Mentionable.serializer()),
@@ -64,6 +64,13 @@ class AnswersTest {
         "POST /api/chat/rooms/{room}/invite" to InviteAnswer.serializer(),
         "GET /api/chat/invites/{token}" to InvitePreview.serializer(),
         "POST /api/chat/invites/{token}" to Joined.serializer(),
+        "GET /api/chat/groups" to chirkle.android.data.model.RoomGroups.serializer(),
+        "PUT /api/chat/groups" to chirkle.android.data.model.RoomGroups.serializer(),
+        "GET /api/chat/groups/{group}/invite" to chirkle.android.data.model.GroupInvite.serializer(),
+        "POST /api/chat/groups/{group}/invite" to chirkle.android.data.model.GroupInvite.serializer(),
+        "POST /api/chat/groups/{group}/members" to chirkle.android.data.model.GroupAdded.serializer(),
+        "GET /api/chat/joins/{token}" to chirkle.android.data.model.JoinPreview.serializer(),
+        "POST /api/chat/joins/{token}" to chirkle.android.data.model.JoinedRooms.serializer(),
     )
 
     /**
@@ -80,13 +87,6 @@ class AnswersTest {
         "GET /api/chat/stats" to "the web's /stats page only",
         "GET /api/chat/metrics" to "the web's /stats page only",
         "GET /api/chat/discover" to "Discover (DESIGN.md §46) is on the web only so far",
-        "GET /api/chat/groups" to "room groups (DESIGN.md §47) are on the web only so far",
-        "PUT /api/chat/groups" to "room groups (DESIGN.md §47) are on the web only so far",
-        "GET /api/chat/groups/{group}/invite" to "room groups (DESIGN.md §47) are on the web only so far",
-        "POST /api/chat/groups/{group}/invite" to "room groups (DESIGN.md §47) are on the web only so far",
-        "POST /api/chat/groups/{group}/members" to "room groups (DESIGN.md §47) are on the web only so far",
-        "GET /api/chat/joins/{token}" to "room groups (DESIGN.md §47) are on the web only so far",
-        "POST /api/chat/joins/{token}" to "room groups (DESIGN.md §47) are on the web only so far",
     )
 
     private fun examples(route: String): List<JsonElement> = routes.getValue(route).jsonObject.getValue("examples").jsonArray
@@ -122,5 +122,12 @@ class AnswersTest {
         val badges = PbJson.decodeFromJsonElement(MapSerializer(String.serializer(), Badge.serializer().nullable), examples("GET /api/chat/badges")[0])
         assertEquals(true, badges["c00000000000003"]?.private)
         assertEquals(null, badges["c00000000000004"])
+        val groups = PbJson.decodeFromJsonElement(chirkle.android.data.model.RoomGroups.serializer(), examples("GET /api/chat/groups")[1])
+        assertEquals(listOf("r00000000000001", "r00000000000002"), groups.groups?.single()?.rooms)
+        val added = PbJson.decodeFromJsonElement(chirkle.android.data.model.GroupAdded.serializer(), examples("POST /api/chat/groups/{group}/members")[0])
+        assertEquals(listOf("r00000000000002"), added.added["u00000000000003"])
+        val join = PbJson.decodeFromJsonElement(chirkle.android.data.model.JoinPreview.serializer(), examples("GET /api/chat/joins/{token}")[0])
+        assertEquals("Design team", join.group.name)
+        assertEquals(listOf(5, 3), join.rooms.map { it.members })
     }
 }
