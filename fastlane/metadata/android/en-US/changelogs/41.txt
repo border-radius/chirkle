@@ -1,7 +1,7 @@
 Pinned messages: a bar under a room's header; long-press a message to pin it.
 
-Room groups: your groups above Rooms, as on the web. Make, rename and sort them, and invite people to a group's rooms with one link. Group links open in the app.
+Room groups: your groups above Rooms, as on the web, with one invite link for a group's rooms. Group links open in the app.
 
 Discover: the compass in Collections shows every public collection to follow.
 
-Rooms now show the faces of who mentioned you, or a dot.
+A new look: faces of who mentioned you, names in colour, big emoji, a room welcome, slim deleted messages, and audio with seek and speed.

@@ -6,7 +6,8 @@ it before pushing: what people notice, what admins and the apps need to know, ne
 
 ## 0.11.0 (2026-12-19)
 
-The Android app catches up with the web: pinned messages, room groups, Discover and the new look of the room list.
+The Android app catches up with the web: pinned messages, room groups, Discover, and the new look of the room list and
+of messages.
 
 - **Pinned messages in the app:** a room's pinned messages show in a bar under its header. Tap it to go to the
   message, however far back, and tap again for the next one; with several, the arrow lists them all. Whoever may pin
@@ -25,6 +26,14 @@ The Android app catches up with the web: pinned messages, room groups, Discover 
   dot when there's only something new; direct messages keep their number, now plain and bold. Section headings have a
   line running to their buttons, and a followed collection's new items show as "+3" by its name instead of over its
   pictures.
+- **Messages' new look, as on the web:** every line has a time (a continued message shows it, small, where the avatar
+  would be); names are in their author's colour; mentions are rounded chips, a mention of you filled with the accent; a
+  message of emoji alone is shown large; a reply's quote is a light line with a ↳ arrow instead of a grey pill; days and
+  room events are small capitals; forwarded labels lose their italics; and a deleted message takes one slim line,
+  "MESSAGE DELETED · Yuki Tanaka, 2:11 PM". A room now begins with a welcome: "Welcome to #room" under a tilted
+  gradient tile.
+- **A better audio player:** voice notes and other audio get a seek bar (tap or drag), a speed button (1×, 1.5×, 2×)
+  and a download button, next to play and the time.
 - **For admins and the apps:** no migration and no change to the API or the web app. The app uses the routes the web
   already does (`POST /api/chat/pins`, `/api/chat/groups`, `/api/chat/joins`, `GET /api/chat/discover`, and
   `mentions_from` of `GET /api/chat/unread`); against a server from before room groups it shows Rooms as before, and

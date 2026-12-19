@@ -307,4 +307,15 @@
         <item quantity="other">Join all %d rooms</item>
     </plurals>
     <string name="room_those_rooms_are_full">Those rooms are full.</string>
+
+    <!-- The message changes (2026-12-03): a deleted message's slim line, read out; the room's welcome. -->
+    <string name="room_deleted_by">Message deleted · %1$s, %2$s</string>
+    <string name="room_welcome_to">Welcome to</string>
+    <string name="room_very_beginning_of_the_room">This is the very beginning of the room. Say hi 👋</string>
+    <string name="room_very_beginning_with">This is the very beginning of your conversation with %1$s. Say hi 👋</string>
+
+    <!-- The audio player (the message changes, 17). -->
+    <string name="room_seek">Position in %1$s</string>
+    <string name="room_playback_speed">Playback speed %1$s</string>
+    <string name="room_download_2">Download %1$s</string>
 </resources>

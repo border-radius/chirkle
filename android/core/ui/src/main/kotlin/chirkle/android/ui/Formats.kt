@@ -39,6 +39,20 @@ object Formats {
         return if (ms == Long.MIN_VALUE) "" else fmt("jmm").format(zoned(ms))
     }
 
+    /** A continued message's time in the gutter (the message changes, 07): the clock without AM/PM, "11:12". */
+    fun gutter(created: String): String {
+        val ms = parsePb(created)
+        if (ms == Long.MIN_VALUE) return ""
+        val locale = Locale.getDefault()
+        val f = cache.getOrPut("${locale.toLanguageTag()}|gutter") {
+            // The locale's own pattern with its day period (a, b, B) and the space next to it taken out, as the web
+            // drops the dayPeriod part.
+            val pattern = DateFormat.getBestDateTimePattern(locale, "jmm").replace(Regex("\\s*[abB]+\\s*"), "").trim()
+            DateTimeFormatter.ofPattern(pattern, locale)
+        }
+        return f.format(zoned(ms))
+    }
+
     /** A day divider: "Today", "Yesterday", or a weekday and date. */
     fun day(created: String, res: Resources, now: Long = System.currentTimeMillis()): String {
         val ms = parsePb(created)

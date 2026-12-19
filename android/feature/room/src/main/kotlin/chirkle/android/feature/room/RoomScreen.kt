@@ -72,6 +72,15 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -699,26 +708,82 @@ private fun Centered(text: String) {
 
 @Composable
 private fun DayHeader(label: String) {
-    // A chip in the middle (the 2026-10-31 redesign), not a ruled line.
-    Box(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
+    // The date on a hairline, a small uppercase label (the message changes, 14): no chip. Read out as written.
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        HorizontalDivider(Modifier.weight(1f), color = Chirkle.colors.border)
         Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.surfaceContainer, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-                .semantics { heading() },
+            label.uppercase(),
+            color = Chirkle.colors.muted,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.08.em,
+            modifier = Modifier.semantics { heading(); contentDescription = label },
         )
+        HorizontalDivider(Modifier.weight(1f), color = Chirkle.colors.border)
     }
 }
 
-/** The start of the history: the room's picture over "Beginning of …". */
+/** The web's --grad: the welcome tile and the room's name in it. */
+private val WelcomeGradient = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF6A4BFF), Color(0xFFC42A7C)))
+
+/**
+ * The start of the history: a welcome (the message changes, 15). A tilted gradient tile with the room's mark ("#", or
+ * the first letter of the other person's name in a DM) and a sparkle, "Welcome to #name" in large type and a line under
+ * it, over a faint glow; read out as the plain "Beginning of …" ([text]). Without the room yet, [text] alone.
+ */
 @Composable
 private fun Beginning(text: String, room: chirkle.android.data.model.Room?, me: String?) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (room != null) chirkle.android.ui.RoomPicture(room, me, 56.dp)
-        Text(text, color = Chirkle.colors.muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+    val res = LocalContext.current.resources
+    if (room == null) {
+        Text(text, color = Chirkle.colors.muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp))
+        return
+    }
+    val other = if (room.isDm) room.otherMember(me)?.name else null
+    val name = if (room.isDm) other.orEmpty() else "#${room.name}"
+    val mark = if (room.isDm) other?.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "✦" else "#"
+    val sub = if (room.isDm) res.getString(R.string.room_very_beginning_with, other ?: res.getString(R.string.room_unknown)) else res.getString(R.string.room_very_beginning_of_the_room)
+    val accent = MaterialTheme.colorScheme.primary
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = text }
+            // The glow: a soft ellipse of the accent behind the tile and title.
+            .drawBehind {
+                drawOval(
+                    androidx.compose.ui.graphics.Brush.radialGradient(listOf(accent.copy(alpha = 0.14f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2, size.height * 0.42f), radius = size.width * 0.45f),
+                    topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.05f, 0f),
+                    size = androidx.compose.ui.geometry.Size(size.width * 0.9f, size.height * 0.85f),
+                )
+            }
+            .padding(start = 16.dp, end = 16.dp, top = 36.dp, bottom = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.padding(bottom = 12.dp)) {
+            Box(
+                Modifier.size(60.dp).graphicsLayer { rotationZ = -4f }.clip(RoundedCornerShape(18.dp)).background(WelcomeGradient),
+                contentAlignment = Alignment.Center,
+            ) { Text(mark, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold) }
+            Text("✨", fontSize = 22.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = 12.dp, y = (-11).dp))
+        }
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                append(stringResource(R.string.room_welcome_to))
+                append(" ")
+                withStyle(androidx.compose.ui.text.SpanStyle(brush = WelcomeGradient)) { append(name) }
+            },
+            fontSize = 24.sp,
+            lineHeight = 29.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.02).em,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(sub, color = Chirkle.colors.muted, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp))
     }
 }
 

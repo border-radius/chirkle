@@ -55,7 +55,7 @@ class UiFlowTest {
         compose.onAllNodes(hasText("Log in"))[1].performScrollTo().performClick()
         ui.showRoom(room.name)
         compose.onNodeWithText(room.name).performClick()
-        waitFor { hasText("Beginning of #${room.name}") }
+        waitFor { hasContentDescription("Beginning of #${room.name}") }
         compose.onNode(hasContentDescription("Message")).performTextInput("hello from the app")
         compose.onNodeWithContentDescription("Send").performClick()
         waitFor { hasText("hello from the app") }
@@ -93,7 +93,7 @@ class UiFlowTest {
         start(a.api.pb.authStore.session.value)
         ui.showRoom(room.name)
         compose.onNodeWithText(room.name).performClick()
-        waitFor { hasText("Beginning of #${room.name}") }
+        waitFor { hasContentDescription("Beginning of #${room.name}") }
         runBlocking { b.api.send(chirkle.android.data.api.NewMessage(chirkle.android.data.lib.newId(), room.id, "live from b")) }
         waitFor { hasText("live from b") }
     }

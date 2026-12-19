@@ -2274,3 +2274,42 @@ compass in Collections' heading ("Discover collections"); a guest has no Collect
 
 Tests: `UiDiscoverTest` (the compass, a search, Follow and Following, the collection in Collections, an empty one not
 listed, your own without Follow, no match).
+
+## 106. The message changes (2026-12-19, 0.11.0)
+
+The web's message redesign of 2026-12-03 (0.7.0; the redesign replica's messages page, changes 07–18) on the app,
+which had kept its own look for messages until now.
+
+- **07. Times in the gutter.** A message that continues someone's group shows its time under where the avatar would be,
+  small and dim, without AM/PM (`Formats.gutter`: the locale's clock with its day period taken out, as the web drops
+  `dayPeriod`); level with a big emoji's line.
+- **08. Mention chips.** "@handles" sit in rounded chips on the tint, yours filled with the accent. A span's background
+  can't have round corners, so `linked` marks each mention (`MENTION`) and `ChipText` draws the chips from the text's
+  layout, one per line when a mention wraps.
+- **09. Big emoji.** A message that is only emoji, one or several, is 36 sp (the web's phone size): `onlyEmoji`, the
+  web's rule with Extended_Pictographic as code point ranges (the JVM's and Android's regex engines disagree on it).
+- **11. A deleted message** is one slim line with no avatar or name: "MESSAGE DELETED · Yuki Tanaka, 2:11 PM", read out
+  as "Message deleted · Yuki Tanaka, 2:11 PM".
+- **12. Spacing.** 12 dp before each person's group (was 10), the name a touch larger (15 sp) and the time smaller.
+- **13. Names in colour.** Each author's name in their avatar's colour (`AvatarPalette[avatarColor(id)]`), mixed 82%
+  toward the text colour as the web's `color-mix`, so it reads in both themes.
+- **14. Days and room events** are small uppercase labels: the day on a hairline with no chip, a room event in small
+  dim capitals. Both are read out as written (their description), not letter by letter.
+- **15. The room's welcome.** The start of the history is a tilted gradient tile with the room's mark ("#", or the other
+  person's initial in a DM) and a sparkle, "Welcome to #name" with the name in the gradient, and "This is the very
+  beginning of the room. Say hi 👋" under it, over a soft glow. TalkBack hears "Beginning of #name", as before.
+- **16. A lighter reply quote.** No pill: a small ↳ arrow, the face, the name (yours in the accent) and the start of the
+  text in muted type.
+- **17. The audio player** gains a seek bar (a `Slider`: tap, drag or TalkBack's adjust), a speed button (1× → 1.5× →
+  2×, set on the player only while it plays: setting a speed on a paused `MediaPlayer` starts it), and Download. The time
+  reads "0:42", then "0:12 / 0:42" once played; the length is known after the first play, as the file is fetched then.
+- **18. No italics.** Forwarded labels (and the bridge's) are small dim capitals; "The original message was deleted" and
+  a quote of a deleted message plain dim text.
+- **Not on the app:** 10 (quick reactions first in the hover toolbar): a phone has no hover, and the long-press sheet
+  already starts with quick reactions (§53).
+
+The test harness's `waitFor(text)` now also matches what a screen reader hears, since the welcome, days, room events
+and a deleted message show text other than what they say.
+
+Tests: `OnlyEmojiTest` (the web's cases), `UiMessageLookTest` (the welcome and its reading, the day in capitals, a time
+in the gutter, big emoji, the slim deleted line, the audio player's speed and Download).

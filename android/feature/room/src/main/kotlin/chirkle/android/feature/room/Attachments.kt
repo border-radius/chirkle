@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -99,7 +101,7 @@ fun Attachments(m: Message, actions: RowActions) {
             }
         }
         for (f in others) {
-            if (isAudio(f.label) && f.local == null) AudioPlayer(m, f.name, f.label) else FileChip(f.label) { if (f.local == null) actions.onFile(m, f.name) }
+            if (isAudio(f.label) && f.local == null) AudioPlayer(m, f.name, f.label) { actions.onFile(m, f.name) } else FileChip(f.label) { if (f.local == null) actions.onFile(m, f.name) }
         }
     }
 }
@@ -270,10 +272,18 @@ private fun FileChip(label: String, onClick: () -> Unit) {
     }
 }
 
-/** An inline audio player (§17.5): the platform's MediaPlayer, so the viewer's Media3 stays out of the room. */
+/** The speeds the speed button goes through (the message changes, 17). */
+private val SPEEDS = listOf(1f, 1.5f, 2f)
+
+/**
+ * An inline audio player (§17.5; the message changes, 17): a round play button, the name and time ("0:42", then
+ * "0:12 / 0:42" once played), a seek bar, a speed button (1×, 1.5×, 2×) and Download, in one card. The platform's
+ * MediaPlayer, so the viewer's Media3 stays out of the room; the file is fetched on the first play.
+ */
 @Composable
-private fun AudioPlayer(m: Message, name: String, label: String) {
+private fun AudioPlayer(m: Message, name: String, label: String, onDownload: () -> Unit) {
     val services = LocalServices.current
+    val res = LocalContext.current.resources
     val scope = rememberCoroutineScope()
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var playing by remember { mutableStateOf(false) }
@@ -281,6 +291,10 @@ private fun AudioPlayer(m: Message, name: String, label: String) {
     var failed by remember { mutableStateOf(false) }
     var position by remember { mutableStateOf(0) }
     var duration by remember { mutableStateOf(0) }
+    var started by remember { mutableStateOf(false) }
+    var speed by remember { mutableStateOf(1f) }
+    /** Where the knob is being dragged to, or null. */
+    var dragging by remember { mutableStateOf<Float?>(null) }
     DisposableEffect(m.id, name) { onDispose { player?.release() } }
     // Where it is, four times a second while it plays.
     androidx.compose.runtime.LaunchedEffect(playing) {
@@ -289,13 +303,28 @@ private fun AudioPlayer(m: Message, name: String, label: String) {
             kotlinx.coroutines.delay(250)
         }
     }
+    // A speed is set only while playing: setting one on a paused MediaPlayer starts it.
+    fun applySpeed(p: MediaPlayer) {
+        runCatching { p.playbackParams = p.playbackParams.setSpeed(speed) }
+    }
+    fun play(p: MediaPlayer) {
+        runCatching { p.start(); applySpeed(p); playing = true; started = true }.onFailure { failed = true; player = null; p.release() }
+    }
+    fun seek(fraction: Float) {
+        val p = player ?: return
+        if (duration <= 0) return
+        val to = (fraction.coerceIn(0f, 1f) * duration).toInt()
+        runCatching { p.seekTo(to) }
+        position = to
+        started = true
+    }
     Row(
         Modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, Chirkle.colors.border, RoundedCornerShape(24.dp))
-            .padding(end = 16.dp)
-            .widthIn(min = 220.dp, max = 320.dp),
+            .border(1.dp, Chirkle.colors.border, RoundedCornerShape(16.dp))
+            .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+            .widthIn(min = 240.dp, max = 352.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         androidx.compose.material3.FilledIconButton(
@@ -303,7 +332,7 @@ private fun AudioPlayer(m: Message, name: String, label: String) {
                 val p = player
                 when {
                     p != null && playing -> { runCatching { p.pause() }; playing = false }
-                    p != null && !preparing -> runCatching { p.start(); playing = true }.onFailure { failed = true; player = null; p.release() }
+                    p != null && !preparing -> play(p)
                     p == null -> scope.launch {
                         preparing = true
                         failed = false
@@ -315,8 +344,7 @@ private fun AudioPlayer(m: Message, name: String, label: String) {
                             mp.setOnPreparedListener {
                                 preparing = false
                                 duration = it.duration.coerceAtLeast(0)
-                                it.start()
-                                playing = true
+                                play(it)
                             }
                             mp.setOnCompletionListener { playing = false; position = 0; it.seekTo(0) }
                             // An errored player throws on start(): it goes, and the next tap tries afresh (a new token).
@@ -334,27 +362,53 @@ private fun AudioPlayer(m: Message, name: String, label: String) {
                     }
                 }
             },
-            modifier = Modifier.padding(6.dp).size(36.dp),
+            modifier = Modifier.size(40.dp),
         ) {
             Icon(if (playing) ChirkleIcons.Pause else ChirkleIcons.Play, contentDescription = if (playing) stringResource(R.string.room_pause, label) else stringResource(R.string.room_play, label), modifier = Modifier.size(20.dp))
         }
-        Spacer(Modifier.width(6.dp))
-        Column(Modifier.weight(1f, fill = false)) {
-            Text(if (failed) stringResource(R.string.room_couldnt_play, label) else label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-            if (duration > 0) {
-                androidx.compose.material3.LinearProgressIndicator(
-                    progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
-                    modifier = Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
-                    drawStopIndicator = {},
-                    gapSize = 0.dp,
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (failed) stringResource(R.string.room_couldnt_play, label) else label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    when {
+                        preparing -> stringResource(R.string.room_loading)
+                        duration <= 0 -> ""
+                        started -> "${clock(dragging?.let { (it * duration).toInt() } ?: position)} / ${clock(duration)}"
+                        else -> clock(duration)
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = Chirkle.colors.muted,
+                    maxLines = 1,
                 )
-                Text("${clock(position)} / ${clock(duration)}", style = MaterialTheme.typography.labelSmall, color = Chirkle.colors.muted, modifier = Modifier.padding(top = 2.dp))
-            } else if (preparing) {
-                Text(stringResource(R.string.room_loading), style = MaterialTheme.typography.labelSmall, color = Chirkle.colors.muted)
             }
+            // The seek bar: tap or drag; TalkBack's slider actions move it.
+            val fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+            androidx.compose.material3.Slider(
+                value = fraction,
+                onValueChange = { dragging = it },
+                onValueChangeFinished = { dragging?.let(::seek); dragging = null },
+                enabled = player != null && duration > 0,
+                modifier = Modifier.fillMaxWidth().height(24.dp).semantics { contentDescription = res.getString(R.string.room_seek, label) },
+            )
+        }
+        // 1× → 1.5× → 2×.
+        TextButton(
+            onClick = {
+                speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.size]
+                player?.takeIf { playing }?.let(::applySpeed)
+            },
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
+            modifier = Modifier.heightIn(min = 40.dp).widthIn(min = 44.dp).semantics { contentDescription = res.getString(R.string.room_playback_speed, speedLabel(speed)) },
+        ) { Text(speedLabel(speed), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold) }
+        IconButton(onClick = onDownload, modifier = Modifier.size(40.dp)) {
+            Icon(ChirkleIcons.Download, contentDescription = stringResource(R.string.room_download_2, label), tint = Chirkle.colors.muted, modifier = Modifier.size(20.dp))
         }
     }
 }
+
+private fun speedLabel(s: Float): String = (if (s % 1f == 0f) s.toInt().toString() else s.toString()) + "×"
 
 private fun clock(ms: Int): String {
     val s = ms / 1000

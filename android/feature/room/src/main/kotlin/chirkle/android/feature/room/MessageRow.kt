@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.text.withStyle
 import chirkle.android.data.lib.forwardHeader
 import chirkle.android.data.lib.isEmptyForward
@@ -63,6 +64,11 @@ import chirkle.android.ui.Chirkle
 import chirkle.android.ui.ChirkleIcons
 import chirkle.android.ui.Formats
 import chirkle.android.ui.linked
+import chirkle.android.ui.ChipText
+import chirkle.android.ui.AvatarPalette
+import chirkle.android.data.lib.avatarColor
+import chirkle.android.data.lib.onlyEmoji
+import androidx.compose.ui.graphics.lerp
 import chirkle.android.ui.openLink
 import coil3.compose.AsyncImage
 
@@ -125,54 +131,87 @@ fun MessageRow(
                     onLongClick = { actions.onLongPress(m) },
                     onLongClickLabel = stringResource(R.string.room_message_actions),
                 )
-                .padding(start = 12.dp, end = 12.dp, top = if (first) 10.dp else 1.dp, bottom = 1.dp)
+                // More space between people, less inside one person's messages (the message changes, 12); a deleted
+                // message is a slim line (11), as close to the one before as to the next.
+                .padding(start = 12.dp, end = 12.dp, top = if (m.deleted) 4.dp else if (first) 12.dp else 1.dp, bottom = if (m.deleted) 2.dp else 1.dp)
                 .semantics { if (selecting) stateDescription = if (selected) res.getString(R.string.room_selected) else res.getString(R.string.room_not_selected) },
         ) {
             if (selecting) {
                 Checkbox(selected, onCheckedChange = null, modifier = Modifier.padding(end = 4.dp))
             }
-            Box(Modifier.padding(top = 2.dp).width(48.dp)) { if (first) Avatar(author, 36.dp) }
+            Box(Modifier.padding(top = 2.dp).width(48.dp)) {
+                when {
+                    m.deleted -> Unit
+                    first -> Avatar(author, 36.dp)
+                    // Every line is dated (07): a continued message's time in the gutter, small and dim, without AM/PM.
+                    else -> Text(
+                        Formats.gutter(m.created),
+                        color = Chirkle.colors.dim,
+                        fontSize = 11.sp,
+                        lineHeight = 19.sp,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        modifier = Modifier.width(40.dp).padding(top = if (onlyEmoji(m.text) && m.replyTo.isEmpty() && m.forwardedFrom.isEmpty()) 14.dp else 0.dp),
+                    )
+                }
+            }
             Column(Modifier.weight(1f)) {
+                if (m.deleted) {
+                    // One slim line, no avatar or name (11): "MESSAGE DELETED · Yuki Tanaka, 2:11 PM".
+                    Text(
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            withStyle(SmallCaps.toSpanStyle()) { append(stringResource(R.string.room_message_deleted).uppercase()) }
+                            append(" · ${author.name}, ${Formats.clock(m.created)}")
+                        },
+                        color = Chirkle.colors.dim,
+                        fontSize = 11.sp,
+                        modifier = Modifier.semantics { contentDescription = res.getString(R.string.room_deleted_by, author.name, Formats.clock(m.created)) },
+                    )
+                    return@Column
+                }
                 if (first) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // Another (known) author's name opens the DM with them (the web's button.author); not while selecting.
                         val open = actions.onAuthor?.takeIf { m.expand?.author != null && m.author != me && !author.noDms && !selecting }
+                        // In the author's colour (13): their initials avatar's, mixed toward the text so it reads in both themes.
+                        val ink = MaterialTheme.colorScheme.onSurface
                         Text(
                             author.name,
                             fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                            color = lerp(ink, AvatarPalette[avatarColor(author.id)], 0.82f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false).alignByBaseline()
                                 .then(if (open == null) Modifier else Modifier.clickable(onClickLabel = stringResource(R.string.room_message_2, author.name)) { open(author) }),
                         )
-                        Text(Formats.time(m.created), color = Chirkle.colors.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.alignByBaseline())
+                        Text(Formats.time(m.created), color = Chirkle.colors.muted, fontSize = 11.sp, style = MaterialTheme.typography.labelSmall, modifier = Modifier.alignByBaseline())
                     }
                 }
                 if (m.forwardedFrom.isNotEmpty()) {
-                    Text(stringResource(R.string.room_forwarded_from, m.expand?.forwardedFrom?.name ?: stringResource(R.string.room_unknown)), color = Chirkle.colors.muted, style = MaterialTheme.typography.labelMedium, fontStyle = FontStyle.Italic)
+                    // Small dim capitals, like days and room events (18): no italics.
+                    Text(stringResource(R.string.room_forwarded_from, m.expand?.forwardedFrom?.name ?: stringResource(R.string.room_unknown)).uppercase(), color = Chirkle.colors.dim, style = SmallCaps)
                 }
                 m.expand?.replyTo?.takeIf { m.replyTo.isNotEmpty() }?.let { q ->
-                    // A one-line pill under the name (the web's .reply-quote, the reply redesign): the quoted author's
-                    // face, name and text, an image icon before "Attachment" for files alone. Your own words: on the
-                    // accent's tint, your name in the accent.
+                    // No chip behind it (16): a small ↳ arrow, the quoted author's face and name and the start of the
+                    // text, in muted type; an image icon before "Attachment" for files alone. Your own words: your name
+                    // in the accent.
                     val who = q.expand?.author
                     val name = who?.name.orEmpty()
                     val mine = me != null && q.author == me
                     val filesOnly = !q.deleted && q.text.isBlank() && q.files.isNotEmpty()
                     Row(
                         Modifier
-                            .padding(top = if (first) 4.dp else 8.dp, bottom = 4.dp)
-                            .heightIn(min = 26.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(if (mine) Chirkle.colors.tint else MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(top = 2.dp, bottom = 1.dp)
+                            .heightIn(min = 24.dp)
+                            .clip(RoundedCornerShape(6.dp))
                             .clickable(onClickLabel = stringResource(R.string.room_show_the_original_message)) { actions.onQuote(q.id, m.id) }
-                            .padding(start = if (who != null) 3.dp else 12.dp, end = 12.dp, top = 3.dp, bottom = 3.dp)
                             .semantics(mergeDescendants = true) { contentDescription = res.getString(R.string.room_quoting, name.ifEmpty { res.getString(R.string.room_a_message) }, q.line()) },
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
-                        if (who != null) Avatar(who, 20.dp)
+                        Icon(ChirkleIcons.ReplyArrow, contentDescription = null, tint = Chirkle.colors.dim, modifier = Modifier.size(14.dp))
+                        if (who != null) Avatar(who, 16.dp)
                         if (name.isNotEmpty()) {
                             Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = if (mine) accent else Chirkle.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).widthIn(max = 160.dp))
                         }
@@ -180,41 +219,48 @@ fun MessageRow(
                         Text(
                             q.line(),
                             style = MaterialTheme.typography.bodySmall,
-                            fontStyle = if (q.deleted) FontStyle.Italic else FontStyle.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            color = if (mine) MaterialTheme.colorScheme.onSurface else Chirkle.colors.muted,
+                            // A deleted one's "Message deleted" plain and dim (18).
+                            color = if (q.deleted) Chirkle.colors.dim else Chirkle.colors.muted,
                             modifier = Modifier.weight(1f, fill = false),
                         )
                     }
                 }
                 when {
-                    m.deleted -> Text(stringResource(R.string.room_message_deleted), color = Chirkle.colors.muted, fontStyle = FontStyle.Italic)
-                    m.isEmptyForward() -> Text(stringResource(R.string.room_the_original_message_was_deleted), color = Chirkle.colors.muted, fontStyle = FontStyle.Italic)
+                    m.isEmptyForward() -> Text(stringResource(R.string.room_the_original_message_was_deleted), color = Chirkle.colors.dim)
                     else -> {
                         // The Telegram bridge's "↪ Forwarded from Bob" line shows small, like a forward's own header (§26.4).
                         val (header, body) = remember(m.text) { forwardHeader(m.text) }
                         if (header.isNotEmpty()) {
-                            Text(header, color = Chirkle.colors.muted, style = MaterialTheme.typography.labelMedium, fontStyle = FontStyle.Italic)
+                            Text(header.uppercase(), color = Chirkle.colors.dim, style = SmallCaps)
                         }
                         if (body.isNotEmpty()) {
                             val muted = Chirkle.colors.muted
                             val edited = m.editedAt.isNotEmpty()
+                            // A message that is only emoji is shown large (09).
+                            val big = remember(body) { onlyEmoji(body) }
                             // "(edited)" follows the text on its line, as on the web.
-                            val mark = Chirkle.colors.tint
-                            val ink = MaterialTheme.colorScheme.onSurface
+                            val onFill = Chirkle.colors.onFill
                             // Your handle only where the server says the message mentions you: one given up and taken by
                             // you since is someone else's in older messages (QA BUG-265).
                             val mine = if (me != null && me in m.mentions) actions.myHandle else ""
-                            val text = remember(body, accent, edited, muted, mine, mark, ink) {
-                                val t = linked(body, accent, mine, mark, ink) { openLink(context, it) }
+                            val text = remember(body, accent, edited, muted, mine, onFill) {
+                                val t = linked(body, accent, mine, onFill) { openLink(context, it) }
                                 if (!edited) t else androidx.compose.ui.text.buildAnnotatedString {
                                     append(t)
                                     append(" ")
                                     withStyle(androidx.compose.ui.text.SpanStyle(color = muted, fontSize = 12.sp)) { append(res.getString(R.string.room_edited_2)) }
                                 }
                             }
-                            Text(text, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.sp), modifier = if (edited) Modifier.semantics { stateDescription = res.getString(R.string.room_edited, Formats.full(m.editedAt)) } else Modifier)
+                            // Mentions as chips (08): on the tint, yours filled with the accent.
+                            ChipText(
+                                text,
+                                chip = Chirkle.colors.tint,
+                                mineChip = Chirkle.colors.fill,
+                                style = if (big) MaterialTheme.typography.bodyLarge.copy(fontSize = 36.sp, lineHeight = 42.sp) else MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.sp),
+                                modifier = if (edited) Modifier.semantics { stateDescription = res.getString(R.string.room_edited, Formats.full(m.editedAt)) } else Modifier,
+                            )
                         } else if (m.editedAt.isNotEmpty()) {
                             Text(stringResource(R.string.room_edited_2), color = Chirkle.colors.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.semantics { contentDescription = res.getString(R.string.room_edited, Formats.full(m.editedAt)) })
                         }
@@ -313,12 +359,15 @@ private fun SendState(m: Message, actions: RowActions) {
 
 @Composable
 private fun ServiceRow(m: Message) {
+    // In the day's voice, a step quieter (the message changes, 14): small dim capitals, read out as written.
     Text(
-        m.text,
-        color = Chirkle.colors.muted,
-        style = MaterialTheme.typography.bodySmall,
+        m.text.uppercase(),
+        color = Chirkle.colors.dim,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.06.em,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).semantics { contentDescription = m.text },
     )
 }
 
@@ -355,3 +404,10 @@ private fun LinkPreviewRow(url: String, title: String, icon: String) {
         Text(title, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
     }
 }
+
+/** Small dim capitals' type (the message changes, 18), like days and room events: forwarded labels, a deleted message. */
+internal val SmallCaps = androidx.compose.ui.text.TextStyle(
+    fontSize = 11.sp,
+    fontWeight = FontWeight.SemiBold,
+    letterSpacing = 0.06.em,
+)

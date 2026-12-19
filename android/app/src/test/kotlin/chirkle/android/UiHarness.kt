@@ -99,7 +99,8 @@ class UiHarness(private val compose: ComposeContentTestRule) {
         }
     }
 
-    fun waitFor(text: String, ms: Long = 15_000) = waitFor(hasText(text, substring = true), ms)
+    /** Text on screen, or what a screen reader hears for something drawn (the room's welcome, a deleted message's line). */
+    fun waitFor(text: String, ms: Long = 15_000) = waitFor(hasText(text, substring = true) or androidx.compose.ui.test.hasContentDescription(text, substring = true), ms)
 
     fun waitGone(text: String, ms: Long = 15_000) {
         compose.waitUntil(ms) { pump(); compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
