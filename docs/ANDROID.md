@@ -2164,7 +2164,7 @@ shared room fields (`shared/contract.json`) now list `pins`, so `ROOM_FIELDS` as
 and without pins. To port: a `pins: List<Pin>?` on `Room`, the bar in `RoomScreen` under the header, and Pin / Unpin
 in the long-press menu for whoever may pin (`canPin`: either member of a DM, else `canManage`, never archived).
 
-## 101. Discover and room groups: not on the app yet (2026-12-07): room groups ported in §103
+## 101. Discover and room groups: not on the app yet (2026-12-07): room groups ported in §103, Discover in §105
 
 The web has Discover collections (DESIGN.md §46) and room groups (§47), with new routes: `GET /api/chat/discover`,
 `GET`/`PUT /api/chat/groups`, `/api/chat/groups/{group}/invite` and `/members`, and `/api/chat/joins/{token}`
@@ -2234,3 +2234,43 @@ Tests: `RoomGroupsTest` (sections, a room in its first group only, moves, new id
 decoded), `RoutesTest` (`/join/`), `UiGroupsTest` (a group above Rooms, folded for good and renamed elsewhere, live; the
 page's New group, rename, move and delete; the panel's link and Add people; joining by a link, and one that doesn't
 work).
+
+## 104. Sidebar changes 21, 22, 27 and 29 (2026-12-19, 0.11.0)
+
+The web's sidebar changes of 2026-12-04 (changes 19–29 of the redesign replica's sidebar page), as far as they fit a
+phone. Unread mentions' senders (`GET /api/chat/unread` `mentions_from`) are decoded now (`UnreadCounts.mentionsFrom`,
+kept in `AppState.mentionsFrom`, dropped for the room you are in, as `mentions` is).
+
+- **29. Rooms: faces or a dot.** A room's row shows who wants you, not how many: the faces of who mentioned you or
+  replied (newest first, three at most, overlapping and ringed as Mentions & replies' row), or a dot when there's only
+  something new or the server doesn't say whose. "2 mentions of you or replies from Ada and Bea, 5 unread" is read out.
+  A DM still shows its unread messages as a number (`unreadMark`: `Faces`, `Dot`, `Count`).
+- **22. Plain counts.** The numbers that are left (a DM's, Jump to's, Mentions & replies' without faces) are plain bold
+  numbers without a pill; the dot takes the text colour, not the accent.
+- **21. Section headings with a rule.** A hairline runs from each heading (Rooms, Direct messages, Collections, a
+  group's) to its buttons.
+- **27. Someone else's collection.** Nothing sits on a collection's pictures: its new items are "+3" right of its
+  name, the owner's face and name on the second line as before.
+- **Not on the app:** 19 (the dark rail), 20 (the frosted brand bar), 23 (spacing) and 26's accent ring on the open
+  collection are desktop only, as the cards say; 24 and 25 are about the profile button at the sidebar's foot, which
+  the app has as the avatar on top; 26 (cards) and 28 (faces on Mentions & replies) the app had already.
+
+Tests: `SidebarTest` (`unreadMark`), `AnswersTest` (`mentions_from` decoded), `UiMentionsTest` (the faces' label, live).
+
+## 105. Discover collections (2026-12-19, 0.11.0)
+
+The web's Discover (DESIGN.md §46) on the app: `DiscoverScreen` in `feature/rooms`, the route `Discover`, opened by the
+compass in Collections' heading ("Discover collections"); a guest has no Collections, so no compass.
+
+- **The page**: Back, "Discover", a search pill (the name or the owner's, after a pause in typing), the lead line,
+  Popular / New / Following as chips (Following counts those you follow), and the collections two to a row as on the
+  web's phone layout: a 2×2 mosaic of the newest items in the collection's tint (`Preview`, as Collections' tiles), its
+  name, and the owner's face, name (or "You") and how many items. "Show more" fetches the next page of 48 (`more`).
+  Empty: "No public collections yet.", "You don't follow any collections yet. …" or "No public collection matches …".
+- **Follow** is a frosted pill on the mosaic's corner; Following is filled with a ✓. It changes at once and calls the
+  existing `POST /api/chat/subs`, then reloads Collections so the room list has it; refused, it goes back and a
+  snackbar says why. Your own has no Follow. Tapping a collection opens its page (`CollectionPage`).
+- `ChirkleApi.discover(sort, q, page)` → `DiscoverPage` (`DiscoverItem`s); `AnswersTest` decodes the route now.
+
+Tests: `UiDiscoverTest` (the compass, a search, Follow and Following, the collection in Collections, an empty one not
+listed, your own without Follow, no match).

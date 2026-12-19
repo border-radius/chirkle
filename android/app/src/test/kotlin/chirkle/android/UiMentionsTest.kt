@@ -65,8 +65,8 @@ class UiMentionsTest {
             b.api.send(NewMessage(newId(), room.id, "hey @${a.user.handle} look"))
             b.api.send(NewMessage(newId(), room.id, "an answer", replyTo = mine.id))
         }
-        // Live: the room's count of what is addressed to you, and the inbox's faces of who it is from.
-        ui.waitFor(hasContentDescription("2 mentions of you or replies, 2 unread"))
+        // Live: the room's faces of who wants you (sidebar change 29), the counts read out, and the inbox's.
+        ui.waitFor(hasContentDescription("2 mentions of you or replies from ${b.user.name}, 2 unread"))
         ui.waitFor(hasContentDescription("2 new, from ${b.user.name}"))
 
         compose.onNodeWithText("Mentions & replies").performClick()

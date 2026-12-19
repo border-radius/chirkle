@@ -22,6 +22,8 @@ data class AppState(
     val counted: Boolean = false,
     /** roomId → unread messages there that mention or reply to you (DESIGN.md §41): an "@" on its row. */
     val mentions: Map<String, Int> = emptyMap(),
+    /** roomId → who those are from, newest first, at most 3: the room's row shows their faces (else a dot). */
+    val mentionsFrom: Map<String, List<User>> = emptyMap(),
     /** "Mentions & replies" rows not seen yet (at most 100). */
     val inbox: Int = 0,
     /** Who the newest of them are from (at most 3, newest first): their faces on the inbox row. */
@@ -82,7 +84,7 @@ fun AppState.unmarkHidden(row: String) = copy(hidden = hidden.filterValues { it 
 fun AppState.bumpUnread(room: String) = copy(unread = unread + (room to (unread[room] ?: 0) + 1))
 
 fun AppState.clearUnread(room: String) =
-    if (room in unread || room in mentions) copy(unread = unread - room, mentions = mentions - room) else this
+    if (room in unread || room in mentions || room in mentionsFrom) copy(unread = unread - room, mentions = mentions - room, mentionsFrom = mentionsFrom - room) else this
 
 /** Unread messages in [room] that mention or reply to you (§41). */
 fun AppState.mentioned(room: String): Boolean = (mentions[room] ?: 0) > 0

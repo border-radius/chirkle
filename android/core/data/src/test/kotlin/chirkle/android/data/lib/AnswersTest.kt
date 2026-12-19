@@ -43,6 +43,7 @@ class AnswersTest {
         "GET /api/chat/notifiable" to ListSerializer(Message.serializer()),
         "GET /api/chat/unread" to UnreadCounts.serializer(),
         "GET /api/chat/unread/{room}" to Cursor.serializer(),
+        "GET /api/chat/discover" to chirkle.android.data.model.DiscoverPage.serializer(),
         "POST /api/chat/reads" to ReadPosition.serializer(),
         "POST /api/chat/dms" to Room.serializer(),
         "POST /api/chat/pins" to Room.serializer(),
@@ -86,7 +87,6 @@ class AnswersTest {
         "POST /api/chat/subs/seen" to "the answer is ignored",
         "GET /api/chat/stats" to "the web's /stats page only",
         "GET /api/chat/metrics" to "the web's /stats page only",
-        "GET /api/chat/discover" to "Discover (DESIGN.md §46) is on the web only so far",
     )
 
     private fun examples(route: String): List<JsonElement> = routes.getValue(route).jsonObject.getValue("examples").jsonArray
@@ -129,5 +129,11 @@ class AnswersTest {
         val join = PbJson.decodeFromJsonElement(chirkle.android.data.model.JoinPreview.serializer(), examples("GET /api/chat/joins/{token}")[0])
         assertEquals("Design team", join.group.name)
         assertEquals(listOf(5, 3), join.rooms.map { it.members })
+        val unread = PbJson.decodeFromJsonElement(UnreadCounts.serializer(), examples("GET /api/chat/unread")[0])
+        assertEquals(listOf("Ada"), unread.mentionsFrom["r00000000000001"]?.map { it.name })
+        val discover = PbJson.decodeFromJsonElement(chirkle.android.data.model.DiscoverPage.serializer(), examples("GET /api/chat/discover")[0])
+        assertEquals("Bea", discover.items.single().owner?.name)
+        assertEquals(true, discover.items.single().following)
+        assertEquals(3, discover.items.single().followers)
     }
 }

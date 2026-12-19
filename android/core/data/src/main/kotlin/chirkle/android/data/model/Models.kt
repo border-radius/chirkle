@@ -195,6 +195,8 @@ data class UnreadCounts(
     val mentions: Map<String, Int> = emptyMap(),
     /** Who the newest unseen inbox rows are from, newest first, at most 3 (since 2026-11-23; none before). */
     @SerialName("inbox_from") val inboxFrom: List<User> = emptyList(),
+    /** Who each room's unread mentions and replies are from, newest first, at most 3 (since 2026-12-04; none before). */
+    @SerialName("mentions_from") val mentionsFrom: Map<String, List<User>> = emptyMap(),
 )
 
 /** A row of the "Mentions & replies" inbox (DESIGN.md §41, GET /api/chat/inbox). */
@@ -418,3 +420,22 @@ data class JoinGroup(val name: String = "")
 /** POST /api/chat/joins/{token}: the rooms you are in now, and those that had no room for you. */
 @Serializable
 data class JoinedRooms(val rooms: List<String> = emptyList(), val full: List<String> = emptyList())
+
+/** A public collection on Discover (DESIGN.md §46.1): with its owner, how many follow it, whether you do, its newest items. */
+@Serializable
+data class DiscoverItem(
+    val id: String,
+    val name: String = "",
+    val items: Int = 0,
+    @SerialName("last_added") val lastAdded: String = "",
+    val owner: CollectionOwner? = null,
+    val followers: Int = 0,
+    val following: Boolean = false,
+    /** Yours: no Follow. */
+    val mine: Boolean = false,
+    val preview: List<CollectionItem> = emptyList(),
+)
+
+/** What GET /api/chat/discover answers: a page of 48, and whether there is another. */
+@Serializable
+data class DiscoverPage(val items: List<DiscoverItem> = emptyList(), val more: Boolean = false)

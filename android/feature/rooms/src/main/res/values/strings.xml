@@ -144,4 +144,30 @@
     <string name="rooms_couldnt_load_the_invite">Couldn\'t load the invite. %1$s</string>
     <string name="rooms_couldnt_add_them">Couldn\'t add them. %1$s</string>
     <string name="rooms_couldnt_make_the_link">Couldn\'t make the link. %1$s</string>
+
+    <!-- A room row's faces (sidebar change 29): who mentioned you or replied, read out. -->
+    <plurals name="rooms_mentions_you_from">
+        <item quantity="one">%1$d mention of you or reply from %2$s, %3$s unread</item>
+        <item quantity="other">%1$d mentions of you or replies from %2$s, %3$s unread</item>
+    </plurals>
+
+    <!-- Discover (DESIGN.md §46). -->
+    <string name="rooms_discover">Discover</string>
+    <string name="rooms_discover_collections">Discover collections</string>
+    <string name="rooms_search_public_collections">Search public collections</string>
+    <string name="rooms_discover_lead">Public collections from everyone here. Follow one to keep it in your list.</string>
+    <string name="rooms_popular">Popular</string>
+    <string name="rooms_sort_new">New</string>
+    <string name="rooms_following">Following</string>
+    <string name="rooms_follow">Follow</string>
+    <string name="rooms_following_name">Following %1$s</string>
+    <string name="rooms_follow_name">Follow %1$s</string>
+    <string name="rooms_you">You</string>
+    <string name="rooms_show_more">Show more</string>
+    <string name="rooms_you_dont_follow_any_collections">You don\'t follow any collections yet. Follow one to see it here and in your list.</string>
+    <string name="rooms_no_public_collections_yet">No public collections yet.</string>
+    <string name="rooms_no_public_collection_matches">No public collection matches “%1$s”.</string>
+    <string name="rooms_couldnt_follow">Couldn\'t follow “%1$s”. %2$s</string>
+    <string name="rooms_couldnt_stop_following">Couldn\'t stop following “%1$s”. %2$s</string>
+    <string name="rooms_couldnt_load_the_collections">Couldn\'t load the collections. %1$s</string>
 </resources>

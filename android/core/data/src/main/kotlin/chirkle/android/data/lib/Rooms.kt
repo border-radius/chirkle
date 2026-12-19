@@ -196,21 +196,26 @@ fun takenCollection(mine: List<chirkle.android.data.model.MediaCollection>, name
 }
 
 /**
- * What a room's row shows for unread (web/src/views/rooms.ts `roomRow`, 2026-11-23): numbers only for what is addressed
- * to you, a room's unread mentions of and replies to you, or a DM's unread messages; otherwise a dot.
+ * What a room's row shows for unread (web/src/views/rooms.ts `roomRow`, sidebar change 29 of 2026-12-04): a DM its
+ * unread messages as a number; a room who wants you, not how many: the faces of who mentioned you or replied to you
+ * (DESIGN.md §41, newest first), or a dot when there's only something new, or the server doesn't say whose. The counts
+ * are still read out.
  */
 sealed interface UnreadMark {
     data object None : UnreadMark
-    /** [unread]: how many, read out though not shown. */
-    data class Dot(val unread: Int) : UnreadMark
-    data class Count(val n: Int, val mentions: Boolean, val unread: Int) : UnreadMark
+    /** [unread]: how many, and [mentions] of them addressed to you, read out though not shown. */
+    data class Dot(val unread: Int, val mentions: Int = 0) : UnreadMark
+    /** A DM's unread messages. */
+    data class Count(val n: Int) : UnreadMark
+    /** Who mentioned you or replied ([from], at most three), with how many and how many unread, read out. */
+    data class Faces(val from: List<User>, val mentions: Int, val unread: Int) : UnreadMark
 }
 
-fun unreadMark(room: Room, unread: Int, mentions: Int): UnreadMark = when {
+fun unreadMark(room: Room, unread: Int, mentions: Int, from: List<User> = emptyList()): UnreadMark = when {
     unread <= 0 -> UnreadMark.None
-    mentions > 0 -> UnreadMark.Count(mentions, mentions = true, unread = unread)
-    room.isDm -> UnreadMark.Count(unread, mentions = false, unread = unread)
-    else -> UnreadMark.Dot(unread)
+    room.isDm -> UnreadMark.Count(unread)
+    mentions > 0 && from.isNotEmpty() -> UnreadMark.Faces(from.take(3), mentions, unread)
+    else -> UnreadMark.Dot(unread, mentions)
 }
 
 /**

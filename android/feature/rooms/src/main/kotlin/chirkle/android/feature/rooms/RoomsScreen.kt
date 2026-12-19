@@ -123,7 +123,7 @@ private enum class Section { Rooms, Dms, Hidden, Archived }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RoomsScreen(onOpenRoom: (String) -> Unit, onProfile: () -> Unit, onLogIn: () -> Unit, onOpenCollection: (String) -> Unit = {}, onAccounts: () -> Unit = {}, onInbox: () -> Unit = {}, onGroups: () -> Unit = {}) {
+fun RoomsScreen(onOpenRoom: (String) -> Unit, onProfile: () -> Unit, onLogIn: () -> Unit, onOpenCollection: (String) -> Unit = {}, onAccounts: () -> Unit = {}, onInbox: () -> Unit = {}, onGroups: () -> Unit = {}, onDiscover: () -> Unit = {}) {
     val res = LocalContext.current.resources
     val services = LocalServices.current
     val s by services.store.flow.collectAsStateWithLifecycle()
@@ -315,7 +315,7 @@ fun RoomsScreen(onOpenRoom: (String) -> Unit, onProfile: () -> Unit, onLogIn: ()
             items(shown("dms", sections.dms), key = { it.id }) { r ->
                 RoomRow(r, s, me.id, onOpenRoom, listOf(stringResource(R.string.rooms_close_conversation) to { act(R.string.rooms_couldnt_close, r) { services.actions.hide(r.id) } }), button = false)
             }
-            collections(res, s.collections, "collections" in folded, { toggle("collections") }, onOpenCollection) { newCollection = true }
+            collections(res, s.collections, "collections" in folded, { toggle("collections") }, onOpenCollection, onDiscover) { newCollection = true }
             // Hidden & archived (§7.1): one fold with how many; inside, a part for each.
             val moreCount = sections.hidden.size + sections.archived.size
             if (moreCount > 0) {
@@ -399,12 +399,15 @@ private fun JumpRow(t: chirkle.android.data.lib.JumpTarget, s: AppState, me: Str
     }
 }
 
-/** Unread that isn't addressed to you: a dot in the accent (the web's `.dot`), its count read out. */
+/**
+ * Unread in a room: a dot in the text colour (the web's `.dot`, sidebar change 22), its count read out, or [mentionLabel] (mentions of you
+ * whose senders the server didn't say).
+ */
 @Composable
-private fun UnreadDot(unread: Int) {
-    val label = stringResource(R.string.rooms_unread_text, if (unread > 99) "99+" else unread.toString())
+private fun UnreadDot(unread: Int, mentionLabel: String? = null) {
+    val label = mentionLabel ?: stringResource(R.string.rooms_unread_text, if (unread > 99) "99+" else unread.toString())
     Box(Modifier.size(24.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        Box(Modifier.size(8.dp).background(Chirkle.colors.fill, CircleShape))
+        Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.onSurface, CircleShape))
     }
 }
 
@@ -457,10 +460,10 @@ private fun InboxRow(new: Int, from: List<chirkle.android.data.model.User>, onOp
             }
         } else if (new > 0) {
             Box(
-                Modifier.heightIn(min = 24.dp).widthIn(min = 24.dp).background(Chirkle.colors.fill, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
+                Modifier.heightIn(min = 24.dp).widthIn(min = 24.dp).padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (new > 99) "99+" else new.toString(), color = Chirkle.colors.onFill, style = MaterialTheme.typography.labelMedium, modifier = Modifier.semantics { contentDescription = res.getString(R.string.rooms_new, new) })
+                Text(if (new > 99) "99+" else new.toString(), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { contentDescription = res.getString(R.string.rooms_new, new) })
             }
         }
     }
@@ -470,13 +473,14 @@ private fun InboxRow(new: Int, from: List<chirkle.android.data.model.User>, onOp
 private fun UnreadBadge(badge: Int, label: String? = null) {
     val res = LocalContext.current.resources
     Box(
-        Modifier.heightIn(min = 24.dp).widthIn(min = 24.dp).background(Chirkle.colors.fill, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
+        Modifier.heightIn(min = 24.dp).widthIn(min = 24.dp).padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             if (badge > 99) "99+" else badge.toString(),
-            color = Chirkle.colors.onFill,
-            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.semantics { contentDescription = label ?: res.getString(R.string.rooms_unread, badge) },
         )
     }
@@ -495,10 +499,12 @@ private fun LazyListScope.header(text: String) = item(key = "header-$text") {
  * Yours (🔒 when private), then those you follow with their owner's name and how many items are new (§31.3), three to a
  * row as tinted tiles (the redesign's AndroidRooms board). Folded: only those you follow with new items.
  */
-private fun LazyListScope.collections(res: Resources, c: chirkle.android.data.model.Collections?, folded: Boolean, toggle: () -> Unit, onOpen: (String) -> Unit, onNew: () -> Unit) {
+private fun LazyListScope.collections(res: Resources, c: chirkle.android.data.model.Collections?, folded: Boolean, toggle: () -> Unit, onOpen: (String) -> Unit, onDiscover: () -> Unit, onNew: () -> Unit) {
     item(key = "header-collections") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            FoldTitle(stringResource(R.string.rooms_collections), folded, toggle, Modifier.weight(1f))
+            FoldTitle(stringResource(R.string.rooms_collections), folded, toggle, Modifier)
+            HorizontalDivider(Modifier.weight(1f).padding(horizontal = 4.dp), color = Chirkle.colors.border)
+            IconButton(onClick = onDiscover, modifier = Modifier.size(48.dp)) { Icon(ChirkleIcons.Compass, contentDescription = stringResource(R.string.rooms_discover_collections), tint = Chirkle.colors.muted) }
             IconButton(onClick = onNew, modifier = Modifier.size(48.dp)) { Icon(ChirkleIcons.Add, contentDescription = stringResource(R.string.rooms_new_collection), tint = Chirkle.colors.muted) }
         }
     }
@@ -524,7 +530,9 @@ private fun LazyListScope.foldHeader(
     onAdd: () -> Unit,
 ) = item(key = "header-$section") {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FoldTitle(text, folded, { toggle(section) }, Modifier.weight(1f))
+        FoldTitle(text, folded, { toggle(section) }, Modifier)
+        // A hairline from the title to its buttons (the web's sidebar change 21), so sections read like chapters.
+        HorizontalDivider(Modifier.weight(1f).padding(horizontal = 4.dp), color = Chirkle.colors.border)
         if (extra != null) IconButton(onClick = extra.third, modifier = Modifier.size(48.dp)) { Icon(extra.first, contentDescription = extra.second, tint = Chirkle.colors.muted) }
         IconButton(onClick = onAdd, modifier = Modifier.size(48.dp)) { Icon(ChirkleIcons.Add, contentDescription = add, tint = Chirkle.colors.muted) }
     }
@@ -532,7 +540,10 @@ private fun LazyListScope.foldHeader(
 
 /** A room group's heading (DESIGN.md §47.2): as Rooms', its name folding it; no "+". */
 private fun LazyListScope.groupHeader(id: String, name: String, folded: Boolean, toggle: () -> Unit) = item(key = "group-$id") {
-    FoldTitle(name, folded, toggle, Modifier.fillMaxWidth())
+    Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        FoldTitle(name, folded, toggle, Modifier)
+        HorizontalDivider(Modifier.weight(1f).padding(start = 4.dp), color = Chirkle.colors.border)
+    }
 }
 
 /** A part of Hidden & archived: its icon and name, small. */
@@ -570,7 +581,7 @@ private fun FoldTitle(text: String, folded: Boolean, toggle: () -> Unit, modifie
 }
 
 /** The web's tints for a collection's tile (web/styles/app/collections.css .t0–.t3), picked the same way, by its id. */
-private val Hues = listOf(Color(0xFFA78BFA), Color(0xFF38BDF8), Color(0xFFFB923C), Color(0xFF4ADE80))
+internal val Hues = listOf(Color(0xFFA78BFA), Color(0xFF38BDF8), Color(0xFFFB923C), Color(0xFF4ADE80))
 
 @Composable
 private fun CollectionTile(c: chirkle.android.data.model.MediaCollection, onOpen: (String) -> Unit, modifier: Modifier) {
@@ -591,22 +602,9 @@ private fun CollectionTile(c: chirkle.android.data.model.MediaCollection, onOpen
             if (locked && c.preview.isEmpty()) {
                 Icon(ChirkleIcons.Lock, contentDescription = stringResource(R.string.rooms_private), tint = Chirkle.colors.muted, modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).size(14.dp))
             }
-            if (c.new > 0) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(8.dp).heightIn(min = 22.dp).widthIn(min = 22.dp).background(Chirkle.colors.fill, CircleShape).padding(horizontal = 7.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        if (c.new > 99) "99+" else c.new.toString(),
-                        color = Chirkle.colors.onFill,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.semantics { contentDescription = res.getString(R.string.rooms_new, c.new) },
-                    )
-                }
-            }
         }
         Spacer(Modifier.size(6.dp))
-        Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 c.name,
                 maxLines = 1,
@@ -618,6 +616,18 @@ private fun CollectionTile(c: chirkle.android.data.model.MediaCollection, onOpen
                 modifier = Modifier.weight(1f, fill = false),
             )
             if (locked && c.preview.isNotEmpty()) Icon(ChirkleIcons.Lock, contentDescription = stringResource(R.string.rooms_private), tint = Chirkle.colors.muted, modifier = Modifier.size(12.dp))
+            // New items as "+3" right of the name, nothing on the pictures (the web's sidebar change 27).
+            if (c.new > 0) {
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "+" + (if (c.new > 99) "99" else c.new.toString()),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { contentDescription = res.getString(R.string.rooms_new, c.new) },
+                )
+            }
         }
         // A followed one's owner as a face before their name (the web's sidebar, `owner.avatar`, 2026-11-23).
         Row(Modifier.padding(start = 2.dp, end = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -639,7 +649,7 @@ private fun CollectionTile(c: chirkle.android.data.model.MediaCollection, onOpen
  * share it as quarters, newest first (top left), the rest of the quarters left [tint].
  */
 @Composable
-private fun Preview(items: List<chirkle.android.data.model.CollectionItem>, tint: Color) {
+internal fun Preview(items: List<chirkle.android.data.model.CollectionItem>, tint: Color) {
     when (items.size) {
         0 -> Unit
         1 -> chirkle.android.ui.ItemPicture(items[0], Modifier.fillMaxSize())
@@ -720,16 +730,27 @@ private fun RoomRow(r: Room, s: AppState, me: String?, onOpen: (String) -> Unit,
                 fontWeight = if (badge > 0 || current) FontWeight.SemiBold else FontWeight.Medium,
                 color = if (r.archived) Chirkle.colors.dim else if (badge > 0 || current) MaterialTheme.colorScheme.onSurface else Chirkle.colors.muted,
             )
-            // Numbers only for what is addressed to you (the web's sidebar, 2026-11-23): a room's unread mentions of and
-            // replies to you (DESIGN.md §41), a DM's unread messages; otherwise a dot. The count is still read out.
-            when (val mark = unreadMark(r, badge, s.mentions[r.id] ?: 0)) {
+            // A DM's unread messages as a number; a room shows who wants you, not how many (the web's sidebar change 29):
+            // the faces of who mentioned you or replied (DESIGN.md §41), or a dot. The counts are still read out.
+            when (val mark = unreadMark(r, badge, s.mentions[r.id] ?: 0, s.mentionsFrom[r.id].orEmpty())) {
                 UnreadMark.None -> Unit
-                is UnreadMark.Dot -> UnreadDot(mark.unread)
-                is UnreadMark.Count -> UnreadBadge(
-                    mark.n,
-                    if (mark.mentions) pluralStringResource(R.plurals.rooms_mentions_you_of, mark.n, mark.n, if (mark.unread > 99) "99+" else mark.unread.toString())
-                    else stringResource(R.string.rooms_unread, mark.n),
+                is UnreadMark.Dot -> UnreadDot(
+                    mark.unread,
+                    if (mark.mentions > 0) pluralStringResource(R.plurals.rooms_mentions_you_of, mark.mentions, mark.mentions, if (mark.unread > 99) "99+" else mark.unread.toString()) else null,
                 )
+                is UnreadMark.Count -> UnreadBadge(mark.n, stringResource(R.string.rooms_unread, mark.n))
+                is UnreadMark.Faces -> {
+                    val unread = if (mark.unread > 99) "99+" else mark.unread.toString()
+                    val label = pluralStringResource(R.plurals.rooms_mentions_you_from, mark.mentions, mark.mentions, names(res, mark.from.map { it.name }), unread)
+                    // As the inbox row's: overlapping, newest first on top, each ringed in the list's background.
+                    Row(Modifier.semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
+                        mark.from.forEachIndexed { i, u ->
+                            Box(Modifier.zIndex((mark.from.size - i).toFloat()).size(26.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
+                                Avatar(u, 22.dp)
+                            }
+                        }
+                    }
+                }
             }
             if (menu.isNotEmpty()) {
                 // The menu opens at the button (a long press on the row opens it there too).

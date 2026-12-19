@@ -35,15 +35,23 @@ class SidebarTest {
         assertNull(takenCollection(mine, "  "))
     }
 
-    @Test fun `numbers only for what is addressed to you, otherwise a dot`() {
+    @Test fun `a DM's number, a room's faces of who wants you, otherwise a dot (sidebar change 29)`() {
         val room = Room("r", "a")
         val dm = Room("d", kind = "dm")
+        val ada = chirkle.android.data.model.User("u1", "Ada")
+        val bea = chirkle.android.data.model.User("u2", "Bea")
+        val cy = chirkle.android.data.model.User("u3", "Cy")
+        val dee = chirkle.android.data.model.User("u4", "Dee")
         assertEquals(UnreadMark.None, unreadMark(room, 0, 0))
         assertEquals(UnreadMark.Dot(1), unreadMark(room, 1, 0))
-        assertEquals(UnreadMark.Count(2, mentions = true, unread = 5), unreadMark(room, 5, 2))
-        assertEquals(UnreadMark.Count(3, mentions = false, unread = 3), unreadMark(dm, 3, 0))
+        assertEquals(UnreadMark.Faces(listOf(ada, bea), mentions = 2, unread = 5), unreadMark(room, 5, 2, listOf(ada, bea)))
+        assertEquals(listOf(ada, bea, cy), (unreadMark(room, 5, 4, listOf(ada, bea, cy, dee)) as UnreadMark.Faces).from)
+        // Mentions without whose (a server from before mentions_from): a dot, the mentions read out.
+        assertEquals(UnreadMark.Dot(5, mentions = 2), unreadMark(room, 5, 2))
+        assertEquals(UnreadMark.Count(3), unreadMark(dm, 3, 0))
+        assertEquals(UnreadMark.Count(3), unreadMark(dm, 3, 1, listOf(ada)))
         // Read (its count gone): nothing, whatever mentions said.
-        assertEquals(UnreadMark.None, unreadMark(room, 0, 2))
+        assertEquals(UnreadMark.None, unreadMark(room, 0, 2, listOf(ada)))
     }
 
     @Test fun `the first place a search matches, ignoring case`() {

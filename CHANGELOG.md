@@ -6,7 +6,7 @@ it before pushing: what people notice, what admins and the apps need to know, ne
 
 ## 0.11.0 (2026-12-19)
 
-The Android app catches up with the web: pinned messages and room groups.
+The Android app catches up with the web: pinned messages, room groups, Discover and the new look of the room list.
 
 - **Pinned messages in the app:** a room's pinned messages show in a bar under its header. Tap it to go to the
   message, however far back, and tap again for the next one; with several, the arrow lists them all. Whoever may pin
@@ -18,9 +18,17 @@ The Android app catches up with the web: pinned messages and room groups.
   invite link that joins all its private rooms, or adds people to all of them at once.
 - **Group links open in the app:** a `/join/…` link opens in the app, shows the group's rooms and joins them all with
   one tap. Without an account you log in first and come back to it.
+- **Discover in the app:** the compass in Collections' heading opens every public collection, two to a row, sorted
+  Popular, New or Following, with a search by name or owner. Follow on a collection's corner puts it in your list at
+  once.
+- **The room list's new look, as on the web:** a room shows the faces of whoever mentioned you or replied to you, or a
+  dot when there's only something new; direct messages keep their number, now plain and bold. Section headings have a
+  line running to their buttons, and a followed collection's new items show as "+3" by its name instead of over its
+  pictures.
 - **For admins and the apps:** no migration and no change to the API or the web app. The app uses the routes the web
-  already does (`POST /api/chat/pins`, `/api/chat/groups`, `/api/chat/joins`); against a server from before room groups
-  it shows Rooms as before. The console client is unchanged.
+  already does (`POST /api/chat/pins`, `/api/chat/groups`, `/api/chat/joins`, `GET /api/chat/discover`, and
+  `mentions_from` of `GET /api/chat/unread`); against a server from before room groups it shows Rooms as before, and
+  one from before `mentions_from` gets dots. The console client is unchanged.
 
 ## 0.10.5 (2026-12-15)
 

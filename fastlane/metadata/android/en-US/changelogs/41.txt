@@ -1,3 +1,7 @@
-Pinned messages: a bar under a room's header shows its pins; tap to go to each. Long-press a message to pin or unpin it, where you may.
+Pinned messages: a bar under a room's header; long-press a message to pin it.
 
-Room groups: your groups show above Rooms, as on the web. Make, rename and delete them, move rooms between them, and invite people to all of a group's rooms with one link. Group links (/join/…) open in the app.
+Room groups: your groups above Rooms, as on the web. Make, rename and sort them, and invite people to a group's rooms with one link. Group links open in the app.
+
+Discover: the compass in Collections shows every public collection to follow.
+
+Rooms now show the faces of who mentioned you, or a dot.

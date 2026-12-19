@@ -739,6 +739,10 @@ class ChirkleApi(val pb: PbClient) {
     /** Yours and the public ones you follow, by name; those followed with how many of their items are new. */
     suspend fun collections(): Collections = get("/api/chat/collections")
 
+    /** Public collections (DESIGN.md §46): [sort] popular, new or following; [q] the name or the owner's; pages from 1. */
+    suspend fun discover(sort: String, q: String = "", page: Int = 1): chirkle.android.data.model.DiscoverPage =
+        get("/api/chat/discover", mapOf("sort" to sort, "q" to q.ifEmpty { null }, "page" to page))
+
     /** You have seen a collection you follow up to [at] (its newest item's `created`), or up to now. Forward only. */
     suspend fun markSeen(collection: String, at: String = "") {
         call("/api/chat/subs/seen", "POST", body = Body.Json(buildJsonObject { put("collection", collection); if (at.isNotEmpty()) put("at", at) }))

@@ -6,8 +6,8 @@ Public collections (§31) could be followed only by someone who already had a li
 them: a compass button in the sidebar's Collections heading opens it in place of the room (`/discover`). Improvement 32
 of the redesign replica. Server: `discover` in `pb_hooks/lib/collections.js`; web: `views/discover.ts` (a lazy chunk)
 with `styles/discover.css`, and the compass in `views/rooms.ts`. Tests: `tests/integration/collections.test.ts`
-"Discover", `tests/component/views/groups.test.ts` "Discover". The app and the console client don't have it yet
-(`android/PARITY.md`).
+"Discover", `tests/component/views/groups.test.ts` "Discover". The app has it since 0.11.0 (`DiscoverScreen`, the compass in
+Collections' heading; docs/ANDROID.md §105, `UiDiscoverTest`); the console client doesn't yet.
 
 ## 46.1 What it lists
 

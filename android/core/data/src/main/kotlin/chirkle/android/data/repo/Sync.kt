@@ -192,11 +192,13 @@ class Unread(
             for ((room, id) in recent) if (id !in accounted) unread[room] = (unread[room] ?: 0) + 1
             // The room you are caught up in is the room screen's to clear; not while the app is away (then nobody reads it).
             val mentions = res.mentions.toMutableMap()
+            val mentionsFrom = res.mentionsFrom.toMutableMap()
             if (!store.get().away) following?.let {
                 unread.remove(it)
                 mentions.remove(it)
+                mentionsFrom.remove(it)
             }
-            store.update { it.copy(unread = unread, counted = true, mentions = mentions, inbox = res.inbox, inboxFrom = res.inboxFrom) }
+            store.update { it.copy(unread = unread, counted = true, mentions = mentions, mentionsFrom = mentionsFrom, inbox = res.inbox, inboxFrom = res.inboxFrom) }
             db.kv().put(KvEntity(Keys.UNREAD, PbJson.encodeToString(UnreadCounts.serializer(), UnreadCounts(res.at, unread))))
         } finally {
             store.update { it.copy(listLoads = it.listLoads - 1) }

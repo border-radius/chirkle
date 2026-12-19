@@ -26,6 +26,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class JoinLink(val token: String) : NavKey
 /** Your room groups' page (DESIGN.md §47.2). */
 @Serializable data object Groups : NavKey
+/** Discover collections (DESIGN.md §46). */
+@Serializable data object Discover : NavKey
 /** Shared files or text waiting for a room to go to (§9.3). */
 @Serializable data object SharePicker : NavKey
 

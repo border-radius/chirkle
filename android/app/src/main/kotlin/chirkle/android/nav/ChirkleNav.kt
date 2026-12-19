@@ -101,7 +101,7 @@ fun ChirkleNav(linked: NavKey?, onLinkTaken: () -> Unit, onSignedIn: () -> Unit)
             joinAfterLogin = null
             onSignedIn()
         } else if (!guest && stack.firstOrNull() !is Login) stack.reset(Login)
-        else if (guest && stack.any { it is Profile || it is Inbox || it is Groups }) stack.reset(Rooms)
+        else if (guest && stack.any { it is Profile || it is Inbox || it is Groups || it is Discover }) stack.reset(Rooms)
     }
     LaunchedEffect(linked, signedIn) {
         val r = linked ?: return@LaunchedEffect
@@ -138,6 +138,7 @@ fun ChirkleNav(linked: NavKey?, onLinkTaken: () -> Unit, onSignedIn: () -> Unit)
                     onAccounts = { stack += AccountList },
                     onInbox = { stack += Inbox },
                     onGroups = { stack += Groups },
+                    onDiscover = { stack += Discover },
                 )
             }
             entry<Room> { key ->
@@ -199,6 +200,7 @@ fun ChirkleNav(linked: NavKey?, onLinkTaken: () -> Unit, onSignedIn: () -> Unit)
                 ) { stack.removeAt(stack.lastIndex) }
             }
             entry<Groups> { chirkle.android.feature.rooms.GroupsScreen { stack.removeAt(stack.lastIndex) } }
+            entry<Discover> { chirkle.android.feature.rooms.DiscoverScreen(onBack = { stack.removeAt(stack.lastIndex) }, onOpenCollection = { stack += CollectionPage(it) }) }
             entry<Viewer> { key -> ViewerScreen(key.roomId, key.msgId, key.file) { stack.removeAt(stack.lastIndex) } }
             entry<Profile> { ProfileScreen { stack.removeAt(stack.lastIndex) } }
             entry<Inbox> { chirkle.android.feature.rooms.InboxScreen(onOpen = { r, m -> stack += Room(r, m) }) { stack.removeAt(stack.lastIndex) } }
