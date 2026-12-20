@@ -36,8 +36,7 @@ class UiMessageLookTest {
 
     private fun open(a: chirkle.android.data.testing.TestServer.TestUser, name: String) {
         ui.signedIn(a)
-        ui.showRoom(name)
-        compose.onNodeWithText(name).performClick()
+        ui.openRoom(name)
     }
 
     @Test fun `a room begins with a welcome, read out as its beginning, and days are small capitals`() {

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -46,9 +47,15 @@ class UiSidebarTest {
             val dm = b.api.openDm(a.user.id)
             b.api.send(NewMessage(newId(), dm.id, "for you"))
         }
-        // The room: no number on screen, "1 unread" said.
-        ui.waitFor(hasText(room.name) and hasContentDescription("1 unread", substring = true), merged = true)
-        ui.waitFor(hasText(room.name) and hasContentDescription("1 unread", substring = true) and !hasText("1"), merged = true)
+        // The room: no number on screen, "1 unread" said. Scrolled to while waiting: unread rows move up the list, out of
+        // the part a lazy list draws, and the shared server's public rooms are many.
+        val dot = hasText(room.name) and hasContentDescription("1 unread", substring = true) and !hasText("1")
+        compose.waitUntil(15_000) {
+            ui.pump()
+            val lists = compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())
+            (0 until lists.fetchSemanticsNodes().size).forEach { i -> runCatching { lists[i].performScrollToNode(hasText(room.name)) }.let { } }
+            compose.onAllNodes(dot).fetchSemanticsNodes().isNotEmpty()
+        }
         // The DM: its number.
         ui.reveal(hasText(b.user.name))
         ui.waitFor(hasText(b.user.name) and hasText("1"), merged = true)
