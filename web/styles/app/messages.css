@@ -107,6 +107,9 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.58;
   text-align: center;
+  /* Not part of the message's text: a drag or triple click selects the words without the time beside them. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* On the line of what the message starts with: top above is a text line's. A forwarded label is set like the time, so

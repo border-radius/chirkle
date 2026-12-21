@@ -4,6 +4,11 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.11.1 (2026-12-21)
+
+In the web app, selecting the text of a message no longer takes the time shown to its left (the time beside each
+follow-up message in a group) along with it, so copying a few lines gives just their words.
+
 ## 0.11.0 (2026-12-19)
 
 The Android app catches up with the web: pinned messages, room groups, Discover, and the new look of the room list and
