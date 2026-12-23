@@ -19,7 +19,7 @@ test("an invite link: made in the dialog, opened logged out, joined after loggin
   await login(a, ada);
 
   const name = `club-${tag}`;
-  await a.getByRole("button", { name: "New room" }).click();
+  await a.getByRole("button", { name: "New room", exact: true }).click();
   await a.getByLabel("Room name").fill(name);
   await a.locator("form.new-room .tiles label", { hasText: "Private" }).click();
   await a.getByRole("button", { name: "Create" }).click();

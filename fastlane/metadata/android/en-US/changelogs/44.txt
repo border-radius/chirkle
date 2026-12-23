@@ -1,0 +1,1 @@
+Web app: the home page has cards for New message, New room and Jump to.

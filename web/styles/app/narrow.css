@@ -35,7 +35,7 @@
     padding: 0 0.625rem 1.5rem;
   }
 
-  /* Rows of 40px (DMs too), 15px names, 22px counts; a 28px face. Collections are cards (collections.css). */
+  /* Rows of 40px (DMs too), 15px names, 22px counts; a 28px face. Collections have their own rows (collections.css). */
   .room-section li a,
   .room-section li.dm a {
     gap: 0.75rem;

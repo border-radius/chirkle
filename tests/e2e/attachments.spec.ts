@@ -147,7 +147,7 @@ test("a DM's attachments open by their URL alone, which nobody else is shown (§
   const c = await page();
   await login(a, ada);
   await login(c, cat);
-  await a.getByRole("button", { name: "New message" }).click();
+  await a.getByRole("button", { name: "New message", exact: true }).click();
   await a.getByLabel("Find someone to message").fill(bob.name);
   await a.locator(".user-search button.person", { hasText: bob.name }).click();
   await expect(composer(a)).toHaveAttribute("placeholder", `Message ${bob.name}`);

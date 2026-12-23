@@ -67,7 +67,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       // A DM, with the user search open in the sidebar.
       await page.goto("/");
-      await page.getByRole("button", { name: "New message" }).click();
+      await page.getByRole("button", { name: "New message", exact: true }).click();
       await page.getByLabel("Find someone to message").fill("Bob");
       await expect(page.locator(".user-search button.person").first()).toBeVisible();
       expect(await seriousViolations(page), "user search").toEqual([]);

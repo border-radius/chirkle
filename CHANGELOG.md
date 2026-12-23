@@ -4,6 +4,13 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.12.0 (2026-12-23)
+
+The web app's home page, shown when no room is open, now gives you somewhere to start: under the greeting are three
+cards, **New message**, **New room** and **Jump to** (with its Ctrl K shortcut). The first two open the same forms as
+the sidebar's "+" buttons, so you no longer have to hover a heading to find them. The waving hand above them is
+smaller. Guests, who can only read, don't get the cards, and on a phone the room list is still the home page.
+
 ## 0.11.2 (2026-12-23)
 
 In the web app's sidebar, collections are compact rows like rooms instead of picture cards two to a row: a small

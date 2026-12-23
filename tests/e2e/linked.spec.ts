@@ -126,7 +126,7 @@ test("a DM by address: name@host in New message (§33.5)", async ({ browser }) =
   const ann = await apiUser(`Ann ${uniq()}`, A.url);
   const bob = await apiUser(`Bob ${uniq()}`, B.url);
   const annPage = await openRoom(browser, ann, await apiRoom(ann, `lobby-${uniq()}`, A.url), A.url);
-  await annPage.getByRole("button", { name: "New message" }).click();
+  await annPage.getByRole("button", { name: "New message", exact: true }).click();
   await annPage.locator(".user-search input").fill(`${bob.name}@${B.host}`);
   const found = annPage.locator(".user-search button.person", { hasText: `${bob.name} (B)` });
   await expect(found).toBeVisible({ timeout: 15_000 });

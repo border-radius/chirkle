@@ -17,7 +17,7 @@ test("direct messages: start one from the user search, reply live, private to th
   await Promise.all([login(a, ada), login(b, bob), login(c, cat)]);
 
   // Ada starts the DM from the sidebar's user search.
-  await a.getByRole("button", { name: "New message" }).click();
+  await a.getByRole("button", { name: "New message", exact: true }).click();
   await a.getByLabel("Find someone to message").fill(`Bob ${tag}`);
   await a.locator(".user-search button.person", { hasText: bob.name }).click();
   await expect(a.locator(".kept:not([aria-hidden]) header.room-header h1")).toHaveText(new RegExp(bob.name));

@@ -7,7 +7,7 @@ Part of the design document: [index](../DESIGN.md).
 | Route | View | Notes |
 |---|---|---|
 | `/login`, `/signup` | login / signup (tabbed form) | guests only (§23.3); `/me` redirects here without a session. Until §23 every route did. |
-| `/` | room list + "new room" form, with a greeting where a room would be | on narrow screens only the room list shows |
+| `/` | room list + "new room" form, with a greeting where a room would be and under it three cards: New message, New room, Jump to (UX review 07) | on narrow screens only the room list shows |
 | `/r/:roomId` | room: message list + composer | on wide screens the room list stays visible as a sidebar |
 | `/r/:roomId/m/:msgId` | room, opened at a specific message (window centered on it) | used by "jump to beginning" and shareable later |
 

@@ -24,6 +24,9 @@ import type { FormKind, FormParts } from "./rooms-forms.ts";
 
 type Section = "rooms" | "dms" | "hidden" | "archived";
 
+/** Sent on document by Home's cards (§7.1): opens the people search ("dm") or the new-room form ("room") here. */
+export const START = "chirkle-start";
+
 const FOLD_KEY = "chat.folded";
 /** Sections folded by their heading (Rooms, Direct messages, Collections), remembered in this browser. */
 const folded = new Set<string>();
@@ -842,6 +845,14 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
       clear(root);
       root.append(shell);
 
+      document.addEventListener(
+        START,
+        (e) => {
+          if ((e as CustomEvent<string>).detail === "room") toggleForm("room", true);
+          else toggleSearch(true);
+        },
+        { signal: scope.signal },
+      );
       scope.defer(
         store.subscribe((s, prev) => {
           if (s.roomsStatus !== prev.roomsStatus) renderAlert();

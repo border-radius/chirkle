@@ -5,7 +5,7 @@ import { newId } from "../../../web/src/lib/id.ts";
 import type { Room } from "../../../web/src/lib/types.ts";
 import type { View } from "../../../web/src/router.ts";
 import { type AppState, createStore, initialState, type Store } from "../../../web/src/store.ts";
-import { createRoomsView } from "../../../web/src/views/rooms.ts";
+import { createRoomsView, START } from "../../../web/src/views/rooms.ts";
 import { instrument, type SignedUp, signedUp, subscribed, uniq, viewContext } from "../../support/api.ts";
 
 type Section = "rooms" | "dms" | "more" | "hidden" | "archived";
@@ -164,6 +164,20 @@ describe("rooms view (§7.1)", () => {
 
       expect((await openForm()).value).toBe(""); // closing discards the draft
       toggle().click();
+      expect(root.querySelector("form.new-room")).toBeNull();
+    });
+
+    it("Home's cards (a START event) open the new-room form or the people search, focused (UX review 07)", async () => {
+      await mount();
+      document.dispatchEvent(new CustomEvent(START, { detail: "room" }));
+      await vi.waitFor(() => expect(document.activeElement).toBe(root.querySelector('form.new-room input[name="name"]')));
+      document.dispatchEvent(new CustomEvent(START, { detail: "room" })); // already open: stays open
+      expect(root.querySelector("form.new-room")).not.toBeNull();
+      document.dispatchEvent(new CustomEvent(START, { detail: "dm" }));
+      await vi.waitFor(() => expect(document.activeElement).toBe(root.querySelector(".user-search input")));
+      view!.unmount();
+      view = undefined;
+      document.dispatchEvent(new CustomEvent(START, { detail: "room" })); // unmounted: no longer listening
       expect(root.querySelector("form.new-room")).toBeNull();
     });
 

@@ -33,7 +33,7 @@ test("a private room: only the people its creator adds see it; someone taken out
 
   // Ada creates it private from the sidebar.
   const name = `secret-${tag}`;
-  await a.getByRole("button", { name: "New room" }).click();
+  await a.getByRole("button", { name: "New room", exact: true }).click();
   await a.getByLabel("Room name").fill(name);
   await a.locator("form.new-room .tiles label", { hasText: "Private" }).click();
   await a.getByRole("button", { name: "Create" }).click();
