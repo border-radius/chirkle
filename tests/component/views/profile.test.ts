@@ -306,15 +306,15 @@ describe("profile view (§15.5)", () => {
           clicks.push(this.href);
         });
         mount();
-        await vi.waitFor(() => expect(button("Prepare my data").hidden).toBe(false));
+        await vi.waitFor(() => expect(button("Prepare my data").hidden).toBe(false), { timeout: 5000 });
         expect(button("Download").hidden).toBe(true);
         button("Prepare my data").click();
-        await vi.waitFor(() => expect(exportStatus()).toMatch(/^Preparing your data/));
+        await vi.waitFor(() => expect(exportStatus()).toMatch(/^Preparing your data/), { timeout: 5000 });
         expect(button("Prepare my data").hidden).toBe(true);
 
         await work();
         await vi.advanceTimersByTimeAsync(3000); // asked again while it is being made
-        await vi.waitFor(() => expect(exportStatus()).toMatch(/^Ready: .+, to download until .+\.$/));
+        await vi.waitFor(() => expect(exportStatus()).toMatch(/^Ready: .+, to download until .+\.$/), { timeout: 5000 });
         expect(button("Prepare again").hidden).toBe(false);
         button("Download").click();
         await vi.waitFor(() => expect(clicks).toHaveLength(1));

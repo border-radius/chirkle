@@ -148,8 +148,9 @@ export async function mountInbox(root: HTMLElement, o: InboxOptions): Promise<vo
 
   more.addEventListener("click", () => void load(false), { signal });
   // A row taken away while you look (its message deleted, the mention edited out, the reaction taken back) goes, rather
-  // than leading to a message that isn't there (QA BUG-254).
-  api
+  // than leading to a message that isn't there (QA BUG-254). Listening before the list is fetched: one taken away in
+  // between would otherwise stay.
+  const listening = api
     .subscribeInbox((ev) => {
       if (signal.aborted || ev.action !== "delete" || !shown.some((i) => i.id === ev.id)) return;
       shown = shown.filter((i) => i.id !== ev.id);
@@ -168,5 +169,6 @@ export async function mountInbox(root: HTMLElement, o: InboxOptions): Promise<vo
     store.subscribe((s, prev) => s.inbox > prev.inbox && void load(true)),
     { once: true },
   );
+  await listening;
   await load(true);
 }

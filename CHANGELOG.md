@@ -4,6 +4,14 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.14.1 (2026-12-23)
+
+On the web app's Mentions & replies page, a row taken away just as the page opened (its message deleted, the
+mention edited out, the reaction taken back) could stay listed, leading to a message that isn't there. The page now
+starts listening for such changes before it loads the list. Also steadier tests: two component tests no longer fail
+when the whole suite runs at once (one now allows for Open Air rooms other tests make on the shared test server, the
+other waits longer for the server).
+
 ## 0.14.0 (2026-12-23)
 
 The web app's collection page has one main button. On your own collection, Upload is the only button in the

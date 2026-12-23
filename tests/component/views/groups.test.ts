@@ -97,12 +97,22 @@ describe("the sidebar's groups (§47.2)", () => {
     await vi.waitFor(() => expect(store.get().roomsStatus).toBe("ready"));
     await room();
     await vi.waitFor(() => expect(store.get().rooms.size).toBeGreaterThan(0));
-    await context().groups.save([{ id: "all", name: "All", rooms: [...store.get().rooms.keys()], folded: false }]);
-    const empty = await vi.waitFor(() => {
-      const el = root.querySelector('[data-section="rooms"] li.rooms-empty');
-      expect(el).not.toBeNull();
-      return el!;
-    });
+    // Every room you see, Open Air ones other tests make meanwhile included (the server is shared): grouped again while
+    // more come, until Rooms has none.
+    let grouped = "";
+    const empty = await vi.waitFor(
+      async () => {
+        const all = [...store.get().rooms.keys()];
+        if (all.join() !== grouped) {
+          grouped = all.join();
+          await context().groups.save([{ id: "all", name: "All", rooms: all, folded: false }]);
+        }
+        const el = root.querySelector('[data-section="rooms"] li.rooms-empty');
+        expect(el).not.toBeNull();
+        return el!;
+      },
+      { timeout: 5000 },
+    );
     expect(empty.textContent).toBe("No rooms here right now. Create one");
   });
 
