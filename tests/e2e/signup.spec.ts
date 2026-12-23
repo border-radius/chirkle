@@ -10,7 +10,7 @@ test("sign up, create a room, send the first message", async ({ page }) => {
   await page.goto("/");
   await page.locator(".app-bar:visible, .side-foot").getByRole("link", { name: "Sign up" }).click();
   await expect(page).toHaveURL(atPath("/signup"));
-  await expect(page.getByRole("tab", { name: "Sign up" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: /^Sign up for / })).toBeVisible();
   // Display names are unique (§22.1): free "Grace" from a retry or an earlier run, as apiUser() does for its names.
   await releaseName(E2E_BASE, "Grace");
   await page.getByLabel("Display name").fill("Grace");

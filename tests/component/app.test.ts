@@ -180,7 +180,7 @@ describe("app boot (§7.1)", () => {
     app.logOut();
     expect(brand().textContent).toBe("Acme");
     visit("/signup");
-    await vi.waitFor(() => expect(root.querySelector(".auth h1")!.textContent).toBe("Acme"));
+    await vi.waitFor(() => expect(root.querySelector(".auth h1")!.textContent).toBe("Sign up for Acme"));
     expect(root.querySelector('input[name="invite_code"]')).not.toBeNull();
   });
 
@@ -201,7 +201,7 @@ describe("app boot (§7.1)", () => {
     title = "Chirkle";
     app = startApp({ api, root });
     visit("/login");
-    await vi.waitFor(() => expect(root.querySelector(".auth h1")?.textContent).toBe("Chirkle"));
+    await vi.waitFor(() => expect(root.querySelector(".auth h1")?.textContent).toBe("Log in to Chirkle"));
     expect(root.querySelector(".brand-by")).toBeNull();
   });
 

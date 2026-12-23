@@ -43,8 +43,9 @@ html[data-size="large"] {
   background: var(--surface);
 }
 
-/* Log in and Sign up are already the login page's own tabs (and its forgot password forms' way back, §39). */
-#app[data-auth] .guest-links {
+/* None on the login pages (UX review 08): the logo over the form is the brand, and the form has its own way to Sign
+   up or back to Log in (§39). */
+#app[data-auth] > .app-bar {
   display: none;
 }
 

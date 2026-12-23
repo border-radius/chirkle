@@ -30,3 +30,11 @@ export const createdButNotLoggedIn = (why: string) => `Your account was created,
 export const EMAIL_TAKEN = "There is already an account with this email. Log in instead.";
 export const LINK_EXPIRED = "This link has expired or was already used. Ask for a new one.";
 export const WRONG_LOGIN = "Wrong email or password.";
+
+// The heading over the form (UX review 08): the site's name in it, under its logo.
+export const logInTo = (site: string) => `Log in to ${site}`;
+export const signUpFor = (site: string) => `Sign up for ${site}`;
+// The line under the button that switches between logging in and signing up.
+export const NEW_HERE = "New here?";
+export const CREATE_AN_ACCOUNT = "Create an account";
+export const HAVE_AN_ACCOUNT = "Already have an account?";

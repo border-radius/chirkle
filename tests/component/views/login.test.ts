@@ -14,8 +14,13 @@ function fill(root: HTMLElement, values: Record<string, string>) {
   }
 }
 const submit = (root: HTMLElement) => root.querySelector("form")!.requestSubmit();
-const tab = (root: HTMLElement, name: string) =>
-  [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((t) => t.textContent === name)!;
+/** Which form is on screen: "Log in", "Sign up", … (its name). */
+const mode = (root: HTMLElement) => root.querySelector("form")?.getAttribute("aria-label");
+/** Log in ⇄ Sign up by the line under the form (UX review 08); nothing to do when already there. */
+function switchTo(root: HTMLElement, name: "Log in" | "Sign up") {
+  if (mode(root) !== name) root.querySelector<HTMLButtonElement>(".auth-switch button")!.click();
+  expect(mode(root)).toBe(name);
+}
 const fieldNames = (root: HTMLElement) => [...root.querySelectorAll<HTMLInputElement>("form input")].map((i) => i.name);
 const alertText = (root: HTMLElement) => root.querySelector('[role="alert"]')!.textContent;
 
@@ -39,19 +44,27 @@ describe("login view (§7.1)", () => {
     return { view, api };
   };
 
-  it("starts on the Log in tab with email + password", () => {
+  it("starts on Log in with email + password, a heading with the site's name, and a way to sign up (UX review 08)", () => {
     mount();
-    expect(tab(root, "Log in").getAttribute("aria-selected")).toBe("true");
-    expect(tab(root, "Sign up").getAttribute("aria-selected")).toBe("false");
+    expect(mode(root)).toBe("Log in");
+    expect(root.querySelector("h1")!.textContent).toBe("Log in to Chirkle");
+    expect(root.querySelector("[role='tablist'], [role='tab']")).toBeNull();
+    expect(root.querySelector(".auth-switch")!.textContent).toBe("New here? Create an account");
     expect(fieldNames(root)).toEqual(["email", "password"]);
     expect(root.querySelector<HTMLInputElement>('input[name="password"]')!.type).toBe("password");
   });
 
-  it("the Sign up tab adds a name field", () => {
+  it("Create an account switches to Sign up, which adds a name field, keeps what was typed, and focuses the first field", () => {
     mount();
-    tab(root, "Sign up").click();
-    expect(tab(root, "Sign up").getAttribute("aria-selected")).toBe("true");
+    fill(root, { email: "ada@test.local" });
+    switchTo(root, "Sign up");
+    expect(root.querySelector("h1")!.textContent).toBe("Sign up for Chirkle");
     expect(fieldNames(root)).toEqual(["name", "email", "password"]);
+    expect(root.querySelector<HTMLInputElement>('input[name="email"]')!.value).toBe("ada@test.local");
+    expect(document.activeElement).toBe(root.querySelector('input[name="name"]'));
+    expect(root.querySelector(".auth-switch")!.textContent).toBe("Already have an account? Log in");
+    switchTo(root, "Log in");
+    expect(document.activeElement).toBe(root.querySelector('input[name="email"]'));
   });
 
   it("logs in and hands the user to onLogin", async () => {
@@ -65,7 +78,7 @@ describe("login view (§7.1)", () => {
 
   it("signs up and hands the user to onLogin", async () => {
     const { api } = mount();
-    tab(root, "Sign up").click();
+    switchTo(root, "Sign up");
     fill(root, { name: "Grace", email: `${uniq()}@test.local`, password: "password-123" });
     submit(root);
     await vi.waitFor(() =>
@@ -78,13 +91,13 @@ describe("login view (§7.1)", () => {
     const api = newApi();
     instrument(api).failNext("logIn", new ApiError("Too many requests.", 429));
     mount(api);
-    tab(root, "Sign up").click();
+    switchTo(root, "Sign up");
     const email = `${uniq()}@test.local`;
     const name = `Grace ${uniq()}`;
     fill(root, { name, email, password: "password-123" });
     submit(root);
     await vi.waitFor(() => expect(alertText(root)).toContain("Your account was created"));
-    expect(tab(root, "Log in").getAttribute("aria-selected")).toBe("true");
+    expect(mode(root)).toBe("Log in");
     expect(root.querySelector<HTMLInputElement>('input[name="email"]')!.value).toBe(email);
     submit(root);
     await vi.waitFor(() => expect(onLogin).toHaveBeenCalledWith({ id: expect.any(String), name, avatar: "", handle: expect.any(String) }));
@@ -93,7 +106,7 @@ describe("login view (§7.1)", () => {
   it("a display name someone else has is refused next to the name field (§22.1)", async () => {
     const taken = await signedUp();
     mount();
-    tab(root, "Sign up").click();
+    switchTo(root, "Sign up");
     fill(root, { name: taken.user.name.toUpperCase(), email: `${uniq()}@test.local`, password: "password-123" });
     submit(root);
     await vi.waitFor(() => expect(root.querySelector(".field-error")!.textContent).toBe("This display name is taken. Choose another one."));
@@ -106,7 +119,7 @@ describe("login view (§7.1)", () => {
     const api = newApi();
     const ctl = instrument(api);
     mount(api);
-    tab(root, "Sign up").click();
+    switchTo(root, "Sign up");
     expect(root.querySelector('input[name="name"]')!.getAttribute("maxlength")).toBeNull();
     fill(root, { name: "x".repeat(33), email: `${uniq()}@test.local`, password: "password-123" });
     submit(root);
@@ -121,7 +134,7 @@ describe("login view (§7.1)", () => {
     const api = newApi();
     const ctl = instrument(api);
     mount(api);
-    tab(root, "Sign up").click();
+    switchTo(root, "Sign up");
     fill(root, { name: `Long ${uniq()}`, email: `${uniq()}@test.local`, password: "ж".repeat(40) });
     submit(root);
     expect([...root.querySelectorAll(".field-error")].map((e) => e.textContent).join("")).toMatch(/^Use at most 71 characters/);
@@ -143,7 +156,7 @@ describe("login view (§7.1)", () => {
 
   it("shows server field errors inline next to their inputs, without a redundant generic alert", async () => {
     mount();
-    tab(root, "Sign up").click();
+    switchTo(root, "Sign up");
     fill(root, { name: "\u200b", email: `${uniq()}@test.local`, password: "password-123" }); // invisible only: the server refuses it
     submit(root);
     await vi.waitFor(() => expect(root.querySelector('input[name="name"]')!.getAttribute("aria-invalid")).toBe("true"));
@@ -155,7 +168,7 @@ describe("login view (§7.1)", () => {
   it("QA BUG-47/49: an email already signed up, in any case, says so in plain words", async () => {
     const taken = await signedUp();
     mount();
-    tab(root, "Sign up").click();
+    switchTo(root, "Sign up");
     fill(root, { name: "Copycat", email: taken.email.toUpperCase(), password: "password-123" });
     submit(root);
     await vi.waitFor(() => expect(root.querySelector('input[name="email"]')!.getAttribute("aria-invalid")).toBe("true"));
@@ -189,7 +202,7 @@ describe("login view (§7.1)", () => {
     fill(root, { email: `${uniq()}@test.local`, password: "wrong-pass" });
     submit(root);
     await vi.waitFor(() => expect(alertText(root)).not.toBe(""));
-    tab(root, "Sign up").click();
+    switchTo(root, "Sign up");
     expect(alertText(root)).toBe("");
   });
 
@@ -246,10 +259,10 @@ describe("login view: the site's branding and invite-only signups (§24)", () =>
 
   it("shows the site's title and logo", () => {
     const { store } = mount({ title: "Acme" });
-    expect(root.querySelector("h1")!.textContent).toBe("Acme");
+    expect(root.querySelector("h1")!.textContent).toBe("Sign up for Acme");
     expect(root.querySelector("h1 img")).toBeNull();
     store.set({ site: { ...DEFAULT_SITE, title: "Acme team", logo: "/logo.png" } });
-    expect(root.querySelector("h1")!.textContent).toBe("Acme team");
+    expect(root.querySelector("h1")!.textContent).toBe("Sign up for Acme team");
     expect(root.querySelector<HTMLImageElement>("h1 img")!.getAttribute("src")).toBe("/logo.png");
     expect(root.querySelector("h1 img")!.getAttribute("alt")).toBe("");
   });
@@ -263,9 +276,9 @@ describe("login view: the site's branding and invite-only signups (§24)", () =>
     });
     mount({ inviteOnly: true }, api);
     expect(fieldNames(root)).toEqual(["name", "email", "password", "invite_code"]);
-    tab(root, "Log in").click();
+    switchTo(root, "Log in");
     expect(fieldNames(root)).toEqual(["email", "password"]);
-    tab(root, "Sign up").click();
+    switchTo(root, "Sign up");
     fill(root, { name: "Grace", email: "grace@test.local", password: "password-123", invite_code: "open-sesame" });
     submit(root);
     await vi.waitFor(() => expect(onLogin).toHaveBeenCalled());
@@ -335,7 +348,9 @@ describe("forgot password (§39)", () => {
     expect(button("Forgot password?")).toBeUndefined();
     store.set({ site: { ...DEFAULT_SITE, passwordReset: true } });
     expect(button("Forgot password?")).toBeDefined();
-    tab(root, "Sign up").click();
+    // On the Password label's line (UX review 08).
+    expect(button("Forgot password?")!.parentElement!.querySelector("label")!.textContent).toBe("Password");
+    switchTo(root, "Sign up");
     expect(button("Forgot password?")).toBeUndefined();
   });
 
@@ -348,7 +363,7 @@ describe("forgot password (§39)", () => {
     mount({ site: { passwordReset: true } }, api);
     fill(root, { email: "ada@test.local" });
     button("Forgot password?")!.click();
-    expect(root.querySelector("h2")!.textContent).toBe("Reset password");
+    expect(root.querySelector("h1")!.textContent).toBe("Reset password");
     expect(root.querySelector('[role="tablist"]')).toBeNull();
     expect(fieldNames(root)).toEqual(["email"]);
     expect(root.querySelector<HTMLInputElement>('input[name="email"]')!.value).toBe("ada@test.local");
@@ -357,7 +372,7 @@ describe("forgot password (§39)", () => {
     expect(sent).toBe("ada@test.local");
     expect(root.querySelector("form")).toBeNull();
     button("Back to log in")!.click();
-    expect(tab(root, "Log in").getAttribute("aria-selected")).toBe("true");
+    expect(mode(root)).toBe("Log in");
   });
 
   it("the API sends the address in lower case, as emails are stored (QA BUG-47)", async () => {
@@ -376,7 +391,7 @@ describe("forgot password (§39)", () => {
     });
     const token = tokenFor(ada.email);
     mount({ mode: "reset", token }, api);
-    expect(root.querySelector("h2")!.textContent).toBe("Set a new password");
+    expect(root.querySelector("h1")!.textContent).toBe("Set a new password");
     expect(fieldNames(root)).toEqual(["password"]);
     expect(root.querySelector('input[name="password"]')!.getAttribute("autocomplete")).toBe("new-password");
     fill(root, { password: ada.password });
@@ -394,7 +409,7 @@ describe("forgot password (§39)", () => {
     fill(root, { password: "password-123" });
     submit(root);
     await vi.waitFor(() => expect(alertText(root)).toBe("Your password was changed. Log in with it."));
-    expect(tab(root, "Log in").getAttribute("aria-selected")).toBe("true");
+    expect(mode(root)).toBe("Log in");
     expect(root.querySelector<HTMLInputElement>('input[name="email"]')!.value).toBe("grace@test.local");
   });
 

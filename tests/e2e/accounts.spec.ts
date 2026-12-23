@@ -44,7 +44,7 @@ test("change your password on the profile page, then log in with the new one", a
 test("a display name that is taken is refused at sign up", async ({ page }) => {
   const ada = await apiUser(`Ada ${uniq()}`);
   await page.goto("/login");
-  await page.getByRole("tab", { name: "Sign up" }).click();
+  await page.getByRole("button", { name: "Create an account" }).click();
   await page.getByLabel("Display name").fill(ada.name.toLowerCase());
   await page.getByLabel("Email").fill(`${uniq()}@test.local`);
   await page.getByLabel("Password").fill("password-123");

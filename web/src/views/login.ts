@@ -1,5 +1,6 @@
-// Login / signup screen (§7.1): /login and /signup, reached from the header (§23.3). Shows the site's title and logo,
-// and asks for an invite code to sign up while the site is invite-only (§24). Forgot password (§39): "Forgot
+// Login / signup screen (§7.1): /login and /signup, reached from the header (§23.3). The site's logo over a heading
+// with its title ("Log in to Chirkle"), the form, and a line under it to switch to the other one: no card, no tabs, and
+// no top bar on these pages (UX review 08). Asks for an invite code to sign up while the site is invite-only (§24). Forgot password (§39): "Forgot
 // password?" asks for the email to send a link to, and the link's page (/reset-password/:token) sets the new one.
 //
 // A lazy chunk: app.ts loads it for /login and /signup (at once for someone not signed in).
@@ -45,7 +46,6 @@ const fieldSpecs = (): Record<Mode, FieldSpec[]> => ({
 const INVITE: FieldSpec = { name: "invite_code", label: S.INVITE_CODE, type: "text", autocomplete: "off" };
 
 const TITLES: Record<Mode, string> = { login: S.LOG_IN, signup: S.SIGN_UP, forgot: S.RESET_PASSWORD, reset: S.SET_NEW_PASSWORD };
-const TABS: Mode[] = ["login", "signup"];
 const BUTTONS: Partial<Record<Mode, string>> = { forgot: S.SEND_LINK, reset: S.SET_PASSWORD };
 const hints = (): Partial<Record<Mode, string>> => ({
   forgot: S.FORGOT_HINT,
@@ -88,26 +88,23 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
       sentTo = "";
       render();
     };
-
-    const tabs = TABS.map((m) =>
+    // Log in ⇄ Sign up, keeping what was typed; the focus goes to the first field, as the link it was on is gone.
+    const switchTo = (m: Mode, label: string) =>
       h(
         "button",
         {
           type: "button",
-          role: "tab",
-          "aria-selected": String(m === mode),
+          class: "link",
           on: {
             click: () => {
-              if (m === mode) return;
-              mode = m;
-              render();
+              toMode(m)();
+              root.querySelector<HTMLInputElement>("input")?.focus();
             },
           },
           signal,
         },
-        TITLES[m],
-      ),
-    );
+        label,
+      );
 
     const submit = h("button", { type: "submit", class: "primary", disabled: busy }, BUTTONS[mode] ?? TITLES[mode]);
     const forgot =
@@ -119,8 +116,10 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
       const id = `${prefix}-${f.name}`;
       const errId = `${id}-error`;
       const error = errors.fields?.[f.name];
+      const label = h("label", { for: id }, f.label);
       return h("div", { class: "field" }, [
-        h("label", { for: id }, f.label),
+        // "Forgot password?" on the Password label's line (UX review 08).
+        f.name === "password" && forgot ? h("div", { class: "field-head" }, [label, forgot]) : label,
         h("input", {
           id,
           name: f.name,
@@ -156,7 +155,6 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
       [
         HINTS[mode] ? h("p", { class: "auth-hint" }, HINTS[mode]) : null,
         ...fields,
-        forgot,
         h("p", { role: "alert", class: "form-error" }, errors.form ?? ""),
         submit,
       ],
@@ -169,17 +167,19 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
         : h("a", { href: "/login", class: "auth-back" }, S.BACK_TO_LOG_IN);
 
     const { title, logo } = site();
-    const tabbed = TABS.includes(mode);
+    const heading = mode === "login" ? S.logInTo(title) : mode === "signup" ? S.signUpFor(title) : TITLES[mode];
+    const other =
+      mode === "login"
+        ? h("p", { class: "auth-switch" }, [S.NEW_HERE, " ", switchTo("signup", S.CREATE_AN_ACCOUNT)])
+        : mode === "signup"
+          ? h("p", { class: "auth-switch" }, [S.HAVE_AN_ACCOUNT, " ", switchTo("login", S.LOG_IN)])
+          : back;
     clear(root);
     root.append(
       h("section", { class: "auth" }, [
-        h("h1", { class: logo ? "has-logo" : "" }, [logo ? h("img", { src: logo, alt: "", class: "brand-logo" }) : null, title]),
+        h("h1", { class: logo ? "has-logo" : "" }, [logo ? h("img", { src: logo, alt: "", class: "brand-logo" }) : null, heading]),
         byLine(site(), "p"),
-        h(
-          "div",
-          { class: "auth-card" },
-          tabbed ? [h("div", { role: "tablist", class: "tabs" }, tabs), form] : [h("h2", {}, TITLES[mode]), sent ?? form, back],
-        ),
+        h("div", { class: "auth-card" }, [sent ?? form, other]),
         h("p", { class: "auth-skip" }, h("a", { href: "/" }, S.JUST_LOOKING)),
       ]),
     );

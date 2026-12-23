@@ -23,7 +23,13 @@ a.brand,
 
 .auth-skip {
   margin: 1rem 0 0;
+  font-size: 0.875rem;
   text-align: center;
+}
+
+/* Quieter than the form's own links: a way out, not a choice to make here. */
+.auth-skip a {
+  color: var(--muted);
 }
 
 /* In place of the composer: why you can't post here (a guest, only some may post, a closed DM, archived). */

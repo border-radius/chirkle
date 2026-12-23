@@ -4,6 +4,15 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.13.0 (2026-12-23)
+
+The web app's login and sign-up pages are simpler. The top bar is gone from them, and there is no card or Log in /
+Sign up tabs around the form: the logo sits over a heading with the site's name ("Log in to Chirkle", "Sign up for
+Chirkle"), then the fields and the button. Under the button, "New here? Create an account" or "Already have an account?
+Log in" switches between the two, keeping what you typed. When the server can send email, "Forgot password?" now sits
+on the Password label's line instead of taking a row of its own. On a site with its own name and logo, the heading
+and logo are the site's. The Android app's login screen is unchanged.
+
 ## 0.12.0 (2026-12-23)
 
 The web app's home page, shown when no room is open, now gives you somewhere to start: under the greeting are three

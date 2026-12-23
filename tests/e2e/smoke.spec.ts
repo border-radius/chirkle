@@ -19,7 +19,7 @@ test("app boots to the guest home (Open Air rooms) without console errors; Log i
   await expect(page.getByRole("navigation", { name: "Rooms" })).toContainText("Open Air rooms");
   await page.locator(".app-bar:visible, .side-foot").getByRole("link", { name: "Log in" }).click();
   await expect(page).toHaveURL(atPath("/login"));
-  await expect(page.getByRole("tab", { name: "Log in" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: /^Log in to / })).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -32,7 +32,7 @@ test("the manifest and its icons load; the service worker serves the app's shell
 
   await context.setOffline(true);
   await page.goto("/login");
-  await expect(page.locator("header.app-bar")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Log in to / })).toBeVisible(); // no top bar on this page (UX review 08)
   await expect(page.getByLabel("Email")).toBeVisible();
   await context.setOffline(false);
 });
