@@ -1,0 +1,1 @@
+Web app: collections in the sidebar are compact rows like rooms, so the whole list fits on a laptop screen.

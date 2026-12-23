@@ -4,6 +4,13 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.11.2 (2026-12-23)
+
+In the web app's sidebar, collections are compact rows like rooms instead of picture cards two to a row: a small
+mosaic of the newest items, the name, and under it how many items there are (or whose it is). New items still show as
+"+3" on the right, and the collection you have open gets a ring round its mosaic. The whole sidebar, Hidden & archived
+included, now fits on a laptop screen. The Android app is unchanged.
+
 ## 0.11.1 (2026-12-21)
 
 In the web app, selecting the text of a message no longer takes the time shown to its left (the time beside each

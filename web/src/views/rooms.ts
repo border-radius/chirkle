@@ -350,8 +350,8 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
       // t0..t3: its tint (the mosaic's empty squares), by id, so it stays put as collections come and go.
       { class: `t${c.id.charCodeAt(0) % 4}`, dataset: { collectionId: c.id } },
       h("a", { href: `/c/${c.id}`, class: n ? "unread" : "", "aria-current": current ? "page" : null }, [
-        // Its card (sidebar change 26): a 2×2 mosaic of its newest items, empty squares in its tint. A video shows its
-        // poster once there is one.
+        // Its mosaic (sidebar change 26; a small one at the start of its row since UX review 04): its newest items, 2×2,
+        // empty squares in its tint. A video shows its poster once there is one.
         h(
           "span",
           { class: "thumbs", "aria-hidden": "true" },
