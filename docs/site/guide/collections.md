@@ -31,10 +31,13 @@ uploaded again: the message points to the file the collection already has.
 Click a collection in the room list to see its items. If it's yours, you can also:
 
 - **Upload** images and videos;
+- remove an item, with **Remove from collection**.
+
+The **···** button next to Upload has the rest:
+
 - **Rename** it;
 - **Make public** or **Make private**;
-- remove an item, with **Remove from collection**;
-- **Delete** the collection and its items. This can't be undone.
+- **Delete** the collection and its items. It asks first, since this can't be undone.
 
 ## Follow other people's collections
 

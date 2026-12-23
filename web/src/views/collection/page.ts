@@ -4,6 +4,7 @@
 import { h } from "../../dom.ts";
 import type { CollectionItem, Message } from "../../lib/types.ts";
 import * as S from "../../strings/collection-page.ts";
+import { createActionMenu, type MenuItem } from "../../ui/menu.ts";
 import type { ViewerImage } from "../room/viewer.ts";
 import { calls, type Meta } from "./calls.ts";
 import { openSave } from "./save.ts";
@@ -69,8 +70,7 @@ export async function mountCollection(root: HTMLElement, o: PageOptions): Promis
   const status = h("p", { class: "media-status", role: "status" });
   root.replaceChildren(
     h("section", { class: "collection", "aria-labelledby": "coll-title" }, [
-      // The tile's tint is the sidebar row's (t0..t3, views/rooms.ts).
-      h("header", { class: `coll-head t${id.charCodeAt(0) % 4}` }, [
+      h("header", { class: "coll-head" }, [
         h("a", { href: "/", class: "back ic i-back", "aria-label": S.BACK_TO_ROOMS }),
         heading,
         metaLine,
@@ -148,9 +148,38 @@ export async function mountCollection(root: HTMLElement, o: PageOptions): Promis
     failed = [];
   }
 
-  /** Renaming or confirming a delete: the actions stay as they are while the store changes. */
+  // Yours: Upload is the one button; Rename, Make public or private and Delete are in a "···" menu by it, Delete asking
+  // first (UX review 11: one primary action).
+  const uploadButton = mine ? btn(S.UPLOAD, () => picker.click()) : null;
+  const menu = mine ? createActionMenu({ label: S.COLLECTION_ACTIONS, className: "coll-more", signal }) : null;
+  const menuItems = (): MenuItem[] => [
+    { label: S.RENAME, icon: "i-edit", run: renameForm },
+    {
+      label: info.public ? S.MAKE_PRIVATE : S.MAKE_PUBLIC,
+      icon: info.public ? "i-lock" : "i-globe",
+      run: () => void change({ public: !info.public }),
+    },
+    {
+      label: S.DELETE,
+      icon: "i-trash",
+      sep: true,
+      confirm: { text: S.deleteCollection(info.name, info.items), action: S.DELETE_COLLECTION },
+      run: () => void deleteIt(),
+    },
+  ];
+  async function deleteIt() {
+    try {
+      await call.remove(id);
+      o.service.refresh();
+      o.navigate("/");
+    } catch (e) {
+      fail(S.COULDNT_DELETE_IT, e);
+    }
+  }
+
+  /** Renaming: the actions stay as they are while the store changes. */
   let editing = false;
-  /** The button that was pressed to edit (Rename or Delete): it gets focus back. */
+  /** Set once renaming ends: the menu's "···", where Rename was, gets the focus back. */
   let back = "";
   /** What the actions were drawn for: they are drawn again only when that changes, so focus stays. */
   let drawn = "";
@@ -198,47 +227,21 @@ export async function mountCollection(root: HTMLElement, o: PageOptions): Promis
     input.select();
   }
 
-  function confirmDelete() {
-    editing = true;
-    back = S.DELETE;
-    actions.replaceChildren(
-      h("span", {}, S.deleteCollection(info.name, info.items)),
-      btn(
-        S.DELETE_COLLECTION,
-        async () => {
-          try {
-            await call.remove(id);
-            o.service.refresh();
-            o.navigate("/");
-          } catch (e) {
-            fail(S.COULDNT_DELETE_IT, e);
-          }
-        },
-        "danger",
-      ),
-      btn(S.CANCEL, doneEditing, "link"),
-    );
-    actions.querySelector("button")?.focus();
-  }
-
   function renderHead() {
     if (signal.aborted) return;
-    heading.replaceChildren(icon(), " ", info.name);
+    heading.replaceChildren(info.name);
     metaLine.textContent = [mine ? S.YOURS : ownerName && S.by(ownerName), info.public ? S.PUBLIC : S.PRIVATE, S.items(info.items)]
       .filter(Boolean)
       .join(" · ");
+    if (menu && !editing) menu.update(menuItems()); // its name and count are in the Delete question
     const following = lists(o).subs.some((c) => c.id === id);
     const key = [info.public, following].join();
     if (editing || key === drawn) return;
     drawn = key;
     const focused = [...actions.children].findIndex((c) => c.contains(document.activeElement));
-    if (mine) {
-      actions.replaceChildren(
-        btn(S.UPLOAD, () => picker.click()),
-        btn(S.RENAME, renameForm),
-        btn(info.public ? S.MAKE_PRIVATE : S.MAKE_PUBLIC, () => change({ public: !info.public })),
-        btn(S.DELETE, confirmDelete, "danger"),
-      );
+    if (uploadButton && menu) {
+      // Not drawn again for a change the menu shows: the focus stays where it is (the "···" after Make private).
+      if (actions.firstElementChild !== uploadButton) actions.replaceChildren(uploadButton, menu.el);
     } else if (me && (info.public || following)) {
       const b = btn(following ? S.UNSUBSCRIBE : S.SUBSCRIBE, async () => {
         b.disabled = true;
@@ -256,7 +259,8 @@ export async function mountCollection(root: HTMLElement, o: PageOptions): Promis
       actions.replaceChildren(b);
     } else actions.replaceChildren();
     const kids = [...actions.children] as HTMLElement[];
-    if (focused >= 0) (kids.find((c) => back && c.textContent === back) ?? kids[focused])?.focus();
+    if (back && menu) menu.el.querySelector("summary")?.focus();
+    else if (focused >= 0) kids[focused]?.focus();
     back = "";
   }
   renderHead();

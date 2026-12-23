@@ -244,6 +244,9 @@ test("collections: the page follows changes; renaming, removing and the dialogs 
   // BUG-127: a refused rename says why and keeps the form; a saved one shows the name as saved.
   const a = await openRoom(browser, ada, room);
   await a.goto(`/c/${id}`);
+  // Rename, Make private and Delete are in the "···" menu by Upload (UX review 11).
+  const more = a.locator('summary[aria-label="Collection actions"]');
+  await more.click();
   await a.getByRole("button", { name: "Rename" }).click();
   const name = a.getByRole("textbox", { name: "Collection name" });
   await name.fill("taken");
@@ -253,7 +256,7 @@ test("collections: the page follows changes; renaming, removing and the dialogs 
   await name.fill("  Pets  ");
   await name.press("Enter");
   await expect(a.getByRole("heading", { level: 1 })).toHaveText(/^\W*Pets$/);
-  await expect(a.getByRole("button", { name: "Rename" })).toBeFocused();
+  await expect(more).toBeFocused();
 
   // BUG-131: the viewer doesn't call an item's author "Unknown".
   await a.locator(".coll-cell .media-tile").first().click();
@@ -280,8 +283,10 @@ test("collections: the page follows changes; renaming, removing and the dialogs 
   await expect(a.locator(".coll-grid h2")).toHaveCount(0);
   await expect(a.locator(".collection .media-status")).toHaveText(/Nothing here yet/);
   await expect(a.getByRole("button", { name: "Upload" })).toBeFocused();
+  await more.click();
   await a.getByRole("button", { name: "Delete" }).click();
   await expect(a.locator(".coll-actions")).toContainText("Delete “Pets”? This can't be undone.");
+  await expect(a.getByRole("button", { name: "Cancel" })).toBeFocused();
 
   // BUG-132: the picker says why nothing can be picked when the message is full.
   await a.goto(`/r/${room.id}`);

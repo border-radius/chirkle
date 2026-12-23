@@ -1,0 +1,1 @@
+Web app: a collection page has one main button, Upload; Rename, Make public or private and Delete are in a "···" menu.

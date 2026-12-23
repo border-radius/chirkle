@@ -4,6 +4,15 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.14.0 (2026-12-23)
+
+The web app's collection page has one main button. On your own collection, Upload is the only button in the
+header; Rename, Make public or Make private, and Delete are in a "···" menu next to it, with Delete set apart at the
+bottom and asking "Delete … ? This can't be undone." inside the menu before it does anything. The tinted icon tile
+before the collection's name is gone, so the name starts at the same edge as the items under it. On a phone the "···"
+sits at the top right, by the back arrow, as in a room. Other people's collections still show Subscribe or
+Unsubscribe. The Android app's collection screen is unchanged.
+
 ## 0.13.0 (2026-12-23)
 
 The web app's login and sign-up pages are simpler. The top bar is gone from them, and there is no card or Log in /

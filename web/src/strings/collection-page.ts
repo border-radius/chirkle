@@ -40,3 +40,4 @@ export const largerThan20Mb = (name: string | number) => `${name}: larger than 2
 export const items = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
 export const deleteCollection = (name: string, n: number) => `Delete “${name}”${n ? ` and its ${items(n)}` : ""}? This can't be undone.`;
 export const newSinceYourLastVisit = (n: string | number) => `${n} new since your last visit`;
+export const COLLECTION_ACTIONS = "Collection actions";
