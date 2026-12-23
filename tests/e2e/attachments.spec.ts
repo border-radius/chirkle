@@ -192,6 +192,9 @@ test("the image viewer: loaded on first use, steps through the room's images, cl
   const ada = await apiUser("Ada");
   const room = await apiRoom(ada);
   const a = await openRoom(browser, ada, room);
+  // Off where login's click left it: a thumbnail laid out under a resting mouse counts as pointed at (Firefox says so
+  // without a move), and that starts loading the viewer (ui/warm.ts).
+  await a.mouse.move(0, 0);
   await attach(a, [sizedPng("wide.png", 1600, 900), sizedPng("square.png", 600, 600)]);
   await send(a, "first");
   await attach(a, [sizedPng("tall.png", 100, 1000), pdf]);
