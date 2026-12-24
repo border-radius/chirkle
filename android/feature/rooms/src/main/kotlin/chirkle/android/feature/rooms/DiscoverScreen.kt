@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import chirkle.android.data.lib.attempt
 import chirkle.android.data.api.errorMessage
 import chirkle.android.data.model.DiscoverItem
 import chirkle.android.ui.Avatar
@@ -99,7 +100,7 @@ fun DiscoverScreen(onBack: () -> Unit, onOpenCollection: (String) -> Unit) {
         if (q.isNotEmpty()) delay(SEARCH_WAIT_MS)
         loading = true
         error = ""
-        runCatching { services.api.discover(sort, q.trim(), 1) }
+        attempt { services.api.discover(sort, q.trim(), 1) }
             .onSuccess { items = it.items; more = it.more; page = 1 }
             .onFailure { error = res.getString(R.string.rooms_couldnt_load_the_collections, errorMessage(it)) }
         loading = false

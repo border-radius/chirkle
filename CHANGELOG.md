@@ -4,6 +4,37 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.14.3 (2026-12-24)
+
+On a server with no Open Air rooms, people without an account no longer land on an empty chat. The web app sends
+a guest on the home page or a room link to the login page once it knows there is nothing to read, and logging in takes
+them back to the page they asked for. The login page then leaves out "Just looking? Read the Open Air rooms", which
+would only lead back to it. Public collections and invite links still open for guests, and a server with Open Air
+rooms works as before. The Android app and the console client are unchanged.
+
+## 0.14.2 (2026-12-23)
+
+Fixes for slow and unreliable connections, on the web and in the Android app.
+
+In rooms: after a reconnect, messages you had missed could be skipped without a sign, when fetching them failed or
+when a new one came while more than 50 were being fetched. They all show now, or the room offers "Jump to latest". A
+message sent while reading old history, with the latest messages failing to load, no longer hides everything in
+between on the web, and a failed "Jump to latest" says so. A message search that failed can be tried again.
+
+Mentions & replies keeps its older rows when something new comes in, doesn't miss what changes while it loads, and no
+longer counts as seen what comes while the tab or the app is in the background. A room group's open invite panel now
+follows the group: moving a room in or out updates the rooms its link is said to join, so you can see what you share.
+
+On the web: moderators keep their tools after changing their name, picture or handle; items you step to in a
+collection's viewer show in its grid; the log-in form keeps your place while the page loads and no longer shows one
+form's answer on another; Home's New message and New room cards go to a form that is already open; and several error
+messages are said properly, or go once things work again.
+
+In the app: losing the network while an open collection gets many new items no longer closes the app, and typing on in
+a search no longer flashes an error.
+
+Nothing to do for admins: the server and its API are unchanged.
+
 ## 0.14.1 (2026-12-23)
 
 On the web app's Mentions & replies page, a row taken away just as the page opened (its message deleted, the

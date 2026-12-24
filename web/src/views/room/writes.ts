@@ -112,9 +112,15 @@ export function createWrites(ctx: WriteCtx) {
         status: "pending",
         ...(files.length ? { localFiles: files } : {}),
       };
-      ctx.put(trim(merge(ctx.win(), [msg]), "top").win);
-      ctx.clearPill();
-      emit({ render: {}, scroll: "bottom" });
+      if (ctx.win().hasNewer) {
+        // Still in history (the latest messages couldn't be loaded): after the old messages it would hide those
+        // between. It shows once the window is at the live edge (QA BUG-325).
+        unsent.set(msg.id, msg);
+      } else {
+        ctx.put(trim(merge(ctx.win(), [msg]), "top").win);
+        ctx.clearPill();
+        emit({ render: {}, scroll: "bottom" });
+      }
       await inTurn("", () => deliver(msg));
     })();
     return true;

@@ -44,6 +44,25 @@ describe("people search (QA BUG-272, BUG-273)", () => {
     expect(search).toHaveBeenCalledOnce();
   });
 
+  it("a search emptied while it is out says nothing failed (QA BUG-312)", async () => {
+    const search = vi.fn(
+      (_q: string, signal: AbortSignal) =>
+        new Promise<User[]>((_, no) => signal.addEventListener("abort", () => no(new Error("aborted")), { once: true })),
+    );
+    const ui = createUserSearch({ search, avatarUrl: () => "", onPick: () => {}, onClose: () => {}, card: true, signal: ac.signal });
+    document.body.append(ui.el);
+    const input = ui.el.querySelector("input")!;
+    const type = (q: string) => {
+      input.value = q;
+      input.dispatchEvent(new Event("input"));
+    };
+    type("an");
+    await vi.waitFor(() => expect(search).toHaveBeenCalledOnce());
+    type("");
+    await new Promise((r) => setTimeout(r, SEARCH_DEBOUNCE_MS + 50));
+    expect(ui.el.querySelector(".search-status")!.textContent).toBe("Type a name.");
+  });
+
   it("Enter once the results show picks the first; nothing found or nothing typed picks nobody", async () => {
     const some = mount([user("c1", "Cat")]);
     some.type("ca");

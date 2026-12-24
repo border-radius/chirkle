@@ -68,6 +68,12 @@ Without a session the app no longer starts on the login screen. Every route but 
   actions, reactions shown but not clickable, no "Message" on authors, and only "Jump to beginning" in the menu;
 - a room they can't see says "This room doesn't exist. Log in to see more rooms, …".
 
+With no Open Air rooms on the server (the guest's list loaded, and empty), there is nothing to read: home and room pages
+(`openAir` routes in the router) send the guest to `/login` instead of an empty sidebar, and logging in goes back to the
+page they asked for. The login page then leaves out "Just looking? Read the Open Air rooms", which would only come back.
+Other public pages (a public collection, an invite link) stay open to guests. Until the list has loaded, or if it
+fails, the guest pages show as before.
+
 Nothing that needs an account is asked for: no unread counts, hidden rows, file tokens or user lookups. Logging in (or
 signing up) from a page goes back to that page; logging out goes home as a guest (an expired or revoked session goes
 to the login page instead, and back once logged in). Whoever logs in after a logout starts from home (QA BUG-59).

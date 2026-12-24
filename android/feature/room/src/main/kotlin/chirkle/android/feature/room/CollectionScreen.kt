@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import chirkle.android.data.lib.attempt
 import chirkle.android.data.api.ApiError
 import chirkle.android.data.api.reasonOf
 import chirkle.android.data.model.CollectionItem
@@ -196,11 +197,13 @@ fun CollectionScreen(id: String, onOpen: (itemId: String) -> Unit, onBack: () ->
     /** Items added while the page is open: at the top, marked new. More than a page: from the start again. */
     suspend fun newer() {
         val top = items.firstOrNull()
-        val got = runCatching { services.api.collectionItems(id, top, newer = top != null) }.getOrNull() ?: return
+        val got = attempt { services.api.collectionItems(id, top, newer = top != null) }.getOrNull() ?: return
         val (page, m) = got
         if (top == null || m) {
+            // Not reached: the page stays as it is (outside a catch, it ended the app: QA BUG-322).
+            val start = if (top == null) page else attempt { services.api.collectionItems(id) }.getOrNull()?.first ?: return
             items.clear()
-            items += if (top == null) page else services.api.collectionItems(id).first
+            items += start
             more = true
             return
         }
@@ -213,7 +216,7 @@ fun CollectionScreen(id: String, onOpen: (itemId: String) -> Unit, onBack: () ->
     /** Taken out elsewhere (the save sheet, another device): those shown that are gone leave the grid. */
     suspend fun prune() {
         val oldest = items.lastOrNull() ?: return
-        val ids = runCatching { services.api.itemIdsSince(id, oldest) }.getOrNull() ?: return
+        val ids = attempt { services.api.itemIdsSince(id, oldest) }.getOrNull() ?: return
         items.removeAll { it.id !in ids }
     }
 

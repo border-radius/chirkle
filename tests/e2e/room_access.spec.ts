@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page } from "@playwright/test";
 import { PNG } from "../support/files.ts";
 import {
+  apiOpenAir,
   apiRoom,
   apiSend,
   apiUser,
@@ -105,6 +106,7 @@ test("Open Air: a guest reads a room live, attachments included, then logs in an
   await apiSend(ada, room, "welcome, everyone");
   await apiSend(ada, hidden, "not for guests");
 
+  await apiOpenAir(); // another, so the guest's list isn't empty (which sends a guest to log in) before this one opens
   const guest = await newPage(browser);
   const errors: string[] = [];
   guest.on("pageerror", (e) => errors.push(e.message));
@@ -164,6 +166,7 @@ test("Open Air rooms leave a guest's view as soon as they close to guests (§23.
   const tag = uniq();
   const ada = await apiUser(`Ada ${tag}`);
   const room = await apiRoom(ada, `open-${tag}`);
+  await apiOpenAir(); // another, so closing this one leaves the guest something to read (else: off to log in)
   const a = await newPage(browser);
   await login(a, ada);
   await a.goto(`/r/${room.id}`);

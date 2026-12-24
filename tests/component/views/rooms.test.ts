@@ -175,6 +175,11 @@ describe("rooms view (§7.1)", () => {
       expect(root.querySelector("form.new-room")).not.toBeNull();
       document.dispatchEvent(new CustomEvent(START, { detail: "dm" }));
       await vi.waitFor(() => expect(document.activeElement).toBe(root.querySelector(".user-search input")));
+      // Open already, a card still takes you to it (QA BUG-319).
+      document.dispatchEvent(new CustomEvent(START, { detail: "room" }));
+      expect(document.activeElement).toBe(root.querySelector('form.new-room input[name="name"]'));
+      document.dispatchEvent(new CustomEvent(START, { detail: "dm" }));
+      expect(document.activeElement).toBe(root.querySelector(".user-search input"));
       view!.unmount();
       view = undefined;
       document.dispatchEvent(new CustomEvent(START, { detail: "room" })); // unmounted: no longer listening
@@ -445,6 +450,16 @@ describe("rooms view (§7.1)", () => {
       store.set({ inbox: 0, inboxFrom: [] });
       await vi.waitFor(() => expect(link().textContent).toBe("Mentions & replies"));
     });
+  });
+
+  it("the Mentions & replies row follows a new name of who wants you (QA BUG-324)", async () => {
+    await mount();
+    const maya = { id: "mayamayamayamay", name: "Maya", avatar: "" };
+    store.set({ inbox: 1, inboxFrom: [maya] });
+    await vi.waitFor(() => expect(root.innerHTML).toContain("Maya"));
+    store.set({ inboxFrom: [{ ...maya, name: "Mia" }] });
+    await vi.waitFor(() => expect(root.innerHTML).toContain("Mia"));
+    expect(root.innerHTML).not.toContain("Maya");
   });
 
   describe("unread marks (§18.4)", () => {

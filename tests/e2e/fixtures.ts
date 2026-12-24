@@ -62,6 +62,19 @@ export async function apiRoom(owner: User, name = `room-${uniq()}`, base = E2E_B
   );
 }
 
+/**
+ * An Open Air room of a user of its own, so guests have something to read: on a server with none, a guest's home and
+ * room pages go to log in (§23.3). For tests that start as a guest whatever the other tests have made.
+ */
+export async function apiOpenAir(base = E2E_BASE): Promise<Room> {
+  const host = await apiUser(`Host ${uniq()}`, base);
+  return call<Room>(
+    "/api/collections/rooms/records",
+    { method: "POST", token: host.token, body: JSON.stringify({ name: `open-air-${uniq()}`, created_by: host.id, visibility: "open" }) },
+    base,
+  );
+}
+
 /** Hides `room` for `user` (§7.1). */
 export async function apiHide(user: User, room: Room): Promise<void> {
   await call("/api/collections/hidden_rooms/records", {

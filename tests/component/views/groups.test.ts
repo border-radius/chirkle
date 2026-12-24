@@ -278,6 +278,39 @@ describe("the Room groups page (§47.1)", () => {
     expect(card("g1")!.querySelector(".grp-add")!.textContent).toBe(`Add ${other.user.name} to 1 room`);
     await other.api.unsubscribeAll();
   });
+
+  it("an open invite panel follows the group's rooms: one moved in is said, before it is shared (QA BUG-311)", async () => {
+    const [p, q] = [await room(`p-${uniq()}`), await room(`q-${uniq()}`)];
+    for (const r of [p, q])
+      await me.api.request(`/api/collections/rooms/records/${r.id}`, {
+        method: "PATCH",
+        body: { visibility: "private", members: [me.user.id] },
+      });
+    await me.api.saveRoomGroups([{ id: "g1", name: "G", rooms: [p.id], folded: false }]);
+    mount(createGroupsView(context()));
+    await vi.waitFor(() => expect(card("g1")?.querySelector(".grp-invite-toggle")).toBeTruthy());
+    card("g1")!.querySelector<HTMLButtonElement>(".grp-invite-toggle")!.click();
+    await vi.waitFor(() => expect(card("g1")!.querySelector(".grp-hint")?.textContent).toBe(`Joins #${p.name}.`));
+    const select = card("")!.querySelector<HTMLSelectElement>(`li[data-id="${q.id}"] select`)!;
+    select.value = "g1";
+    select.dispatchEvent(new Event("change"));
+    await vi.waitFor(() => expect(card("g1")!.querySelector(".grp-hint")?.textContent).toBe(`Joins #${p.name} and #${q.name}.`));
+  });
+
+  it("a sidebar group that couldn't be folded stops saying so once one can (QA BUG-318)", async () => {
+    const a = await room();
+    await me.api.saveRoomGroups([{ id: "g1", name: "G", rooms: [a.id], folded: false }]);
+    mount(createRoomsView(context()));
+    await vi.waitFor(() => expect(groupEl("g1")).not.toBeNull());
+    const save = me.api.saveRoomGroups;
+    me.api.saveRoomGroups = async () => Promise.reject(new Error("offline"));
+    groupEl("g1")!.querySelector<HTMLButtonElement>(".fold")!.click();
+    const said = () => root.querySelector(".list-error")!.textContent;
+    await vi.waitFor(() => expect(said()).not.toBe(""));
+    me.api.saveRoomGroups = save;
+    groupEl("g1")!.querySelector<HTMLButtonElement>(".fold")!.click();
+    await vi.waitFor(() => expect(said()).toBe(""));
+  });
 });
 
 describe("Discover (§46)", () => {

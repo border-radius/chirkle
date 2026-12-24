@@ -206,7 +206,14 @@ export function createSearch(o: SearchOptions): Search {
       if (f !== fetching) return;
       // Too many searches (the server's search limit, QA SEC-4) says so, not "check your connection".
       status.textContent = (err as { status?: unknown })?.status === 429 ? S.TOO_MANY_SEARCHES : S.COULDNT_SEARCH_CHECK_YOUR_CONNECTION;
-      if (next) results.append(more); // to try again
+      if (next)
+        results.append(more); // to try again
+      else {
+        // The last search's aren't this one's; and with none, Enter tries again (QA BUG-323).
+        found = [];
+        results.replaceChildren();
+        results.hidden = true;
+      }
     } finally {
       if (f === fetching) fetching = null;
     }

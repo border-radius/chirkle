@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import chirkle.android.data.lib.attempt
 import chirkle.android.data.lib.EMOJI_CATEGORIES
 import chirkle.android.data.lib.findEmoji
 import chirkle.android.data.lib.QUICK_REACTIONS
@@ -250,7 +251,7 @@ fun ForwardSheet(count: Int, rooms: List<Room>, me: String?, onPick: (ForwardTo)
         searching = true
         kotlinx.coroutines.delay(FORWARD_SEARCH_DEBOUNCE_MS)
         // Rooms still show when this fails: people are a bonus.
-        runCatching { services.api.searchUsers(typed) }.onSuccess { found -> people = found.filter { !it.noDms && it.id != me } }
+        attempt { services.api.searchUsers(typed) }.onSuccess { found -> people = found.filter { !it.noDms && it.id != me } }
         searching = false
     }
     val targets: List<ForwardTo> = if (q.isEmpty()) rooms.map { ForwardTo.ToRoom(it) } else {

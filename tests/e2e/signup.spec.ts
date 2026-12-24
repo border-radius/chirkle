@@ -1,12 +1,13 @@
 import { expect } from "@playwright/test";
 import { releaseName } from "../support/names.ts";
-import { atPath, composer, message, send, test, uniq } from "./fixtures.ts";
+import { apiOpenAir, atPath, composer, message, send, test, uniq } from "./fixtures.ts";
 import { E2E_BASE } from "./paths.ts";
 
 test("sign up, create a room, send the first message", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
 
+  await apiOpenAir(); // the guest home and its app bar, not the login page it is without one
   await page.goto("/");
   await page.locator(".app-bar:visible, .side-foot").getByRole("link", { name: "Sign up" }).click();
   await expect(page).toHaveURL(atPath("/signup"));

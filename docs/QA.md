@@ -2811,3 +2811,114 @@ save of the running session counts down (`groups.ts`). Test: `tests/unit/groups.
   what they made). For a decision.
 - Discover's "Show more" pages by offset: following cards on Popular reorders it, so the next page can repeat or skip
   one. Rare and harmless; keyset paging would fix it.
+
+# QA pass 47 — heavy testing, answers that come late or not at all, 2026-12-23
+
+All the suites first, on the code as it was: `npm run check`, the Playwright e2e suite, the console client's against a
+real server, the app's data and UI tests: all green. Then the web views, the room controller and the app's screens read
+for what a slow, failed or overtaken answer does, and for what a change made meanwhile does. Each bug below was first
+shown by a test that failed on the unfixed code, in each client named in "Fix in", except where its section says
+otherwise. Numbering continues from BUG-306.
+
+| # | Severity | Area | Summary | Fix in | Status |
+|---|---|---|---|---|---|
+| BUG-307 | Medium | Mentions & replies | Something new while older rows were shown took some of them off the list, and Show older skipped them | web, app | Fixed |
+| BUG-309 | Medium | Web, profile | A moderator who changed their name, picture or handle lost the moderator's tools until a reload | web, app n/a (keeps the whole session) | Fixed |
+| BUG-310 | Medium | Web, collections | Items the viewer stepped on to were missing from the grid, for good | web, app n/a (its viewer has its own list) | Fixed |
+| BUG-311 | Medium | Room groups | An open invite panel named the group's old rooms after one was moved in, while its link let people into the new one too | web, app | Fixed |
+| BUG-322 | Medium | App, collections | The network failing just as more than a page was added to an open collection ended the app | web n/a (handles it), app | Fixed |
+| BUG-325 | Medium | Rooms | Sent from history while the latest messages couldn't be loaded, a message hid all those in between; and the failure wasn't said | web, app | Fixed |
+| BUG-326 | Medium | Rooms | After a reconnect, missed messages were skipped for good when a page failed, or a new one came while over 50 were fetched | web, app | Fixed |
+| BUG-308 | Low | Mentions & replies | What came, or was taken away, while a page was loading was missed; a failed first load had no Retry (web) | web, app | Fixed |
+| BUG-312 | Low | Web, people search | Emptying the field while a search was out said "Couldn't search" | web, app n/a (ends on "Type a name.") | Fixed |
+| BUG-313 | Low | Web, log in | An answer that came after switching forms showed on the other form | web, app n/a (can't switch meanwhile) | Fixed |
+| BUG-314 | Low | Web, log in | The site's settings coming in took the focus from the field being typed in, and the error shown | web, app n/a (Compose keeps both) | Fixed |
+| BUG-315 | Low | Web, rooms | A kept room opened at a message and left again was there twice, one live and hidden until a reload | web, app n/a (keeps no views) | Fixed |
+| BUG-316 | Low | Web, collections | A refused Subscribe read "subscribe Too many requests." | web, app n/a (has its own words) | Fixed |
+| BUG-317 | Low | Web | A handle changed in another tab, or being made a moderator, wasn't followed | web, app n/a (has no tabs) | Fixed |
+| BUG-318 | Low | Web, room groups | "Couldn't save your groups" stayed in the sidebar after a later save worked | web, app n/a (a snackbar, which goes) | Fixed |
+| BUG-319 | Low | Web, home | New message and New room did nothing when their form was open already | web, app n/a (no home cards) | Fixed |
+| BUG-320 | Low | Mentions & replies | What came while the tab or the app was in the background counted as seen | web, app | Fixed |
+| BUG-321 | Low | App, searches | Typing on while a search was out showed "Couldn't load" or "Couldn't search" for a moment | web n/a (drops the old one), app | Fixed |
+| BUG-323 | Low | Message search | A failed search kept the last one's results and couldn't be tried again; in the app, Search pressed early got stuck | web, app | Fixed |
+| BUG-324 | Low | Web, sidebar | Mentions & replies kept the old name of someone renamed | web, app n/a (drawn from the store) | Fixed |
+
+## BUG-326 — Missed messages skipped after a reconnect (Medium)
+
+**Steps:** (1) lose the connection, miss a message, reconnect while the fetch of what was missed fails, then get a new
+message; or (2) miss more than 50, and get a new one while the first page of them is fetched. **Expected:** everything,
+in order, or a way to load the rest. **Actual:** the new message went right after the last one before the gap; what was
+between wasn't shown, nor fetched by the next reconnect, until the room was opened again. In (2) with 60 missed, 10 were
+gone. **Cause:** each page was asked for from the window's last message, which by then was the new one. **Fix:**
+`gapFill` goes on from the last message of the page before; when a page fails, the window ends at the gap, as history
+does ("Jump to latest", and scrolling loads on), and the next reconnect goes on from there (`controller.ts`,
+`RoomController.kt`). Tests: `room/load.test.ts` "no gaps in the history", `EdgesTest.kt`.
+
+## BUG-325 — A message sent from history hid those in between (Medium)
+
+**Steps:** open an old message by its link, send something while the latest page fails to load. **Actual:** it was put
+right after the old messages, and scrolling down went on from it, past everything between; "Jump to latest" failing
+said nothing at all. **Fix:** the message waits aside until the window is at the live edge, as unsent ones do; a failed
+jump says "Couldn't load the latest messages. Check your connection." The app sends through its outbox and had only the
+silent jump, fixed there by the same change without a test of its own. Test: `room/load.test.ts`.
+
+## BUG-307, BUG-308, BUG-320 — Mentions & replies while things change (Medium, Low, Low)
+
+**Cause:** something new loads the first page again. It replaced the whole list but kept how far Show older had got
+(307); it was ignored while another page was loading, as was a row's removal (308); and it marked everything seen in a
+hidden tab (320). **Fix:** the first page is put over the rows shown, unless more than a page is new (the list then
+starts over); a load asked for meanwhile follows; rows taken away stay away; nothing is seen while away, and it is on
+coming back (`views/inbox.ts`, `InboxScreen.kt`). Tests: `inbox.test.ts`, `UiSlowAnswersTest.kt`. In the app, the
+removal in 308 was hidden before by the list loading again, and showed once 307 was fixed; something new there was
+caught up with anyway.
+
+## BUG-309, BUG-317 — You, half updated (Medium, Low, Web)
+
+**Cause:** a profile change was answered with the fields the profile page shows, and that replaced you in the store,
+without `moderator` and `no_dms` (309); changes from other tabs were compared by name and picture only (317).
+**Fix:** `api.ts` answers with the session's user; `app.ts` compares all of it. Tests: `profile.test.ts`,
+`app.test.ts`.
+
+## BUG-310, BUG-316 — The collection page (Medium, Low, Web)
+
+**Steps (310):** a collection of more than a page; open the last item shown, step on, close the viewer, scroll down.
+**Actual:** the page the viewer fetched was never drawn, and the next one was drawn after the gap. **Fix:** every item
+fetched that isn't in the grid is drawn, whoever fetched it. 316 joined a word meant for code to the reason. Test:
+`collection-page.test.ts`.
+
+## BUG-311 — The invite panel's old rooms (Medium)
+
+**Steps:** Room groups, a group's invite panel open ("Joins #a."); move #b into the group. **Expected:** "Joins #a and
+#b.". **Actual:** "Joins #a.", though a link goes by the group as it is when opened, so #b was shared too without a word.
+**Fix:** the panel asks again when the group's rooms, or who can see them, change, once the save is in. Tests:
+`groups.test.ts`, `UiSlowAnswersTest.kt`.
+
+## BUG-321, BUG-322, BUG-323 — Searches, and the app's collection page (Low, Medium, Low)
+
+- 321: `runCatching` also catches a coroutine's cancellation, so a search typed over "failed". `attempt` (core/data)
+  lets it through; used by Discover, the people and forward searches, message search and the collection page.
+- 322: the second of two requests in `CollectionScreen.newer` had no catch.
+- 323: the words counted as searched before their results were in. Tests: `room/search-retry.test.ts`,
+  `UiSlowAnswersTest.kt`.
+
+## BUG-312 to BUG-315, BUG-318, BUG-319, BUG-324 (Low, Web)
+
+Tests, in that order: `user-search.test.ts`, `login.test.ts` (313 and 314), `app.test.ts`, `groups.test.ts`,
+`rooms.test.ts` (319 and 324).
+
+## Test fixed
+
+- `UiGapsTest` "select several messages, forward them together…" went on once the server had the forward, though the
+  app might not have its answer yet and still be selecting: it failed now and then in full runs, and every time with
+  that answer slowed down, on the old code too. It waits for "2 messages forwarded." now.
+
+## Checked and fine
+
+- The console client's reconnect: one page of 200, and past that the room is in history until you go to the latest.
+- By reading only: edits, deletes and reactions going one at a time per message; drafts; the access dialog; pins;
+  notifications between tabs; the server's reactions and room access rules.
+
+## Not covered
+
+- The Telegram bridge, linked instances and the Go server had their suites run, but weren't read again. The app was
+  tested under Robolectric, not on a phone.

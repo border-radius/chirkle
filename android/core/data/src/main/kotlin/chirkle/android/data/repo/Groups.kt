@@ -61,6 +61,9 @@ class GroupsSync(private val api: ChirkleApi, private val store: Store, private 
         return true
     }
 
+    /** Once the saves asked for so far are in (or refused): what is asked of the server then goes by them. */
+    suspend fun settled() = queue.withLock {}
+
     /** Replace your groups: shown at once, then saved. Throws (with the groups put back) when the server refuses. */
     suspend fun save(groups: List<RoomGroup>) {
         val r = run ?: return

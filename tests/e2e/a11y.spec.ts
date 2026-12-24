@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { PNG } from "../support/files.ts";
-import { apiRoom, apiSend, apiUser, attach, login, send, test } from "./fixtures.ts";
+import { apiOpenAir, apiRoom, apiSend, apiUser, attach, login, send, test } from "./fixtures.ts";
 
 async function seriousViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -17,6 +17,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("login, rooms, room and archived room have no serious accessibility violations", async ({ page }) => {
       // Six axe scans and the wait for the "New" line: over 30 s under a full run's load.
       test.slow();
+      await apiOpenAir(); // the guest home, not the login page it is without one
       await page.goto("/");
       await expect(page.getByRole("heading", { name: "Welcome!" })).toBeVisible();
       expect(await seriousViolations(page), "guest home").toEqual([]);

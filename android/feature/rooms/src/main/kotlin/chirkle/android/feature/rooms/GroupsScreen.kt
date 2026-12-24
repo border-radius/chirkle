@@ -72,6 +72,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import chirkle.android.data.lib.attempt
 import chirkle.android.data.api.errorMessage
 import chirkle.android.data.lib.moveRoom
 import chirkle.android.data.lib.newGroupId
@@ -345,9 +346,16 @@ private fun InvitePanel(g: RoomGroup, s: AppState) {
     var inv by remember(g.id) { mutableStateOf<GroupInvite?>(null) }
     /** What the panel last said (added, or why not). */
     var note by remember(g.id) { mutableStateOf("") }
-    LaunchedEffect(g.id) {
-        runCatching { services.api.groupInvite(g.id) }
-            .onSuccess { inv = it }
+    // Its rooms, and who can see each: asked again when they change, or someone would be let into a room the panel
+    // didn't name (QA BUG-311).
+    val into = g.rooms.map { id -> s.rooms[id]?.let { listOf(id, it.visibility, it.archived, it.createdBy) } }
+    LaunchedEffect(g.id, into) {
+        services.groups.settled() // the server answers from the groups it has
+        attempt { services.api.groupInvite(g.id) }
+            .onSuccess {
+                if (inv == null) note = ""
+                inv = it
+            }
             .onFailure { note = res.getString(R.string.rooms_couldnt_load_the_invite, errorMessage(it)) }
     }
     Column(

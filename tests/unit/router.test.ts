@@ -172,6 +172,41 @@ describe("createRouter", () => {
     expect(log).toEqual(["mount rooms {}", "unmount rooms", "mount login {}"]);
   });
 
+  it("a guest on an Open Air page goes to /login once the server is known to have none; other public pages stay", async () => {
+    let none = false;
+    router.stop();
+    authed = false;
+    router = createRouter({
+      root,
+      isAuthed: () => authed,
+      noOpenAir: () => none,
+      routes: [
+        { pattern: "/login", view: view("login"), public: true },
+        { pattern: "/", view: view("rooms"), public: true, openAir: true },
+        { pattern: "/c/:id", view: view("collection"), public: true },
+      ],
+    });
+    router.start();
+    expect(location.pathname).toBe("/"); // not known yet: the guest page shows
+    none = true;
+    router.refresh();
+    expect(location.pathname).toBe("/login");
+    router.navigate("/c/1"); // a public collection is still for guests
+    expect(location.pathname).toBe("/c/1");
+    authed = true; // signed in, the rule is not theirs
+    router.navigate("/");
+    expect(location.pathname).toBe("/");
+    expect(log).toEqual([
+      "mount rooms {}",
+      "unmount rooms",
+      "mount login {}",
+      "unmount login",
+      'mount collection {"id":"1"}',
+      "unmount collection",
+      "mount rooms {}",
+    ]);
+  });
+
   it("a malformed URL redirects to / instead of throwing", async () => {
     history.replaceState(null, "", "/r/%E0%A4%A");
     router.start();

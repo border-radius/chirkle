@@ -12,6 +12,8 @@ export interface GroupsService {
   stop(): void;
   /** Replace your groups: shown at once, then saved. Rejects (with the groups put back) when the server refuses. */
   save(groups: RoomGroup[]): Promise<void>;
+  /** Once the saves asked for so far are in (or refused): what is asked of the server then goes by them. */
+  settled(): Promise<unknown>;
 }
 
 export function createGroups({ api, store }: { api: Api; store: Store<AppState> }): GroupsService {
@@ -53,6 +55,7 @@ export function createGroups({ api, store }: { api: Api; store: Store<AppState> 
       scope = null;
       saving = 0;
     },
+    settled: () => queue,
     async save(groups) {
       const s = scope;
       if (!s) return;

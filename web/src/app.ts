@@ -106,6 +106,10 @@ function withSidebar(panes: Panes, sidebar: () => View, main: () => View, layout
     // A fresh view rather than a remount: late async work of the old one must not see itself as active.
     const fresh = () => {
       drop({ view: pane, at });
+      // The same room parked goes too: parked again over it, it would stay, live and hidden, for good (QA BUG-315).
+      const same = parked.get(current.id ?? "");
+      if (same) drop(same);
+      parked.delete(current.id ?? "");
       pane = main();
       at = place();
       pane.mount(at, current);
@@ -309,8 +313,9 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
     const next = api.currentUser();
     const cur = store.get().user;
     if (next?.id === cur?.id) {
-      // Same user: our own login/refresh, or a profile change (here or in another tab, BUG-33): follow name and avatar.
-      if (next && cur && (next.name !== cur.name || (next.avatar ?? "") !== (cur.avatar ?? ""))) store.set({ user: next });
+      // Same user: our own login/refresh, or a profile change (here or in another tab, BUG-33): followed, the handle and
+      // being a moderator too (QA BUG-317). Both come from api.ts toUser, so their keys are in the same order.
+      if (JSON.stringify(next) !== JSON.stringify(cur)) store.set({ user: next });
       return;
     }
     // Views mounted for the previous user (or the guest) hold its subscriptions and state: they start over.
@@ -433,19 +438,26 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
   /** A room group's invite link (§47.3), a lazy chunk with the room invite page. */
   const joinPage = () =>
     lazyView(() => import("./views/invite.ts").then((m) => m.createJoinView(ctx)), S.COULDNT_OPEN_THIS_PAGE_CHECK_YOUR);
+  /** A guest's list is the Open Air rooms: loaded and empty, the server has none. */
+  function noOpenAir() {
+    const s = store.get();
+    return !s.user && s.roomsStatus === "ready" && !s.rooms.size;
+  }
   const router = createRouter({
     onNavigate,
     root: main,
     isAuthed: () => store.get().user !== null,
+    noOpenAir,
     routes: [
       { pattern: "/login", public: true, guestOnly: true, view: authPage("login") },
       { pattern: "/signup", public: true, guestOnly: true, view: authPage("signup") },
       // The emailed link (§39): logged in or not, it sets that account's password.
       { pattern: "/reset-password/:token", public: true, view: authPage("reset") },
       // Guests see the Open Air rooms (§23.3); a room they can't see says it doesn't exist.
-      { pattern: "/", public: true, view: withSidebar(panes, rooms, () => createHomeView(ctx), "home") },
-      { pattern: "/r/:id", public: true, view: roomPage },
-      { pattern: "/r/:id/m/:msgId", public: true, view: roomPage },
+      // ...unless there are none: then there is nothing to read, and they go to log in (and back here after).
+      { pattern: "/", public: true, openAir: true, view: withSidebar(panes, rooms, () => createHomeView(ctx), "home") },
+      { pattern: "/r/:id", public: true, openAir: true, view: roomPage },
+      { pattern: "/r/:id/m/:msgId", public: true, openAir: true, view: roomPage },
       { pattern: "/c/:id", public: true, view: withSidebar(panes, rooms, () => createCollectionView(ctx)) },
       // A private room's invite link (§44): guests are asked to log in or sign up, and come back to it.
       { pattern: "/invite/:token", public: true, view: withSidebar(panes, rooms, invitePage) },
@@ -458,6 +470,13 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
     ],
   });
 
+  // The guest's list loaded empty: off to log in. (A room appearing later lets them back; nothing else moves them.)
+  let wasEmpty = noOpenAir();
+  const offOpenAir = store.subscribe(() => {
+    if (noOpenAir() === wasEmpty) return;
+    wasEmpty = !wasEmpty;
+    if (wasEmpty) router.refresh();
+  });
   const stopJumpTo = startJumpTo({ api, store, root, navigate: (path) => router.navigate(path) });
   const offAuth = api.onAuthChange(onAuthChange);
   // A file dropped where nothing takes it must not make the browser open it and leave the app (QA BUG-27).
@@ -493,6 +512,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
       window.removeEventListener("drop", swallowFileDrag);
       document.removeEventListener("visibilitychange", onVisible);
       stopJumpTo();
+      offOpenAir();
       window.removeEventListener("storage", onStorage);
       stopNotify();
       header.stop();

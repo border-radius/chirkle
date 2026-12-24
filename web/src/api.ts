@@ -499,6 +499,13 @@ export function createApi(client: PbClient): Api {
     return u.id;
   };
 
+  /** Change yourself → you, whole: the answer (USER_FIELDS) doesn't say you are a moderator, the session does (QA BUG-309). */
+  const updateMe = async (body: Record<string, unknown>): Promise<User> => {
+    const item = await wrap(users.update<AuthRecord>(me(), body, { fields: USER_FIELDS }));
+    const now = api.currentUser();
+    return now?.id === item.id ? now : toUser(item);
+  };
+
   const api: Api = {
     currentUser() {
       const r = pb.authStore.record;
@@ -560,10 +567,10 @@ export function createApi(client: PbClient): Api {
       };
     },
 
-    setAvatar: async (file) => toUser(await wrap(users.update(me(), { avatar: file }, { fields: USER_FIELDS }))),
-    removeAvatar: async () => toUser(await wrap(users.update(me(), { avatar: null }, { fields: USER_FIELDS }))),
-    rename: async (name) => toUser(await wrap(users.update(me(), { name }, { fields: USER_FIELDS }))),
-    setHandle: async (handle) => toUser(await wrap(users.update(me(), { handle }, { fields: USER_FIELDS }))),
+    setAvatar: (file) => updateMe({ avatar: file }),
+    removeAvatar: () => updateMe({ avatar: null }),
+    rename: (name) => updateMe({ name }),
+    setHandle: (handle) => updateMe({ handle }),
     async changePassword(oldPassword, password) {
       me();
       return toUser(await wrap(users.authAt("/api/chat/password", { oldPassword, password })));

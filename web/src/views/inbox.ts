@@ -88,6 +88,10 @@ export async function mountInbox(root: HTMLElement, o: InboxOptions): Promise<vo
   let shown: InboxItem[] = [];
   let cursor = "";
   let loading = false;
+  /** Something new came while a page was loading: from the top again once it is in (QA BUG-308). */
+  let again = false;
+  /** Rows taken away while the page is open: a page asked for before may still list them (QA BUG-308). */
+  const gone = new Set<string>();
 
   const fetchPage = (before = "") => api.request<Page>("/api/chat/inbox", { query: before ? { before } : {}, signal });
 
@@ -119,6 +123,7 @@ export async function mountInbox(root: HTMLElement, o: InboxOptions): Promise<vo
 
   /** You have seen everything listed: the server and the sidebar's count hear of it. */
   function seeAll() {
+    if (store.get().away) return; // nobody is looking: seen once the tab shows again (QA BUG-320)
     const newest = shown[0]?.created;
     if (newest && (seenAt === null || newest > seenAt || store.get().inbox)) {
       store.set({ inbox: 0, inboxFrom: [] });
@@ -127,22 +132,36 @@ export async function mountInbox(root: HTMLElement, o: InboxOptions): Promise<vo
   }
 
   async function load(first: boolean) {
-    if (loading) return;
+    if (loading) {
+      again ||= first;
+      return;
+    }
     loading = true;
     try {
       const page = await fetchPage(first ? "" : cursor);
       if (signal.aborted) return;
       seenAt ??= page.seen_at;
-      if (first) shown = page.items;
-      else shown = [...shown, ...page.items.filter((i) => !shown.some((s) => s.id === i.id))];
-      // Paging from the top again keeps how far "Show older" had got.
-      if (!first || !cursor || !shown.length) cursor = page.more ? (page.items.at(-1)?.cursor ?? "") : "";
+      const last = page.items.at(-1)?.cursor ?? "";
+      const got = page.items.filter((i) => !gone.has(i.id));
+      // From the top again: the rows shown below that page stay, and how far "Show older" had got (QA BUG-307). Unless
+      // more than a page is new: what is between isn't here, so the list starts over.
+      const older = first && page.more && shown[0] && last <= shown[0].cursor ? shown.filter((i) => i.cursor < last) : [];
+      if (first) shown = [...got, ...older];
+      else shown = [...shown, ...got.filter((i) => !shown.some((s) => s.id === i.id))];
+      if (!older.length) cursor = page.more ? last : "";
       render();
       seeAll();
     } catch {
-      if (!signal.aborted) status.textContent = S.COULDNT_LOAD_YOUR_MENTIONS_AND_REPLIES;
+      if (signal.aborted) return;
+      status.replaceChildren(S.COULDNT_LOAD_YOUR_MENTIONS_AND_REPLIES);
+      // "Show older" is still there to press again; the first page has nothing else to ask for it with (QA BUG-308).
+      if (first) status.append(" ", h("button", { type: "button", class: "link", on: { click: () => void load(true) }, signal }, S.RETRY));
     } finally {
       loading = false;
+      if (again && !signal.aborted) {
+        again = false;
+        void load(true);
+      }
     }
   }
 
@@ -152,7 +171,9 @@ export async function mountInbox(root: HTMLElement, o: InboxOptions): Promise<vo
   // between would otherwise stay.
   const listening = api
     .subscribeInbox((ev) => {
-      if (signal.aborted || ev.action !== "delete" || !shown.some((i) => i.id === ev.id)) return;
+      if (signal.aborted || ev.action !== "delete") return;
+      gone.add(ev.id);
+      if (!shown.some((i) => i.id === ev.id)) return;
       shown = shown.filter((i) => i.id !== ev.id);
       render();
     })
@@ -166,7 +187,10 @@ export async function mountInbox(root: HTMLElement, o: InboxOptions): Promise<vo
   // Something new (or taken back) while you look: the top again.
   signal.addEventListener(
     "abort",
-    store.subscribe((s, prev) => s.inbox > prev.inbox && void load(true)),
+    store.subscribe((s, prev) => {
+      if (s.inbox > prev.inbox) void load(true);
+      if (prev.away && !s.away) queueMicrotask(() => signal.aborted || seeAll());
+    }),
     { once: true },
   );
   await listening;

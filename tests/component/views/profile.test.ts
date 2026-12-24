@@ -67,6 +67,26 @@ describe("profile view (§15.5)", () => {
     fileInput().dispatchEvent(new Event("change"));
   }
 
+  it("a moderator who changes their name or picture still is one here (QA BUG-309)", async () => {
+    const admin = await fetch(`${testServer().url}/api/collections/_superusers/auth-with-password`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ identity: SUPERUSER.email, password: SUPERUSER.password }),
+    });
+    const { token } = (await admin.json()) as { token: string };
+    const made = await fetch(`${testServer().url}/api/collections/users/records/${me.user.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", authorization: token },
+      body: JSON.stringify({ moderator: true, no_dms: true }),
+    });
+    expect(made.status).toBe(200);
+    store.set({ user: await me.api.refreshAuth() });
+    expect(store.get().user).toMatchObject({ moderator: true, no_dms: true });
+    const name = `Ada ${me.user.id}`;
+    for (const user of [await me.api.rename(name), await me.api.setHandle(`h${me.user.id}`), await me.api.setAvatar(pngFile())])
+      expect(user).toMatchObject({ name, moderator: true, no_dms: true });
+  });
+
   it("shows initials without an avatar, and no Remove", () => {
     mount();
     expect(picture().textContent).toBe("AL");

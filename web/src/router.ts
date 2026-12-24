@@ -24,6 +24,8 @@ export interface Route {
   public?: boolean;
   /** Only for guests (logging in, signing up): signed in, it goes home. */
   guestOnly?: boolean;
+  /** Shows guests the Open Air rooms (home, a room): with none on the server, a guest is sent to log in instead. */
+  openAir?: boolean;
 }
 
 export interface Router {
@@ -84,6 +86,8 @@ export function createRouter(opts: {
   root: HTMLElement;
   routes: Route[];
   isAuthed: () => boolean;
+  /** The server has no Open Air rooms (known once the list is loaded): `openAir` routes send guests to log in. */
+  noOpenAir?: () => boolean;
   /** The user went somewhere (a link, Back/Forward, `navigate()`), before any redirect. */
   onNavigate?: (path: string) => void;
 }): Router {
@@ -102,6 +106,7 @@ export function createRouter(opts: {
   function redirect(route: Route | undefined): string | null {
     if (!route) return HOME;
     if (!route.public && !isAuthed()) return LOGIN;
+    if (route.openAir && !isAuthed() && opts.noOpenAir?.()) return LOGIN;
     if ((route.guestOnly || route.pattern === LOGIN) && isAuthed()) return HOME;
     return null;
   }

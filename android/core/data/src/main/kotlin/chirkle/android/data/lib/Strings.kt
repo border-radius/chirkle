@@ -55,6 +55,7 @@ object Strings {
     const val MEDIUM = "Medium"
     const val LARGE = "Large"
     const val THAT_MESSAGE_ISNT_IN_THIS_ROOM = "That message isn't in this room. Showing the latest messages instead."
+    const val COULDNT_LOAD_THE_LATEST = "Couldn't load the latest messages. Check your connection."
     const val COULDNT_LOAD_THAT_MESSAGE_CHECK_YOUR = "Couldn't load that message. Check your connection."
     const val THAT_MESSAGE_ISNT_AVAILABLE_ANY_MORE = "That message isn't available any more."
 }

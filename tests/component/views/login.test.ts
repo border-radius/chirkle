@@ -382,6 +382,46 @@ describe("forgot password (§39)", () => {
     await expect(api.requestPasswordReset(`${uniq()}@test.local`)).resolves.toBeUndefined();
   });
 
+  it("gone back to Log in before the answer, the form stays (QA BUG-313)", async () => {
+    const api = newApi();
+    let answer = () => {};
+    intercept(api, "requestPasswordReset", () => () => new Promise<void>((r) => (answer = r)));
+    mount({ site: { passwordReset: true } }, api);
+    fill(root, { email: "ada@test.local" });
+    button("Forgot password?")!.click();
+    submit(root);
+    button("Back to log in")!.click();
+    answer();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mode(root)).toBe("Log in");
+    expect(root.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
+  });
+
+  it("a login refused after switching to Sign up isn't said there (QA BUG-313)", async () => {
+    const api = newApi();
+    let refuse = (_: Error) => {};
+    intercept(api, "logIn", () => () => new Promise<never>((_, no) => (refuse = no)));
+    mount({}, api);
+    fill(root, { email: "ada@test.local", password: "password-123" });
+    submit(root);
+    switchTo(root, "Sign up");
+    refuse(new ApiError("Failed to authenticate.", 400));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mode(root)).toBe("Sign up");
+    expect(alertText(root)).toBe("");
+    expect(root.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
+  });
+
+  it("the site coming in while someone types keeps their field focused, and what was wrong said (QA BUG-314)", async () => {
+    const { store } = mount({}, newApi());
+    fill(root, { email: "ada@te" });
+    root.querySelector<HTMLInputElement>('input[name="email"]')!.focus();
+    store.set({ site: { ...DEFAULT_SITE, title: "Acme", passwordReset: true } });
+    expect(root.querySelector("h1")!.textContent).toBe("Log in to Acme");
+    expect(document.activeElement).toBe(root.querySelector('input[name="email"]'));
+    expect((document.activeElement as HTMLInputElement).value).toBe("ada@te");
+  });
+
   it("the link's page sets the new password and logs in with it", async () => {
     const ada = await signedUp("Ada");
     const api = newApi();

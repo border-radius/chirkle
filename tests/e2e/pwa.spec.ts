@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { PNG } from "../support/files.ts";
-import { apiRoom, apiUser, attach, login, logOut, message, send, test } from "./fixtures.ts";
+import { apiOpenAir, apiRoom, apiUser, attach, login, logOut, message, send, test } from "./fixtures.ts";
 
 // The app as an installable, offline-capable web app (DESIGN.md §27). Service workers are Chromium-tested here:
 // Playwright's Firefox and WebKit don't run them the same way.
@@ -15,6 +15,7 @@ const controlled = (page: Page) =>
   });
 
 test("the manifest and its icons load; the service worker serves the app's shell offline", async ({ page, context }) => {
+  await apiOpenAir(); // the guest home, not the login page it is without one
   await page.goto("/");
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
   const manifest = await (await page.request.get(href!)).json();

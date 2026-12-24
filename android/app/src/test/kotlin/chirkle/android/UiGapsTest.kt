@@ -102,6 +102,7 @@ class UiGapsTest {
         compose.onNodeWithText("#${to.name}").performClick()
         // Both, each with who first wrote it (the page comes newest first).
         ui.until { a.api.page(Pages.latest(to.id)).filter { it.forwardedFrom == a.user.id }.map { it.text }.sorted() == listOf("first pick", "second pick") }
+        ui.waitFor("2 messages forwarded.") // the app has the answer too: no longer selecting
         // Delete together.
         longPress("second pick")
         ui.waitFor("Select")

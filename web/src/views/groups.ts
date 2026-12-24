@@ -16,7 +16,7 @@ import { VISIBILITY, visibilityOf } from "../lib/rooms.ts";
 import type { Room, RoomGroup, User } from "../lib/types.ts";
 import type { View } from "../router.ts";
 import { createScope, type Scope } from "../scope.ts";
-import { roomSections } from "../store.ts";
+import { type AppState, roomSections } from "../store.ts";
 import * as S from "../strings/groups.ts";
 import { avatar } from "../ui/avatar.ts";
 
@@ -234,18 +234,36 @@ export function createGroupsView({ api, store, groups }: Pick<Ctx, "api" | "stor
     return el;
   }
 
+  /** Each group's latest fetchInvite: an older answer that comes late is dropped. */
+  const asked = new Map<string, number>();
   async function fetchInvite(gid: string) {
     const s = scope;
+    const seq = (asked.get(gid) ?? 0) + 1;
+    asked.set(gid, seq);
+    const stale = () => !s.active || asked.get(gid) !== seq;
     try {
-      const res = await (await loadInvites()).group(gid, s.signal);
-      if (!s.active) return;
+      const calls = await loadInvites();
+      await groups.settled(); // the server answers from the groups it has
+      if (stale()) return;
+      const res = await calls.group(gid, s.signal);
+      if (stale()) return;
       invites.set(gid, res);
     } catch (e) {
-      if (!s.active) return;
+      if (stale()) return;
       notes.set(gid, S.couldntLoad(errorMessage(e)));
     }
     render();
   }
+
+  /** What a group's invites go by: its rooms, and who can see each. */
+  const invitesTo = (s: AppState, gid: string) =>
+    s.groups
+      .find((g) => g.id === gid)
+      ?.rooms.map((id) => {
+        const r = s.rooms.get(id);
+        return r && [id, visibilityOf(r), r.archived, r.created_by].join();
+      })
+      .join(" ");
 
   /** "#a, #b and #c" for these room ids. */
   const names = (ids: string[]) => {
@@ -509,7 +527,11 @@ export function createGroupsView({ api, store, groups }: Pick<Ctx, "api" | "stor
       render();
       scope.defer(
         store.subscribe((s, prev) => {
-          if (s.groups !== prev.groups || s.rooms !== prev.rooms || s.hidden !== prev.hidden) render();
+          if (s.groups === prev.groups && s.rooms === prev.rooms && s.hidden === prev.hidden) return;
+          // An open panel says which rooms its link joins and people are added to: asked again when those change, or
+          // someone would be let into a room it didn't name (QA BUG-311).
+          for (const gid of tabs.keys()) if (invitesTo(s, gid) !== invitesTo(prev, gid)) void fetchInvite(gid);
+          render();
         }),
       );
       const onFocusOut = () => queueMicrotask(() => held && render());

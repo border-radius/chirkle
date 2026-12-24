@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
+import chirkle.android.data.lib.attempt
 import chirkle.android.data.api.reasonOf
 import chirkle.android.data.lib.isAddress
 import chirkle.android.data.lib.matchRange
@@ -88,7 +89,7 @@ fun UserSearchDialog(
         status = res.getString(R.string.ui_searching)
         val q = query.trim()
         var refused = ""
-        found = runCatching { if (remote && isAddress(q)) listOf(services.api.remoteUser(q, room)) else services.api.searchUsers(q) }
+        found = attempt { if (remote && isAddress(q)) listOf(services.api.remoteUser(q, room)) else services.api.searchUsers(q) }
             .onFailure { if (remote && isAddress(q)) refused = reasonOf(it) }
             .getOrNull()?.filter { it.id !in exclude }
         foundFor = q

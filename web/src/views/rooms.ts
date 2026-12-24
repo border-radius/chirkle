@@ -107,15 +107,16 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
       on: {
         click: () => {
           const next = store.get().groups.map((g) => (g.id === gid ? { ...g, folded: !g.folded } : g));
-          groups.save(next).then(
-            () => {
-              actionError = "";
-            },
-            (e: unknown) => {
-              actionError = S.couldntSaveYourGroups(errorMessage(e));
+          groups
+            .save(next)
+            .then(
+              () => "",
+              (e: unknown) => S.couldntSaveYourGroups(errorMessage(e)),
+            )
+            .then((said) => {
+              actionError = said;
               if (scope.active) renderAlert();
-            },
-          );
+            });
         },
       },
       signal: scope.signal,
@@ -231,7 +232,7 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
   }
 
   function toggleSearch(open: boolean) {
-    if (open === (!!search || opening)) return;
+    if (open === (!!search || opening)) return search?.focus(); // open already: Home's card goes to it (QA BUG-319)
     if (!open) {
       held?.take();
       held = null;
@@ -304,8 +305,8 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
       loadingForm = null;
       return;
     }
-    if (show === open[which]) return;
     const form = forms[which];
+    if (show === open[which]) return show ? form?.input.focus() : undefined;
     if (show && !form) return loadForm(which);
     open[which] = show;
     if (!show) form?.reset();
@@ -753,7 +754,7 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
       m.body,
       [hidden.length ? m.hidden.el : null, archived.length ? m.archived.el : null].filter((n) => n !== null),
     );
-    const key = `${s.inbox} ${location.pathname} ${s.inboxFrom.map((u) => `${u.id}:${u.avatar}`).join()}`;
+    const key = `${s.inbox} ${location.pathname} ${s.inboxFrom.map((u) => `${u.id}:${u.name}:${u.avatar}`).join()}`;
     if (p.inbox.dataset.k !== key) {
       p.inbox.dataset.k = key;
       p.inboxItem = inboxRow(s.inbox, s.inboxFrom);

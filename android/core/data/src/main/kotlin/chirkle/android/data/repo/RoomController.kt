@@ -14,7 +14,9 @@ import chirkle.android.data.lib.PAGE_SIZE
 import chirkle.android.data.lib.PageKind
 import chirkle.android.data.lib.Pages
 import chirkle.android.data.lib.Side
+import chirkle.android.data.lib.MessageOrder
 import chirkle.android.data.lib.applyPage
+import chirkle.android.data.lib.attempt
 import chirkle.android.data.lib.canPost
 import chirkle.android.data.lib.lastOwnEditable
 import chirkle.android.data.lib.lastSaved
@@ -312,6 +314,7 @@ class RoomController(
         if (stale) wanted = side
         if (!ready || stale || !more || side in loading || win.items.isEmpty()) return
         loading += side
+        if (side == Side.Top) hole = -1 // it may drop the newest: you are reading history now
         val g = gen
         try {
             val c = if (side == Side.Top) win.items.first() else win.items.last()
@@ -334,10 +337,17 @@ class RoomController(
     private suspend fun jumpNow(kind: PageKind) {
         val g = ++gen
         loading.clear()
+        val was = pill
         pill = null
         back.clear()
         publish()
-        val page = runCatching { api.page(if (kind == PageKind.First) Pages.first(roomId) else Pages.latest(roomId)) }.getOrNull() ?: return
+        val page = attempt { api.page(if (kind == PageKind.First) Pages.first(roomId) else Pages.latest(roomId)) }.getOrNull()
+        if (page == null) {
+            if (g != gen || !run.active) return
+            pill = was // still where you were (QA BUG-325)
+            notice = if (kind == PageKind.First) Strings.COULDNT_LOAD_THAT_MESSAGE_CHECK_YOUR else Strings.COULDNT_LOAD_THE_LATEST
+            return publish()
+        }
         if (!applyLoaded(kind, page, g)) return
         setTarget(null)
         notice = ""
@@ -586,18 +596,35 @@ class RoomController(
         publish(inPlace())
     }
 
+    /** The generation whose window ends where a reconnect couldn't fetch on ([gapFill]): the next one goes on from there. */
+    private var hole = -1
+
     /** At the live edge after a reconnect: fetch everything newer than what we have. */
     private suspend fun gapFill() {
         val g = gen
         val wasNear = follows
+        // From the last message before the gap, page by page: not from the window's last, which may have come live
+        // meanwhile, after what is still missing (QA BUG-326).
+        var last = win.lastSaved()
         while (true) {
-            val last = win.lastSaved()
-            val page = runCatching { api.page(if (last != null) Pages.newer(roomId, Cursor(last.created, last.id)) else Pages.latest(roomId)) }.getOrNull() ?: return
+            val from = last
+            val page = attempt { api.page(if (from != null) Pages.newer(roomId, Cursor(from.created, from.id)) else Pages.latest(roomId)) }.getOrNull()
             if (g != gen || !run.active) return
-            win = win.applyPage(page, if (last != null) PageKind.Newer else PageKind.Latest).win
-            if (page.size < PAGE_SIZE) break
+            if (page == null) {
+                if (from == null) return
+                // The window ends at the gap: what is after it loads as history does, or with the next reconnect.
+                hole = g
+                pill = Pill.History
+                win = win.copy(items = win.items.filter { MessageOrder.compare(it, from) <= 0 }, hasNewer = true)
+                return publish(Scroll.Anchor)
+            }
+            // Still live: what comes while the next page is fetched is kept.
+            win = win.applyPage(page, if (from != null) PageKind.Newer else PageKind.Older).win.copy(hasNewer = false)
+            if (from == null || page.size < PAGE_SIZE) break
+            last = page.maxWith(MessageOrder)
         }
-        win = win.copy(hasNewer = false)
+        if (hole == g) pill = null
+        hole = -1
         publish(if (wasNear) Scroll.Bottom else Scroll.Anchor)
     }
 
@@ -606,7 +633,7 @@ class RoomController(
         if (phase == Phase.Failed) return retry()
         if (!ready || stale) return
         scope.launch { tracked { refreshWindow() } }
-        if (!win.hasNewer) scope.launch { tracked { gapFill() } }
+        if (!win.hasNewer || hole == gen) scope.launch { tracked { gapFill() } }
     }
 
     // ---------------------------------------------------------------- realtime

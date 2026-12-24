@@ -31,10 +31,11 @@ fun services(
     user: TestServer.TestUser?,
     session: chirkle.android.data.pb.Session? = null,
     db: ChirkleDatabase = testDb(),
+    http: okhttp3.OkHttpClient = TestServer.http,
 ): ChirkleServices {
     val auth = MemoryAuthStore(session ?: user?.api?.pb?.authStore?.session?.value ?: chirkle.android.data.pb.Session.NONE)
     val main = Executors.newSingleThreadExecutor { r -> Thread(r, "test-main").apply { isDaemon = true } }.asCoroutineDispatcher()
-    return ChirkleServices(TestServer.url, TestServer.http, auth, db, main).also {
+    return ChirkleServices(TestServer.url, http, auth, db, main).also {
         open += it
         runBlocking { it.start() }
     }

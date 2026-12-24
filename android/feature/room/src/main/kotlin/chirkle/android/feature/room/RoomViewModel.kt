@@ -12,6 +12,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import chirkle.android.data.lib.attempt
 import chirkle.android.data.api.ApiError
 import chirkle.android.data.api.errorMessage
 import chirkle.android.data.api.reasonOf
@@ -627,9 +628,15 @@ class RoomViewModel(
         searchJob = viewModelScope.launch { runSearch(true) }
     }
 
-    private suspend fun runSearch(next: Boolean) {
-        val w = if (next) words else searchWords(query)
-        if (!next && w == words && results.isNotEmpty()) return
+    private suspend fun runSearch(older: Boolean) {
+        val typed = searchWords(query)
+        val next = older && typed == words // typed on since: that search instead
+        val w = if (next) words else typed
+        // Those results are in. (Words whose search is still out, stopped or failed have none: QA BUG-323.)
+        if (!next && w == words && results.isNotEmpty()) {
+            searchStatus = foundText()
+            return
+        }
         if (w.isEmpty()) {
             words = emptyList()
             results = emptyList()
@@ -637,21 +644,31 @@ class RoomViewModel(
             moreResults = false
             return
         }
-        if (!next) words = w
         searchStatus = app.getString(R.string.room_searching)
         val before = if (next) results.lastOrNull()?.let { Cursor(it.created, it.id) } else null
-        val got = runCatching { services.api.page(searchQuery(roomId, w, before)) }
+        val got = attempt { services.api.page(searchQuery(roomId, w, before)) }
         val page = got.getOrNull()
         if (page == null) {
+            // The last search's results aren't this one's.
+            if (!next) {
+                results = emptyList()
+                moreResults = false
+            }
             // Too many searches (the server's search limit, QA SEC-4) says so, not "check your connection".
             val e = got.exceptionOrNull()
             searchStatus = if (e is ApiError && e.status == 429) errorMessage(e) else app.getString(R.string.room_couldnt_search_check_your_connection)
             return
         }
+        words = w
         results = if (next) results + page else page
         moreResults = page.size >= PAGE_SIZE
+        searchStatus = foundText()
+    }
+
+    /** How many messages the search has found. */
+    private fun foundText(): String {
         val n = results.size
-        searchStatus = if (n == 0) app.getString(R.string.room_no_messages_found) else app.resources.getQuantityString(if (moreResults) R.plurals.room_found_more else R.plurals.room_found, n, n)
+        return if (n == 0) app.getString(R.string.room_no_messages_found) else app.resources.getQuantityString(if (moreResults) R.plurals.room_found_more else R.plurals.room_found, n, n)
     }
 
     val searchWordsShown: List<String> get() = words

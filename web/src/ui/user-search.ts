@@ -160,6 +160,7 @@ export function createUserSearch(opts: {
 
   async function run(query: string) {
     inflight?.abort();
+    inflight = null; // its refusal, as aborted, isn't said (QA BUG-312)
     if (!query) {
       status.textContent = S.TYPE_A_NAME;
       shown = [];
@@ -182,6 +183,7 @@ export function createUserSearch(opts: {
       if (inflight !== ac || signal.aborted) return;
       status.textContent = e instanceof SearchError ? e.message : S.COULDNT_SEARCH_CHECK_YOUR_CONNECTION;
       shown = [];
+      shownFor = "";
       results.replaceChildren();
       paint("error", query);
     }

@@ -23,7 +23,8 @@ Click **New room** in the room list, give it a name (up to 48 characters, unique
 
 **Open Air** rooms are readable from the open web, like a talk in the open air: anyone walking by can listen, but
 you sign in to speak. People without an account see the server's Open Air rooms on its home page, can read and search
-them, and log in or sign up to join in.
+them, and log in or sign up to join in. On a server with no Open Air rooms there is nothing to read, so they go
+straight to the login page.
 
 To change it, open the room's menu and choose **Room access…**. Only the room's creator and the server's
 [moderators](../admin/moderators-and-statistics.md) can. The dialog says what the change will do before you save:

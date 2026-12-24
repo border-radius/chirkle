@@ -1,0 +1,1 @@
+Web app: on a server with no Open Air rooms, guests go straight to the login page instead of an empty chat.

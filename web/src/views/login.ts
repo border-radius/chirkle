@@ -74,12 +74,28 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
   let sentTo = "";
   const values: Record<Field, string> = { name: "", email: "", password: "", invite_code: "" };
   const site = () => deps.store?.get().site ?? DEFAULT_SITE;
+  /** The server has no Open Air rooms (the guest's list loaded empty): "Just looking?" would only come back here. */
+  const nothingToRead = () => {
+    const s = deps.store?.get();
+    return !!s && !s.user && s.roomsStatus === "ready" && !s.rooms.size;
+  };
   const fieldsOf = (m: Mode) => (m === "signup" && site().inviteOnly ? [...FIELDS.signup, INVITE] : FIELDS[m]);
   let offStore = () => {};
   const prefix = uniqueId("login");
   let root: HTMLElement;
 
-  function render(errors: { form?: string; fields?: Record<string, string> } = {}) {
+  type Errors = { form?: string; fields?: Record<string, string> };
+  /** What the form on screen says is wrong. */
+  let said: Errors = {};
+
+  function render(errors: Errors = {}) {
+    said = errors;
+    // What is typed (autofill may not say so), and the field being typed in: the form is drawn again under it when the
+    // site comes in (QA BUG-314).
+    for (const i of root.querySelectorAll<HTMLInputElement>("form.auth-form input")) values[i.name as Field] = i.value;
+    const typing = document.activeElement;
+    const at = typing instanceof HTMLInputElement && root.contains(typing) ? typing : null;
+    const caret = at && ([at.selectionStart, at.selectionEnd] as const);
     ac?.abort();
     ac = new AbortController();
     const { signal } = ac;
@@ -180,9 +196,17 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
         h("h1", { class: logo ? "has-logo" : "" }, [logo ? h("img", { src: logo, alt: "", class: "brand-logo" }) : null, heading]),
         byLine(site(), "p"),
         h("div", { class: "auth-card" }, [sent ?? form, other]),
-        h("p", { class: "auth-skip" }, h("a", { href: "/" }, S.JUST_LOOKING)),
+        h("p", { class: "auth-skip", hidden: nothingToRead() }, h("a", { href: "/" }, S.JUST_LOOKING)),
       ]),
     );
+    const again = at && root.querySelector<HTMLInputElement>(`input[name="${at.name}"]`);
+    if (!again) return;
+    again.focus();
+    // The caret where it was; an email field doesn't tell: at the end, where setting the value puts it.
+    const { value } = again;
+    again.value = "";
+    again.value = value;
+    if (caret && caret[0] !== null) again.setSelectionRange(caret[0], caret[1]);
   }
 
   async function onSubmit(button: HTMLButtonElement) {
@@ -197,11 +221,15 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
     }
     busy = true;
     button.disabled = true;
+    /** Which form was sent: another may show by the time the answer comes, which isn't about it (QA BUG-313). */
+    const sent = mode;
     try {
       if (mode === "forgot") {
-        await deps.api.requestPasswordReset(values.email);
+        const email = values.email.trim();
+        await deps.api.requestPasswordReset(email);
         busy = false;
-        sentTo = values.email.trim();
+        if (!ac || ac.signal.aborted) return; // unmounted meanwhile
+        if (mode === sent) sentTo = email;
         render();
         return;
       }
@@ -222,7 +250,7 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
         return;
       }
       const user =
-        mode === "login"
+        sent === "login"
           ? await deps.api.logIn(values.email, values.password)
           : await deps.api.signUp({
               name: values.name,
@@ -242,6 +270,7 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
         render({ form: S.createdButNotLoggedIn(errorMessage(e)) });
         return;
       }
+      if (mode !== sent) return render();
       // Errors for fields on screen go next to them; anything else (network, rate limit, …) above the button.
       const all = e instanceof ApiError ? e.fields : {};
       const fields = Object.fromEntries(Object.entries(all).filter(([k]) => fieldsOf(mode).some((f) => f.name === k)));
@@ -270,7 +299,9 @@ export function createLoginView(deps: { api: Api; onLogin: (user: User) => void;
       // The site loaded (or changed) while on this page: its title, and maybe the invite code field.
       offStore =
         deps.store?.subscribe((s, prev) => {
-          if (s.site !== prev.site && !busy) render();
+          if (s.site !== prev.site && !busy) render(said);
+          const skip = root.querySelector<HTMLElement>(".auth-skip");
+          if (skip) skip.hidden = nothingToRead();
         }) ?? (() => {});
     },
     unmount() {

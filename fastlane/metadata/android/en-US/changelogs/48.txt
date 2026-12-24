@@ -1,0 +1,6 @@
+Fixes for slow and unreliable connections:
+• After a reconnect, no missed message is skipped
+• Mentions & replies keeps its older rows when something new comes, and counts nothing as seen while the app is away
+• A room group's invite panel follows the group's rooms
+• Searches can be tried again, and typing on shows no false error
+• Losing the network with a collection open no longer closes the app

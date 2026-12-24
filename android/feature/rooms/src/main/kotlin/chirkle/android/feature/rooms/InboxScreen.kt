@@ -94,6 +94,7 @@ fun InboxScreen(onOpen: (room: String, message: String) -> Unit, onBack: () -> U
 
     /** You have seen everything listed: the server and the room list's count hear of it. */
     fun seeAll() {
+        if (services.store.get().away) return // nobody is looking: seen once the app is back (QA BUG-320)
         val newest = items.firstOrNull()?.created ?: return
         if (newest > (seenAt ?: "") || services.store.get().inbox > 0) {
             services.store.update { it.copy(inbox = 0, inboxFrom = emptyList()) }
@@ -101,35 +102,56 @@ fun InboxScreen(onOpen: (room: String, message: String) -> Unit, onBack: () -> U
         }
     }
 
+    /** Rows taken away while the screen is open: a page asked for before may still list them (QA BUG-308). */
+    val gone = remember { mutableSetOf<String>() }
+    /** Something new came while a page was loading: from the top again once it is in. */
+    val again = remember { booleanArrayOf(false) }
+
     fun load(first: Boolean) {
-        if (loading) return
+        if (loading) {
+            if (first) again[0] = true
+            return
+        }
         loading = true
         failed = false
         scope.launch {
             runCatching { services.api.inbox(if (first) "" else cursor) }
                 .onSuccess { page ->
                     if (seenAt == null) seenAt = page.seenAt
-                    items = if (first) page.items else items + page.items.filter { n -> items.none { it.id == n.id } }
+                    val last = page.items.lastOrNull()?.cursor.orEmpty()
+                    // From the top again: the rows shown below that page stay, and how far "Show older" had got (QA
+                    // BUG-307). Unless more than a page is new: what is between isn't here, so the list starts over.
+                    val old = items
+                    val older = if (first && page.more && old.isNotEmpty() && last <= old[0].cursor) old.filter { it.cursor < last } else emptyList()
+                    val got = page.items.filter { it.id !in gone }
+                    items = if (first) got + older else old + got.filter { n -> old.none { it.id == n.id } }
                     // From the top, the list shows the top: the rows come in above the spinner, and the list would
                     // otherwise keep the spinner in place, at the bottom. Scrolled once the rows are composed: here, the
                     // list would be measured again with the old rows, inside a frame (QA BUG-289).
                     if (first) toTop++
-                    // From the top again: keep how far "Show older" had got.
-                    if (!first || cursor.isEmpty() || items.isEmpty()) cursor = if (page.more) page.items.lastOrNull()?.cursor.orEmpty() else ""
+                    if (older.isEmpty()) cursor = if (page.more) last else ""
                     seeAll()
                 }
                 .onFailure { failed = true }
             loading = false
+            if (again[0]) {
+                again[0] = false
+                load(true)
+            }
         }
     }
     LaunchedEffect(Unit) { load(true) }
+    LaunchedEffect(app.away) { if (!app.away) seeAll() }
     LaunchedEffect(toTop) { if (toTop > 0) list.scrollToItem(0) }
     // A row taken away while you look (its message deleted, the mention edited out, the reaction taken back) goes,
     // rather than opening a message that isn't there (QA BUG-254).
     LaunchedEffect(Unit) {
         val stop = runCatching {
             services.api.subscribeInbox { ev ->
-                if (ev.action == "delete") scope.launch(services.main) { items = items.filter { it.id != ev.id } }
+                if (ev.action == "delete") scope.launch(services.main) {
+                    gone += ev.id
+                    items = items.filter { it.id != ev.id }
+                }
             }
         }.getOrNull() ?: return@LaunchedEffect
         try {

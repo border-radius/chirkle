@@ -2313,3 +2313,20 @@ and a deleted message show text other than what they say.
 
 Tests: `OnlyEmojiTest` (the web's cases), `UiMessageLookTest` (the welcome and its reading, the day in capitals, a time
 in the gutter, big emoji, the slim deleted line, the audio player's speed and Download).
+
+## 107. Late and failed answers (2026-12-23, 0.14.2)
+
+QA pass 47 (docs/QA.md), what changed on the app:
+
+- **Mentions & replies** keeps the rows shown when something new comes, follows what comes or goes while a page loads,
+  and sees nothing while the app is away (BUG-307, 308, 320).
+- **After a reconnect**, `RoomController.gapFill` goes on page by page from the last message before the gap; a page that
+  fails leaves the window in history at the gap, filled by scrolling or the next reconnect (BUG-326). A failed jump to
+  the latest messages says so (BUG-325).
+- **A group's invite panel** asks again when the group's rooms change, after `GroupsSync.settled()` (BUG-311).
+- **`attempt`** (`core/data`, `lib/Attempt.kt`) is `runCatching` that lets a cancellation through: use it for work a
+  `LaunchedEffect` or a job may cancel, where a failure is shown (BUG-321).
+- **Message search** can be tried again after a failure, and Search pressed while it is out searches (BUG-323). A
+  collection's page survives the network failing as it follows changes (BUG-322).
+- Tests: `UiSlowAnswersTest` (answers held back or failed by an OkHttp interceptor: `UiHarness(compose, http)`),
+  `EdgesTest`.

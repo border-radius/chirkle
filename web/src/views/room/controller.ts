@@ -199,6 +199,8 @@ export function createRoomController(opts: {
   let firstNew: string | null = null;
   /** Bumped whenever the window is replaced (a jump): pages requested before that are stale. */
   let gen = 0;
+  /** The generation whose window ends where a reconnect couldn't fetch on (`gapFill`): the next one goes on from there. */
+  let hole = -1;
   /** Realtime events that arrive before the first page (even while a stale window shows); replayed once it is in. */
   let buffer: [Action, Message][] = [];
   /**
@@ -319,6 +321,7 @@ export function createRoomController(opts: {
     if (stale) wanted = side; // the window is about to be replaced: what it would load now could be out of date
     if (!ready() || stale || !more || loading[side] || !win.items.length) return;
     loading[side] = true;
+    if (side === "top") hole = -1; // it may drop the newest: you are reading history now
     const g = gen;
     try {
       const page =
@@ -334,10 +337,15 @@ export function createRoomController(opts: {
   async function jump(kind: "latest" | "first") {
     const g = ++gen;
     loading.top = loading.bottom = false;
+    const was = pill;
     pill = null;
     back.length = 0;
     emit();
     const page = await api.page(kind === "latest" ? latest(roomId) : first(roomId), signal).catch(() => null);
+    if (!page && g === gen) {
+      pill = was; // still where you were (QA BUG-325)
+      return emit({ notice: kind === "latest" ? S.COULDNT_LOAD_THE_LATEST : S.COULDNT_LOAD_THAT_MESSAGE_CHECK_YOUR });
+    }
     if (!page || !applyLoaded(kind, page, g)) return;
     setTarget(null);
     emit({ render: {}, notice: "", scroll: kind === "latest" ? "bottom" : "top" });
@@ -571,14 +579,28 @@ export function createRoomController(opts: {
   async function gapFill() {
     const g = gen;
     const wasNear = follows();
+    // From the last message before the gap, page by page: not from the window's last, which may have come live
+    // meanwhile, after what is still missing (QA BUG-326).
+    let last = lastSaved(win);
     for (;;) {
-      const last = lastSaved(win);
-      const page = await api.page(last ? newer(roomId, last) : latest(roomId), signal).catch(() => null);
-      if (!page || g !== gen || !scope.active) return;
-      setWin(applyPage(win, page, last ? "newer" : "latest").win);
-      if (page.length < PAGE_SIZE) break;
+      const from = last;
+      const page = await api.page(from ? newer(roomId, from) : latest(roomId), signal).catch(() => null);
+      if (g !== gen || !scope.active) return;
+      if (!page) {
+        if (!from) return;
+        // The window ends at the gap: what is after it loads as history does, or with the next reconnect.
+        hole = g;
+        pill = "history";
+        setWin({ ...win, items: win.items.filter((m) => compare(m, from) <= 0), hasNewer: true });
+        return emit({ render: { anchor: true } });
+      }
+      // Still live: what comes while the next page is fetched is kept.
+      setWin({ ...applyPage(win, page, from ? "newer" : "older").win, hasNewer: false });
+      if (!from || page.length < PAGE_SIZE) break;
+      last = page.reduce((a, b) => (compare(a, b) > 0 ? a : b));
     }
-    setWin({ ...win, hasNewer: false });
+    if (hole === g) pill = null;
+    hole = -1;
     emit(wasNear ? { render: {}, scroll: "bottom" } : { render: { anchor: true } });
   }
 
@@ -587,7 +609,7 @@ export function createRoomController(opts: {
     if (phase === "failed") return retry(); // back online: try the first load again
     if (!ready() || stale) return; // the first page is on its way
     void track(refreshWindow());
-    if (!win.hasNewer) void track(gapFill());
+    if (!win.hasNewer || hole === gen) void track(gapFill());
   }
 
   // ---------------------------------------------------------------- realtime

@@ -249,8 +249,9 @@ export async function mountCollection(root: HTMLElement, o: PageOptions): Promis
           await call.follow(id, !following);
           o.service.refresh();
           await changed(o, 1000);
+          notice.textContent = "";
         } catch (e) {
-          fail(following ? "unsubscribe" : "subscribe", e);
+          fail(following ? S.COULDNT_UNSUBSCRIBE : S.COULDNT_SUBSCRIBE, e);
         }
         drawn = "";
         renderHead();
@@ -439,14 +440,20 @@ export async function mountCollection(root: HTMLElement, o: PageOptions): Promis
     for (const it of shown.filter((x) => !ids.has(x.id))) drop(it);
   }
 
+  /** The page's items not in the grid yet, at its end: what `more` fetched, or the viewer stepping past them (QA BUG-310). */
+  function drawOlder() {
+    const cells = new Set([...grid.querySelectorAll<HTMLElement>(".coll-cell")].map((c) => c.dataset.item));
+    for (const it of pages.items) if (!cells.has(it.id)) add(it);
+  }
+
   async function more() {
     const p = pages;
     if (p.done) return;
     status.textContent = S.LOADING;
     try {
-      const page = await p.next();
+      await p.next();
       if (signal.aborted || p !== pages) return;
-      for (const it of page) add(it);
+      drawOlder();
       status.textContent = p.done && !p.items.length ? empty() : "";
     } catch {
       if (signal.aborted || p !== pages) return;
@@ -496,6 +503,7 @@ export async function mountCollection(root: HTMLElement, o: PageOptions): Promis
         more: [!p.done, false],
         page: async (older) => {
           const got = older ? await p.next() : [];
+          if (older && p === pages && !signal.aborted) drawOlder();
           return { messages: got.map(asMessage).reverse(), done: !older || p.done };
         },
         media: (m) => [{ message: m, file: m.files![0]!, video: p.items.find((x) => x.id === m.id)?.video ?? false }],

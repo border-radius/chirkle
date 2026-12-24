@@ -17,6 +17,7 @@ import {
   button,
   captureHandler,
   composer,
+  gateRealtime,
   headerMenu,
   ids,
   io,
@@ -33,6 +34,7 @@ import {
   pillText,
   ROW,
   root,
+  send,
   sentinel,
   setLayout,
   setView,
@@ -464,6 +466,74 @@ describe("room view", () => {
       ctl.reconnect();
       await vi.waitFor(() => expect(composer()).toBeNull());
       expect(root.textContent).toContain("This room is archived. History is read-only.");
+    });
+  });
+
+  describe("no gaps in the history (QA pass 47)", () => {
+    const offline = () => new ApiError("Failed to fetch", 0);
+
+    it("sent from history while the latest messages can't be loaded: not put after the old ones (QA BUG-325)", async () => {
+      const room = await newRoom();
+      const all = await seedMessages(room.id, me.user.id, 200);
+      const ctl = instrument(me.api);
+      await mount(room, { msgId: all[20]!.id });
+      const shown = ids();
+      ctl.failNext("page", offline());
+      send("from history");
+      await vi.waitFor(() => expect(ctl.calls("send")).toBe(1));
+      await ctl.settled("send");
+      expect(ids()).toEqual(shown);
+      expect(root.querySelector(".room-notice")!.textContent).toBe("Couldn't load the latest messages. Check your connection.");
+      // More history still comes after what is shown, not after what was sent.
+      io.intersect(sentinel("bottom"));
+      await vi.waitFor(() => expect(ids().length).toBeGreaterThan(shown.length));
+      expect(ids()).toContain(all[all.findIndex((m) => m.id === shown.at(-1)) + 1]!.id);
+      pill().click();
+      await vi.waitFor(() => expect(bodyOf(ids().at(-1)!)).toBe("from history"));
+      expect(root.querySelector(".room-notice")!.textContent).toBe("");
+    });
+
+    it("what a reconnect couldn't fetch isn't skipped by what comes next (QA BUG-326)", async () => {
+      const room = await newRoom();
+      const ctl = instrument(me.api);
+      const gate = gateRealtime(me.api);
+      const first = await me.api.send({ id: newId(), room: room.id, text: "first" });
+      await mount(room);
+      gate.offline = true;
+      const missed = await me.api.send({ id: newId(), room: room.id, text: "missed" });
+      await vi.waitFor(() => expect(gate.dropped).toBe(1));
+      gate.offline = false;
+      ctl.failNext("page", offline());
+      ctl.reconnect();
+      await ctl.settled("page");
+      const next = await me.api.send({ id: newId(), room: room.id, text: "next" });
+      await vi.waitFor(() => expect(pillText()).toBe("New messages · Jump to latest"));
+      expect(ids()).toEqual([first.id]);
+      io.intersect(sentinel("bottom"));
+      await vi.waitFor(() => expect(ids()).toEqual([first.id, missed.id, next.id]));
+      expect(sentinel("bottom")).toBeNull();
+    });
+
+    it("a message that comes while many missed ones are fetched leaves no gap (QA BUG-326)", async () => {
+      const room = await newRoom();
+      const ctl = instrument(me.api);
+      const gate = gateRealtime(me.api);
+      const sent = [await me.api.send({ id: newId(), room: room.id, text: "first" })];
+      await mount(room);
+      gate.offline = true;
+      for (let i = 0; i < 60; i++) sent.push(await me.api.send({ id: newId(), room: room.id, text: `missed ${i}` }));
+      await vi.waitFor(() => expect(gate.dropped).toBe(60));
+      gate.offline = false;
+      const release = ctl.hold("page");
+      const asked = ctl.calls("page");
+      ctl.reconnect();
+      await vi.waitFor(() => expect(ctl.calls("page")).toBe(asked + 1));
+      await sleep(100); // the server has read the page
+      const next = await me.api.send({ id: newId(), room: room.id, text: "next" });
+      sent.push(next);
+      await vi.waitFor(() => expect(ids()).toContain(next.id));
+      release();
+      await vi.waitFor(() => expect(ids()).toEqual(sent.map((m) => m.id)));
     });
   });
 

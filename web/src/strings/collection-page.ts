@@ -6,6 +6,8 @@ export const IT_MAY_BE_PRIVATE_OR_DELETED = "It may be private, or deleted. ";
 export const COULDNT_SAVE = "Couldn't save.";
 export const COULDNT_DELETE_IT = "Couldn't delete it.";
 export const COULDNT_REMOVE_IT = "Couldn't remove it.";
+export const COULDNT_SUBSCRIBE = "Couldn't subscribe.";
+export const COULDNT_UNSUBSCRIBE = "Couldn't unsubscribe.";
 export const NOTHING_HERE_YET = "Nothing here yet.";
 export const NOTHING_HERE_YET_UPLOAD_IMAGES_AND = "Nothing here yet. Upload images and videos, or save them from the chat.";
 export const uploadingOf = (n: string | number, total: string | number) => `Uploading ${n} of ${total}…`;

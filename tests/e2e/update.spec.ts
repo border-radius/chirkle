@@ -1,7 +1,8 @@
 import { expect } from "@playwright/test";
-import { test } from "./fixtures.ts";
+import { apiOpenAir, test } from "./fixtures.ts";
 
 test("a new version (§27.4): a pill says so when index.html names another build, and Reload loads it", async ({ page }) => {
+  await apiOpenAir(); // the guest home, not the login page it is without one
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Welcome!" })).toBeVisible();
   await expect(page.locator(".update-bar")).toHaveCount(0);

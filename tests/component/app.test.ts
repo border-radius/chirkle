@@ -109,6 +109,26 @@ describe("app boot (§7.1)", () => {
     await api.unsubscribeAll();
   });
 
+  it("on a server with no Open Air rooms a guest goes to log in, without the way back to read them, and returns after", async () => {
+    const ada = await signedUp("Ada");
+    const room = await ada.api.createRoom(`pub-${newId()}`);
+    const api = newApi();
+    // The test server always has other tests' Open Air rooms: as a guest, this one is told there are none.
+    const real = api.listRooms.bind(api);
+    vi.spyOn(api, "listRooms").mockImplementation((signal, kept) => (api.currentUser() ? real(signal, kept) : Promise.resolve([])));
+    history.replaceState(null, "", `/r/${room.id}`);
+    app = startApp({ api, root });
+    await vi.waitFor(() => expect(location.pathname).toBe("/login"));
+    await vi.waitFor(() => expect(root.querySelector("form.auth-form")).not.toBeNull());
+    expect(root.querySelector<HTMLElement>(".auth-skip")!.hidden).toBe(true);
+    root.querySelector<HTMLInputElement>('input[name="email"]')!.value = ada.email;
+    root.querySelector<HTMLInputElement>('input[name="password"]')!.value = ada.password;
+    root.querySelector("form")!.requestSubmit();
+    await vi.waitFor(() => expect(location.pathname).toBe(`/r/${room.id}`));
+    await vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${room.name}`));
+    await api.unsubscribeAll();
+  });
+
   it("with a stored session it goes straight to the route and refreshes auth in the background, once the room list is in", async () => {
     const { api, user } = await signedUp("Ada");
     const ctl = instrument(api);
@@ -429,6 +449,33 @@ describe("app boot (§7.1)", () => {
     visit(`/r/${r1.id}/m/${m.id}`);
     await vi.waitFor(() => expect(shown("ol.messages")).not.toBe(list));
     expect(root.querySelectorAll(".kept:not([aria-hidden]) ol.messages")).toHaveLength(1);
+  });
+
+  it("a kept room opened at a message, and then as itself, is there once (QA BUG-315)", async () => {
+    const { api } = await signedUp("Ada");
+    const r1 = await api.createRoom(`one-${newId()}`);
+    const r2 = await api.createRoom(`two-${newId()}`);
+    const m = await api.send({ id: newId(), room: r2.id, text: "linked" });
+    const at = (name: string) => vi.waitFor(() => expect(shown("header.room-header h1")?.textContent).toBe(`#${name}`));
+    history.replaceState(null, "", `/r/${r1.id}`);
+    app = startApp({ api, root });
+    await at(r1.name);
+    visit(`/r/${r2.id}`);
+    await at(r2.name);
+    visit(`/r/${r2.id}/m/${m.id}`); // r1 is parked, r2 starts afresh
+    await vi.waitFor(() => expect(shown("li.msg")?.textContent).toContain("linked"));
+    visit(`/r/${r1.id}`);
+    await at(r1.name);
+    expect(root.querySelectorAll(".kept")).toHaveLength(1);
+  });
+
+  it("a handle changed in another tab is followed, as a name is (QA BUG-317)", async () => {
+    const { api } = await signedUp("Ada");
+    app = startApp({ api, root });
+    await vi.waitFor(() => expect(app!.store.get().roomsStatus).toBe("ready"));
+    const handle = `h${newId()}`;
+    await api.setHandle(handle); // saves the session the tabs share
+    expect(app.store.get().user?.handle).toBe(handle);
   });
 
   it("a network failure during the background refresh keeps the session (offline ≠ logged out)", async () => {

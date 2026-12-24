@@ -23,7 +23,7 @@ import okhttp3.OkHttpClient
  * The app on [compose], as MainActivity shows it: accounts of its own (ANDROID.md §17) against the test server, the
  * first signed in as [session].
  */
-class UiHarness(private val compose: ComposeContentTestRule) {
+class UiHarness(private val compose: ComposeContentTestRule, private val http: OkHttpClient = OkHttpClient()) {
     var accounts: Accounts? = null
 
     /** A route a link asked for, as MainActivity passes it (open). */
@@ -36,7 +36,7 @@ class UiHarness(private val compose: ComposeContentTestRule) {
 
     /** Accounts on [servers] (server and session each), the first active. */
     fun startWith(servers: List<Pair<String, Session>>): ChirkleServices {
-        val a = Accounts(MemoryAccountEnv(servers), OkHttpClient(), Dispatchers.Main.immediate, TestServer.url, allowHttp = true)
+        val a = Accounts(MemoryAccountEnv(servers), http, Dispatchers.Main.immediate, TestServer.url, allowHttp = true)
         accounts = a
         // The test runs on the main thread: started there, and driven by the rule's idling (never blocked on).
         a.scope.launch { a.start() }
