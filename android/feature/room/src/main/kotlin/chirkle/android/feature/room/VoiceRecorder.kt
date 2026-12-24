@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import chirkle.android.data.lib.Strings
 import chirkle.android.data.model.LocalFile
 import chirkle.android.ui.Chirkle
 import chirkle.android.ui.ChirkleIcons
@@ -94,7 +95,7 @@ object VoiceRecorders {
     val extension: String get() = if (ogg) "ogg" else "m4a"
     val type: String get() = if (ogg) "audio/ogg" else "audio/mp4"
     /** The file's name, which the web and the app show as "Voice message" (isVoiceMessage). */
-    val fileName: String get() = "Voice message.$extension"
+    val fileName: String get() = "${Strings.VOICE_MESSAGE_FILE}.$extension"
 
     /** Milliseconds, for the recorder's time; the tests put the test clock here. */
     var clock: () -> Long = SystemClock::elapsedRealtime

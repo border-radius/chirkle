@@ -24,6 +24,11 @@ object Strings {
     const val COLLECTION = "Collection"
     const val UNKNOWN = "Unknown"
     const val SAVED_MESSAGES = "Saved messages"
+    /**
+     * A recorded voice message's file name, before its extension (DESIGN.md §48), as the web's VOICE_MESSAGE names it.
+     * The clients know a voice message by it (isVoiceMessage), so it isn't translated.
+     */
+    const val VOICE_MESSAGE_FILE = "Voice message"
     /** The last two of a list of names: "Ada and Bob" (the others before, comma-separated). */
     fun and(first: Any, last: Any) = "$first and $last"
     /** The people reacted with no name known: after names, "and 2 others"; alone, "3 people". */
