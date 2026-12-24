@@ -46,7 +46,8 @@ These are left out on purpose. The design should not block them later.
 
 - A tablet two-pane layout beyond what adaptive Compose gives (v1.1)
 - Wear OS, Android Auto, home screen widgets
-- Features the web app lacks: typing indicators, presence, voice messages, calls, mentions, per-room mute
+- Features the web app lacks: typing indicators, presence, calls, mentions, per-room mute (voice messages came to both
+  in 0.16 and 0.17, §109)
 - iOS (Kotlin Multiplatform could share `:core:data` later; nothing here should depend on Android in that module
   beyond Room and WorkManager)
 
@@ -1267,7 +1268,7 @@ The "Chirkle Sidebar Redesign" design (DESIGN.md §7.1, §7.8; boards in `docs/d
   closed DM) a 68 dp strip with an icon.
 
 Not ported from the boards: the collections grid with item counts (ported on 2026-11-01, §38), the
-voice-message waveform (there are no voice messages) and the redesigned sheets, accounts and server screens, which keep
+voice-message waveform in the player (voice messages came in 0.17, §109, with a level meter while recording only) and the redesigned sheets, accounts and server screens, which keep
 their current look in the new colours.
 
 Tests: `UiFeaturesTest`, `UiLinkedTest`, `UiCollectionsTest` use the headings' "+" buttons and the merged heading.
@@ -2352,3 +2353,29 @@ is them. The app has them as the web does:
 - Tests: `LinkedTest`; `UiFeaturesTest` (the avatar and the menu, forwarding into saved messages not yet made). Every UI
   test that opened the profile goes through `UiHarness.openProfile()`; the baseline profile's journeys look for
   "Saved messages".
+
+## 109. Voice messages (2026-12-24, 0.17.0)
+
+The web records voice messages since 0.16.0 (DESIGN.md §48); the app records them too, as the web does on a phone:
+
+- **Attach**'s menu has **Record audio** (`ChirkleIcons.Mic`) after Files, on a device with a microphone
+  (`FEATURE_MICROPHONE`). It opens `VoiceRecorderSheet` (`feature/room/VoiceRecorder.kt`) in a `ChirkleSheet`: the state
+  with a dot, the time against "/ 10:00", the level as 48 bars (`MediaRecorder.getMaxAmplitude`, square-rooted, every
+  0.1 s), and Cancel, the big red Start / Pause / Resume (`0xFFE0393E`, as the web's) and Send, each with a caption.
+- **The microphone permission** (`RECORD_AUDIO`, new in the manifest with `android.hardware.microphone` not required)
+  is asked for on Start, not when the sheet opens. Refused: "Chirkle can't use your microphone. Allow it in the app's
+  settings, then try again." with **Open settings** (the app's details page).
+- **Recording**: `MediaVoiceRecording`, `MediaRecorder` mono at 32 kbit/s, **Ogg/Opus** from Android 10 ("Voice
+  message.ogg", `audio/ogg`), **AAC in MP4** before ("Voice message.m4a", `audio/mp4`); `pause()` / `resume()`. Into a
+  folder of the outbox (`RoomViewModel.voiceFile`), so a message sent offline goes when the outbox does. The clock runs
+  on a 0.1 s delay loop (`VoiceRecorders.clock`, the test clock in tests), stops while paused, and at 10:00 pauses
+  itself ("10-minute limit reached"). Leaving the app (ON_STOP) pauses it: Android stops giving a background app the
+  microphone.
+- **Send** (from 1 second) stops the recorder and sends at once as a message of its own (`RoomViewModel.sendVoice`): a
+  reply to the message being replied to, if any; the text typed and the tray stay. Refused, the file stays in the
+  sheet to send again. **Cancel**, × , back, a tap outside or leaving the room release the recorder and delete the file.
+- **The player** calls a voice message (`isVoiceMessage`, `core/data/lib/Files.kt`, as the web's) "Voice message",
+  with a small microphone in the primary colour, not by its file name; Download keeps the name.
+- Tests: `UiVoiceTest` (a stand-in `VoiceRecording` through `VoiceRecorders.factory`: Start, Pause, Resume, Send with the
+  draft kept; Cancel sends nothing and deletes the file; a refused permission, answered through Robolectric's
+  `lastRequestedPermission`; the player's name), `HelpersTest` (`isVoiceMessage`).

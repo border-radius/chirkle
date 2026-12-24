@@ -23,6 +23,15 @@ fun isVideo(name: String) = ext(name) in VIDEO_EXT
 
 fun isAudio(name: String) = ext(name) in AUDIO_EXT
 
+private val VOICE_MESSAGE = Regex("^voice[ _]message\\.(weba|ogg|oga|opus|m4a)$", RegexOption.IGNORE_CASE)
+
+/**
+ * A voice message (DESIGN.md §48): an audio file named as the recorders name it, "Voice message.ogg" (or .weba, .m4a),
+ * also as PocketBase stores the name ("voice_message_k3j2h1g0f9.ogg"). Shown as "Voice message", with a microphone,
+ * rather than by its file name. web/src/lib/files.ts isVoiceMessage.
+ */
+fun isVoiceMessage(name: String) = VOICE_MESSAGE.matches(displayName(name))
+
 /** Shown inline (an image or a video) rather than as a download chip. */
 fun isMedia(name: String) = isImage(name) || isVideo(name)
 

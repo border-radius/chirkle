@@ -1,0 +1,1 @@
+Voice messages sent from the Chirkle web app, which can now record them, play here in the audio player like any audio file. Recording voice messages in the app itself will come in a later version.

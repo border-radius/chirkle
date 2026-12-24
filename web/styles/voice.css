@@ -1,0 +1,250 @@
+/* Voice messages (§48): the recorder, a modal dialog like the access dialog (a card over a dimmed page): the state with
+   a dot (red and pulsing while recording), the time against the 10-minute limit, the sound level as bars that scroll
+   left, and three round buttons with captions: Cancel, the big Start / Pause / Resume, and Send. On a phone, a sheet
+   from the bottom. Linked by the voice chunk (web/src/views/room/voice.ts) when it first opens, out of app.css.
+   Improvement 34 of the redesign replica (changes.css 34). */
+
+dialog.voice-rec {
+  width: min(24rem, calc(100% - 2rem));
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--raised), var(--bg));
+  color: var(--fg);
+  box-shadow: var(--shadow);
+}
+
+dialog.voice-rec::backdrop {
+  background: rgb(8 6 14 / 66%);
+}
+
+.vr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.vr-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.vr-close {
+  margin-right: -0.5rem;
+}
+
+.vr-stage {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  margin: 0.75rem 0 1rem;
+  padding: 1rem 1rem 1.125rem;
+  border-radius: 0.875rem;
+  background: var(--hover);
+}
+
+.vr-state {
+  display: flex;
+  gap: 0.4375rem;
+  align-items: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.vr-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--dim);
+}
+.voice-rec[data-mode="recording"] .vr-dot {
+  background: var(--danger);
+  animation: vr-pulse 1.2s ease-in-out infinite;
+}
+.voice-rec[data-mode="recording"] .vr-state {
+  color: var(--danger);
+}
+@keyframes vr-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.vr-time {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.vr-max {
+  color: var(--dim);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* The levels: one bar per 0.1 s, the newest on the right; bars not yet recorded are a dotted line. The level is --l
+   (0–1), set by voice.ts. */
+.vr-wave {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  width: 100%;
+  height: 2.75rem;
+  margin-top: 0.5rem;
+}
+
+.vr-wave i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.vr-wave i.on {
+  height: max(3px, calc(var(--l) * 100%));
+  background: var(--accent);
+  transition: height 0.08s linear;
+}
+
+.voice-rec:not([data-mode="recording"]) .vr-wave i.on {
+  background: color-mix(in srgb, var(--accent) 55%, var(--hover));
+}
+
+.vr-error {
+  margin: -0.25rem 0 0.875rem;
+  color: var(--danger);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.vr-error:empty {
+  display: none;
+}
+.voice-rec[data-mode="denied"] .vr-time,
+.voice-rec[data-mode="denied"] .vr-wave {
+  opacity: 0.4;
+}
+
+.vr-controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+}
+.vr-ctl {
+  display: grid;
+  justify-items: center;
+  gap: 0.375rem;
+}
+.vr-cap {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.vr-controls button {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: 0.5rem 0; /* centred on the big button, captions in one row */
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.vr-controls button.ic::before {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.vr-controls button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.vr-controls button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.vr-cancel {
+  background: var(--hover);
+  color: var(--fg);
+}
+/* As specific as the app's button:hover (base.css), which would grey them all. */
+.vr-controls .vr-cancel:hover:not(:disabled) {
+  color: var(--danger);
+}
+.vr-send {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.vr-controls .vr-send:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fill) 88%, var(--fg));
+}
+
+/* The big button: a red disc with the microphone to start or resume, two bars to pause. */
+.vr-controls .vr-rec {
+  width: 4rem;
+  height: 4rem;
+  margin: 0;
+  background: #e0393e; /* one red in both themes: --danger is pink at night, too pale under a white icon */
+  color: #fff;
+  box-shadow: 0 6px 18px -6px rgb(224 57 62 / 70%);
+}
+.vr-controls .vr-rec:hover:not(:disabled) {
+  background: #c92f34;
+}
+
+.vr-rec::before {
+  content: "";
+  width: 1.625rem;
+  height: 1.625rem;
+  background: currentColor;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M19 10v1a7 7 0 0 1-14 0v-1M12 18v4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.voice-rec[data-mode="recording"] .vr-rec::before {
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='4' width='4' height='16' rx='1.25'/%3E%3Crect x='14' y='4' width='4' height='16' rx='1.25'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* While recording, a soft ring breathes around it. */
+.voice-rec[data-mode="recording"] .vr-rec {
+  animation: vr-ring 1.6s ease-out infinite;
+}
+@keyframes vr-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(224 57 62 / 45%);
+  }
+  100% {
+    box-shadow: 0 0 0 0.875rem transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* [data-mode]: as specific as the recording rules, which come before. */
+  .voice-rec[data-mode] .vr-dot,
+  .voice-rec[data-mode] .vr-rec {
+    animation: none;
+  }
+  .vr-wave i.on {
+    transition: none;
+  }
+}
+
+/* Phone: a sheet from the bottom, the full width, above the home indicator. */
+@media (max-width: 720px) {
+  dialog.voice-rec {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+}

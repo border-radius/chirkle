@@ -27,6 +27,13 @@ const AUDIO_EXT = new Set(["mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "fl
 
 export const isAudio = (name: string): boolean => name.includes(".") && AUDIO_EXT.has(ext(name));
 
+/**
+ * A voice message (§48): an audio file named as the recorder names it, "Voice message.weba" (or .ogg, .m4a). Shown as
+ * "Voice message", with a microphone, rather than by its file name. As PocketBase stores the name too
+ * ("voice_message_k3j2h1g0f9.weba"), for a message whose upload name wasn't recorded.
+ */
+export const isVoiceMessage = (name: string): boolean => /^voice[ _]message.(weba|ogg|oga|opus|m4a)$/i.test(displayName(name));
+
 /** Shown inline (as an image or a video) rather than as a download chip. */
 export const isMedia = (name: string): boolean => isImage(name) || isVideo(name);
 

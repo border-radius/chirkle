@@ -136,6 +136,7 @@ describe("viewerDefine", () => {
         "assets/search-ST90.css",
         "assets/selection-UV12.css",
         "assets/discover-WX34.css",
+        "assets/voice-YZ56.css",
       ),
     ).toEqual({
       VIEWER_CSS: '"/assets/viewer-AB12.css"',
@@ -150,6 +151,7 @@ describe("viewerDefine", () => {
       SEARCH_CSS: '"/assets/search-ST90.css"',
       SELECTION_CSS: '"/assets/selection-UV12.css"',
       DISCOVER_CSS: '"/assets/discover-WX34.css"',
+      VOICE_CSS: '"/assets/voice-YZ56.css"',
     });
   });
 });

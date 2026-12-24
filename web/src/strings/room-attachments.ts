@@ -17,3 +17,4 @@ export const ofLength = (at: string, length: string) => `${at} of ${length}`;
 export const speed = (rate: number) => `Speed ${rate} times`;
 export const download = (file: string) => `Download ${file}`;
 export const DOWNLOAD = "Download";
+export const VOICE_MESSAGE = "Voice message";

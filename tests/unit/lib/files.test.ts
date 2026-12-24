@@ -7,6 +7,7 @@ import {
   isAudio,
   isImage,
   isVideo,
+  isVoiceMessage,
   showsItself,
 } from "../../../web/src/lib/files.ts";
 
@@ -36,6 +37,12 @@ describe("attachment helpers (§17.4, §17.5)", () => {
   it("showsItself picks the images whose tile shows the file itself (a GIF's or WebP's thumbnail is its first frame)", () => {
     for (const n of ["a.gif", "a.GIF", "a.webp", "a.WEBP"]) expect(showsItself(n), n).toBe(true);
     for (const n of ["a.png", "a.jpg", "gif", "a.gif.exe", "a.webp.exe"]) expect(showsItself(n), n).toBe(false);
+  });
+
+  it("isVoiceMessage knows the recorder's names (§48), also as PocketBase stores them", () => {
+    for (const n of ["Voice message.weba", "Voice message.ogg", "Voice message.m4a", "voice_message_k3j2h1g0f9.weba"])
+      expect(isVoiceMessage(n), n).toBe(true);
+    for (const n of ["Voice message.mp4", "My voice message.ogg", "notes.ogg", "Voice message"]) expect(isVoiceMessage(n), n).toBe(false);
   });
 
   it("isAudio goes by extension", () => {

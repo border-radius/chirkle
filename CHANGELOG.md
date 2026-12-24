@@ -4,6 +4,53 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.17.0 (2026-12-24)
+
+**Voice messages in the Android app.** The app can now record voice messages, as the web app has since 0.16.0.
+
+- **Attach** (the paperclip) has a new item, **Record audio**, which opens a recorder at the bottom of the screen.
+- **Start** records. The app asks for the microphone permission at this point, the first time. The same big button
+  then **pauses** and **resumes**. The time counts up to a 10-minute limit, and the sound level moves as bars while you
+  speak. Switching to another app pauses the recording.
+- **Send** sends it at once as its own message. If you were replying to someone, it goes as that reply. What you had
+  typed, and any files waiting to go, stay where they were. Sent without a connection, it goes when the app is back
+  online, like any attachment.
+- **Cancel**, ×, the back button or a tap outside the recorder throws the recording away.
+- If the microphone permission is refused, the recorder says so and offers **Open settings** to allow it.
+- Voice messages show in the audio player as "Voice message" with a small microphone, from the app or the web.
+
+For admins: the app now asks for the microphone permission (`RECORD_AUDIO`), only when someone records. Devices
+without a microphone can still install it; there Record audio isn't offered. The app records Ogg/Opus ("Voice
+message.ogg") from Android 10, and AAC ("Voice message.m4a") on older versions, mono at 32 kbit/s. The server, the
+API, the web app and the console client are unchanged.
+
+## 0.16.0 (2026-12-24)
+
+**Voice messages.** The paperclip in the message box has a new item, **Record audio**, which opens a recorder.
+
+- **Start** records. The browser asks for the microphone at this point, not when the recorder opens. The same big
+  button then **pauses** and **resumes**. The time counts up to a 10-minute limit, and the sound level scrolls by as
+  bars while you speak.
+- **Send** sends the recording at once as its own message. If you were replying to someone, it goes as that reply.
+  Anything you had typed, and any files waiting in the message box, stay where they were.
+- **Cancel**, ×, Escape or a click outside the recorder throws the recording away and lets go of the microphone.
+- If the browser blocks the microphone, the recorder explains how to allow it. On a phone, the recorder slides up from
+  the bottom of the screen.
+- In the room a voice message plays in the usual audio player, called "Voice message" with a small microphone
+  instead of a file name. Its length shows before anyone plays it.
+
+The paperclip is a menu wherever the browser can record. Before, without collections, it opened the file chooser
+straight away; that still happens in browsers that can't record.
+
+For admins and the apps: nothing changes on the server or in the API. A voice message is an ordinary audio
+attachment: "Voice message.weba" (WebM/Opus), "Voice message.ogg" (Ogg/Opus) or "Voice message.m4a" (Safari),
+whichever the browser records first, at 32 kbit/s, so 10 minutes is about 2.4 MB. The web app writes
+the length into a WebM file before uploading it. The recorder loads only when first opened (a lazy chunk of 4.9 KB);
+the web app's critical-path budget goes from 74 KB to 75 KB for the menu item and the player's label.
+
+**In the Android app** voice messages from the web play in the audio player like any audio file, under their file
+name. Recording in the app will come later. The console client lists them as attachments, as before.
+
 ## 0.15.0 (2026-12-24)
 
 **Saved messages.** Everyone now has a conversation with themselves for notes and for keeping messages: a DM whose

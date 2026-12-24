@@ -82,6 +82,9 @@ class HelpersTest {
         for (n in listOf("a.svg", "a.pdf", "a.html", "png", "a.png.exe")) assertFalse(n, isImage(n))
         for (n in listOf("a.mp3", "a.MP3", "a.m4a", "a.opus", "a.weba")) assertTrue(n, isAudio(n))
         for (n in listOf("a.ogv", "a.mp4", "mp3")) assertFalse(n, isAudio(n))
+        // Voice messages (DESIGN.md §48), as the web's files.test.ts isVoiceMessage.
+        for (n in listOf("Voice message.weba", "Voice message.ogg", "Voice message.m4a", "voice_message_k3j2h1g0f9.ogg")) assertTrue(n, isVoiceMessage(n))
+        for (n in listOf("Voice message.mp4", "My voice message.ogg", "notes.ogg", "Voice message")) assertFalse(n, isVoiceMessage(n))
         for (n in listOf("a.mp4", "a.MOV", "a.webm", "a.ogv")) assertTrue(n, isVideo(n))
         for (n in listOf("a.avi", "a.mkv", "mp4")) assertFalse(n, isVideo(n))
         for (n in listOf("a.GIF", "a.webp", "a.WEBP")) assertTrue(n, showsItself(n))

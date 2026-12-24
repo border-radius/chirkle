@@ -51,6 +51,7 @@ import chirkle.android.data.lib.attachmentName
 import chirkle.android.data.lib.isAudio
 import chirkle.android.data.lib.isMedia
 import chirkle.android.data.lib.isVideo
+import chirkle.android.data.lib.isVoiceMessage
 import chirkle.android.data.lib.showsItself
 import chirkle.android.data.model.Message
 import chirkle.android.ui.Chirkle
@@ -101,7 +102,8 @@ fun Attachments(m: Message, actions: RowActions) {
             }
         }
         for (f in others) {
-            if (isAudio(f.label) && f.local == null) AudioPlayer(m, f.name, f.label) { actions.onFile(m, f.name) } else FileChip(f.label) { if (f.local == null) actions.onFile(m, f.name) }
+            // A voice message (DESIGN.md §48) goes by "Voice message", with a microphone, not its file's name.
+            if (isAudio(f.label) && f.local == null) AudioPlayer(m, f.name, if (isVoiceMessage(f.label)) stringResource(R.string.voice_message) else f.label, isVoiceMessage(f.label)) { actions.onFile(m, f.name) } else FileChip(f.label) { if (f.local == null) actions.onFile(m, f.name) }
         }
     }
 }
@@ -281,7 +283,7 @@ private val SPEEDS = listOf(1f, 1.5f, 2f)
  * MediaPlayer, so the viewer's Media3 stays out of the room; the file is fetched on the first play.
  */
 @Composable
-private fun AudioPlayer(m: Message, name: String, label: String, onDownload: () -> Unit) {
+private fun AudioPlayer(m: Message, name: String, label: String, voice: Boolean, onDownload: () -> Unit) {
     val services = LocalServices.current
     val res = LocalContext.current.resources
     val scope = rememberCoroutineScope()
@@ -369,6 +371,10 @@ private fun AudioPlayer(m: Message, name: String, label: String, onDownload: () 
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (voice) {
+                    Icon(ChirkleIcons.Mic, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                }
                 Text(if (failed) stringResource(R.string.room_couldnt_play, label) else label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(8.dp))
                 Text(

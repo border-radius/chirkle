@@ -18,6 +18,7 @@ const define = {
   SEARCH_CSS: JSON.stringify("/assets/search.css"),
   SELECTION_CSS: JSON.stringify("/assets/selection.css"),
   DISCOVER_CSS: JSON.stringify("/assets/discover.css"),
+  VOICE_CSS: JSON.stringify("/assets/voice.css"),
 };
 
 export default defineConfig({

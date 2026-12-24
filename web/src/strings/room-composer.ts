@@ -23,3 +23,6 @@ export const REPLYING_TO = "Replying to ";
 export const A_MESSAGE_CANT_BE_EMPTY_USE = "A message can't be empty. Use Delete to remove it.";
 export const left = (n: string | number) => `${n} left`;
 export const over = (n: string | number) => `${n} over`;
+export const RECORD_AUDIO = "Record audio";
+export const SEND_A_VOICE_MESSAGE = "Send a voice message";
+export const COULDNT_OPEN_THE_RECORDER = "The recorder couldn't be opened.";

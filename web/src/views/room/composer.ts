@@ -1,8 +1,8 @@
 // Message composer (§7.6, §17.4): auto-growing textarea, character counter, Enter to send, Shift+Enter for a
 // newline, Up arrow in an empty composer to edit your last message, Ctrl+Up/Down to pick the message replied to, attachments (picker, paste, drop) shown
 // as tiles under the textarea, the message being replied to (§19) as the box's first row, and an emoji button (§20.4). Typing
-// ":name" asks for emoji suggestions (§20.6). Ctrl+/ (⌘/) anywhere in the room focuses it, which a key badge says while
-// it isn't focused (§7.6).
+// ":name" asks for emoji suggestions (§20.6). The paperclip's Record audio opens the voice recorder (§48, voice.ts).
+// Ctrl+/ (⌘/) anywhere in the room focuses it, which a key badge says while it isn't focused (§7.6).
 
 import { h } from "../../dom.ts";
 import { checkFiles, formatBytes, isVideo } from "../../lib/files.ts";
@@ -34,6 +34,9 @@ export function validEdit(raw: string, hasFiles: boolean): string | null {
   const t = raw.trim();
   return textLength(t) <= MAX_LEN ? t : null;
 }
+
+/** Can this browser record a voice message (§48)? A microphone API and MediaRecorder (a secure context has both). */
+export const canRecord = (): boolean => typeof MediaRecorder === "function" && typeof navigator.mediaDevices?.getUserMedia === "function";
 
 /** Longest edge of an attached image after preparation (§15.3). */
 const IMAGE_EDGE = 2048;
@@ -193,17 +196,40 @@ export function createComposer(opts: {
     "aria-label": S.ATTACH_FILES,
   });
   const { onCollections } = opts;
-  // With collections (§31) the paperclip offers both; without, it opens the file chooser.
-  const attachMenu = onCollections && createActionMenu({ label: S.ATTACH, icon: "i-clip", className: "attach", signal });
-  attachMenu?.update([
-    { label: S.UPLOAD_FILE, hint: S.PHOTO_VIDEO_OR_DOCUMENT, icon: "i-upload", run: () => fileInput.click() },
-    {
-      label: S.FROM_COLLECTION,
-      hint: S.PICK_FROM_YOUR_SAVED_MEDIA,
-      icon: "i-media",
-      run: () => onCollections!(attachMenu.el.firstElementChild as HTMLElement, Math.max(0, LIMITS.attachments - files.length)),
-    },
-  ]);
+  const record = canRecord();
+  // With collections (§31) or a microphone to record with (§48) the paperclip is a menu; with neither, it opens the
+  // file chooser.
+  const attachMenu = onCollections || record ? createActionMenu({ label: S.ATTACH, icon: "i-clip", className: "attach", signal }) : null;
+  attachMenu?.update(
+    [
+      { label: S.UPLOAD_FILE, hint: S.PHOTO_VIDEO_OR_DOCUMENT, icon: "i-upload", run: () => fileInput.click() },
+      record && { label: S.RECORD_AUDIO, hint: S.SEND_A_VOICE_MESSAGE, icon: "i-mic", run: openRecorder },
+      onCollections && {
+        label: S.FROM_COLLECTION,
+        hint: S.PICK_FROM_YOUR_SAVED_MEDIA,
+        icon: "i-media",
+        run: () => onCollections(attachMenu.el.firstElementChild as HTMLElement, Math.max(0, LIMITS.attachments - files.length)),
+      },
+    ].filter((item) => !!item),
+  );
+
+  /**
+   * The voice recorder (§48), a lazy chunk. What it records is sent at once as its own message (a reply, if one is
+   * being written); the text typed and the files in the tray stay.
+   */
+  function openRecorder() {
+    import("./voice.ts").then(
+      (m) =>
+        void m.openVoiceRecorder({
+          send: (file) => opts.onSend("", [{ file, url: "" }]),
+          restoreFocus: () => textarea.focus(),
+          signal,
+        }),
+      () => {
+        if (!signal.aborted) trayError.textContent = S.COULDNT_OPEN_THE_RECORDER;
+      },
+    );
+  }
   const attach =
     attachMenu?.el ??
     h("button", { type: "button", class: "icon-button attach ic i-clip", title: S.ATTACH_FILES, "aria-label": S.ATTACH_FILES });

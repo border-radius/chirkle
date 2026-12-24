@@ -62,6 +62,12 @@ export const PINS = Object.freeze({ js: "web/src/views/room/pins.ts", css: "web/
 export const SELECTION = Object.freeze({ js: "web/src/views/room/selection.ts", css: "web/styles/selection.css" });
 
 /**
+ * Voice messages (§48): the recorder the composer's Record audio opens, a lazy chunk with a stylesheet it links
+ * (`VOICE_CSS`).
+ */
+export const VOICE = Object.freeze({ js: "web/src/views/room/voice.ts", css: "web/styles/voice.css" });
+
+/**
  * Discover collections (§46) and Room groups (§47): two pages, lazy chunks that link one stylesheet (`DISCOVER_CSS`),
  * since Room groups is laid out as Discover is.
  */
@@ -109,6 +115,7 @@ export const FEATURES = Object.freeze({
   forms: FORMS,
   pins: PINS,
   selection: SELECTION,
+  voice: VOICE,
   discover: DISCOVER,
   groups: GROUPS,
 });
@@ -166,6 +173,7 @@ export const STATIC_DIR = "web/public";
  * @param {string} searchCssPath message search's (§29)
  * @param {string} selectionCssPath the selection bar's (§21.1)
  * @param {string} discoverCssPath Discover's and Room groups' (§46, §47)
+ * @param {string} voiceCssPath the voice recorder's (§48)
  */
 export const viewerDefine = (
   cssPath,
@@ -180,6 +188,7 @@ export const viewerDefine = (
   searchCssPath,
   selectionCssPath,
   discoverCssPath,
+  voiceCssPath,
 ) => ({
   VIEWER_CSS: JSON.stringify(`/${cssPath}`),
   MEDIA_CSS: JSON.stringify(`/${mediaCssPath}`),
@@ -193,6 +202,7 @@ export const viewerDefine = (
   SEARCH_CSS: JSON.stringify(`/${searchCssPath}`),
   SELECTION_CSS: JSON.stringify(`/${selectionCssPath}`),
   DISCOVER_CSS: JSON.stringify(`/${discoverCssPath}`),
+  VOICE_CSS: JSON.stringify(`/${voiceCssPath}`),
 });
 
 /**
@@ -350,7 +360,7 @@ export function latinFont(metafile, outdir) {
  * with app.js. How fast it feels is checked by scripts/profile-web.ts (CI).
  */
 export const BUDGET = Object.freeze({
-  critical: 74 * 1024,
+  critical: 75 * 1024,
   feature: 16 * 1024,
   stats: 10 * 1024,
 });

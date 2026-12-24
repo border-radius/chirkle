@@ -352,6 +352,20 @@ class RoomViewModel(
         services.drafts.set(me, roomId, "", "")
     }
 
+    /** Where the next voice message is recorded (DESIGN.md §48): a folder of the outbox, which sends it from there. */
+    fun voiceFile(): File =
+        File(File(app.filesDir, "outbox/${services.accountId}/${UUID.randomUUID()}").apply { mkdirs() }, "voice.${VoiceRecorders.extension}")
+
+    /**
+     * Send a recorded voice message at once, as a message of its own: a reply to the message being replied to, if any.
+     * The text typed and the files in the tray stay. False if the room refused it.
+     */
+    fun sendVoice(file: LocalFile): Boolean {
+        if (!controller.send("", listOf(file), replyTo, emptyList())) return false
+        replyTo = null
+        return true
+    }
+
     /** Picked files: copied into app storage (the outbox sends them from there, even after a restart). */
     fun attach(uris: List<Uri>) {
         viewModelScope.launch {

@@ -1,0 +1,1 @@
+Voice messages: Attach has Record audio. Start records (the app asks for the microphone then), the same button pauses and resumes, and Send sends it at once as its own message; Cancel throws it away. Up to 10 minutes. Voice messages, from the app or the web, play in the audio player as "Voice message".

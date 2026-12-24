@@ -26,6 +26,7 @@ import {
   STATS_OPTIONS,
   SW_OPTIONS,
   VIEWER,
+  VOICE,
   viewerDefine,
 } from "./lib/build-utils.mjs";
 
@@ -67,6 +68,7 @@ const ctx = await esbuild.context({
     { in: SEARCH.css, out: "search" },
     { in: SELECTION.css, out: "selection" },
     { in: DISCOVER.css, out: "discover" },
+    { in: VOICE.css, out: "voice" },
   ],
   define: viewerDefine(
     "assets/viewer.css",
@@ -81,6 +83,7 @@ const ctx = await esbuild.context({
     "assets/search.css",
     "assets/selection.css",
     "assets/discover.css",
+    "assets/voice.css",
   ),
   sourcemap: "inline",
   entryNames: "assets/[name]",

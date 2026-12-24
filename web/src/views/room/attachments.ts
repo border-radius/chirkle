@@ -3,7 +3,7 @@
 // §31), and one attached from a collection says which.
 
 import { type Child, h } from "../../dom.ts";
-import { attachmentName, isAudio, isMedia, isVideo, showsItself } from "../../lib/files.ts";
+import { attachmentName, isAudio, isMedia, isVideo, isVoiceMessage, showsItself } from "../../lib/files.ts";
 import type { Badge, LocalFile, Message } from "../../lib/types.ts";
 import * as S from "../../strings/room-attachments.ts";
 import { collectionIcon } from "../../ui/icon.ts";
@@ -180,7 +180,9 @@ export function createAttachments(opts: {
     const key = `${m.id}/${name}`;
     const kept = players.get(key);
     if (kept) return kept.el;
-    const file = attachmentName(m, name);
+    // A voice message (§48) goes by "Voice message", not its file's name.
+    const voice = isVoiceMessage(attachmentName(m, name));
+    const file = voice ? S.VOICE_MESSAGE : attachmentName(m, name);
     const audio = h("audio", { src: opts.fileUrl(m, name), preload: "metadata", hidden: true });
     const play = h("button", { type: "button", class: "vp-play" });
     const time = h("span", { class: "vp-time" });
@@ -194,7 +196,10 @@ export function createAttachments(opts: {
     dl.title = S.DOWNLOAD;
     const el = h("div", { class: "voice-player" }, [
       play,
-      h("div", { class: "vp-main" }, [h("div", { class: "vp-top" }, [h("span", { class: "vp-name", title: file }, file), time]), track]),
+      h("div", { class: "vp-main" }, [
+        h("div", { class: "vp-top" }, [h("span", { class: voice ? "vp-name ic i-mic" : "vp-name", title: file }, file), time]),
+        track,
+      ]),
       speed,
       dl,
       audio,

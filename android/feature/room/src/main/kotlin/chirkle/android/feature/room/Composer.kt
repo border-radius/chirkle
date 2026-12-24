@@ -1,7 +1,8 @@
 // The composer (ANDROID.md §7.2, DESIGN.md §22.3): a multi-line field with the 2,000-character limit counted in code
 // points, emoji, attach and send. Enter makes a new line; with a hardware keyboard Enter sends, Shift+Enter is a new
 // line, Up in an empty field edits your last message and Ctrl+Up/Down pick the reply, as on the web. Typing ":name"
-// offers emoji by name in a strip over the field (DESIGN.md §20.6).
+// offers emoji by name in a strip over the field (DESIGN.md §20.6). Attach's Record audio opens the voice recorder
+// (DESIGN.md §48, VoiceRecorder.kt).
 package chirkle.android.feature.room
 
 import android.content.res.Configuration
@@ -84,6 +85,10 @@ fun Composer(vm: RoomViewModel, placeholder: String, focus: FocusRequester, onCo
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(Limits.ATTACHMENTS)) { vm.attach(it) }
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.attach(it) }
     var attachMenu by remember { mutableStateOf(false) }
+    var recording by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val canRecord = remember { canRecord(context) }
+    if (recording) VoiceRecorderSheet(file = vm::voiceFile, send = vm::sendVoice, onClose = { recording = false })
     // Wrapped onto a second line, the text gets the box's whole width and the buttons a row of their own under it (the
     // web's room view redesign on a phone, 2026-11-23); back on one row once the text is shorter than when it wrapped,
     // so they don't flip with every letter.
@@ -180,6 +185,10 @@ fun Composer(vm: RoomViewModel, placeholder: String, focus: FocusRequester, onCo
                                     pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                                 })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.room_files)) }, leadingIcon = { Icon(ChirkleIcons.File, contentDescription = null) }, onClick = { attachMenu = false; pickFiles.launch(arrayOf("*/*")) })
+                                // Voice messages (DESIGN.md §48, VoiceRecorder.kt), on a device with a microphone.
+                                if (canRecord) {
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.room_record_audio)) }, leadingIcon = { Icon(ChirkleIcons.Mic, contentDescription = null) }, onClick = { attachMenu = false; recording = true })
+                                }
                                 if (onCollections != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.room_from_a_collection)) },

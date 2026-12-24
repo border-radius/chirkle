@@ -33,6 +33,7 @@ import {
   STATS_OPTIONS,
   SW_OPTIONS,
   VIEWER,
+  VOICE,
   viewerDefine,
 } from "./lib/build-utils.mjs";
 
@@ -67,6 +68,7 @@ const viewerCss = await esbuild.build({
     { in: SEARCH.css, out: "search" },
     { in: SELECTION.css, out: "selection" },
     { in: DISCOVER.css, out: "discover" },
+    { in: VOICE.css, out: "voice" },
   ],
   bundle: true,
   outdir: OUTDIR,
@@ -83,6 +85,7 @@ const pinsCssPath = outputOf(viewerCss.metafile, OUTDIR, PINS.css);
 const searchCssPath = outputOf(viewerCss.metafile, OUTDIR, SEARCH.css);
 const selectionCssPath = outputOf(viewerCss.metafile, OUTDIR, SELECTION.css);
 const discoverCssPath = outputOf(viewerCss.metafile, OUTDIR, DISCOVER.css);
+const voiceCssPath = outputOf(viewerCss.metafile, OUTDIR, VOICE.css);
 
 const result = await esbuild.build({
   ...BASE_OPTIONS,
@@ -100,6 +103,7 @@ const result = await esbuild.build({
     searchCssPath,
     selectionCssPath,
     discoverCssPath,
+    voiceCssPath,
   ),
 });
 
@@ -155,6 +159,7 @@ const cssOf = {
   [SEARCH.css]: searchCssPath,
   [SELECTION.css]: selectionCssPath,
   [DISCOVER.css]: discoverCssPath,
+  [VOICE.css]: voiceCssPath,
 };
 
 /** @type {Record<string, number>} */
