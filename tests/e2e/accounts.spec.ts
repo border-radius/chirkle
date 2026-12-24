@@ -2,6 +2,7 @@
 // room, "Jump to latest", and the forward confirmation going away.
 import { expect } from "@playwright/test";
 import {
+  apiOpenAir,
   apiRoom,
   apiSend,
   apiUser,
@@ -21,6 +22,7 @@ import {
 
 test("change your password on the profile page, then log in with the new one", async ({ page }) => {
   const ada = await apiUser(`Ada ${uniq()}`);
+  await apiOpenAir(); // so a logout lands on the guest home, not the login page it is without one
   await login(page, ada);
   await openProfile(page);
   const form = page.locator("form.profile-password");

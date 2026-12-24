@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { apiRoom, apiUser, atPath, login, test, uniq } from "./fixtures.ts";
+import { apiOpenAir, apiRoom, apiUser, atPath, login, test, uniq } from "./fixtures.ts";
 import { E2E_BASE } from "./paths.ts";
 
 // These specs measure layout in px, worked out at 16px to the rem: the Small text size, not the default Medium (§7.8).
@@ -12,6 +12,7 @@ test("app boots to the guest home (Open Air rooms) without console errors; Log i
   page.on("console", (m) => m.type() === "error" && !ignored.test(m.text()) && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));
 
+  await apiOpenAir(); // the guest home, not the login page it is without one
   await page.goto("/");
 
   await expect(page).toHaveTitle("Chirkle");
@@ -27,6 +28,7 @@ test("app boots to the guest home (Open Air rooms) without console errors; Log i
 test("text is set in the app's own Inter, fetched from the app (§7.7), only the scripts a page shows", async ({ page }) => {
   const fonts: string[] = [];
   page.on("response", (r) => r.url().endsWith(".woff2") && fonts.push(new URL(r.url()).pathname));
+  await apiOpenAir(); // the guest home, not the login page it is without one
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Welcome!" })).toBeVisible();
   const loaded = await page.evaluate(async () => {

@@ -1,8 +1,9 @@
 import { expect } from "@playwright/test";
-import { apiRoom, apiUser, atPath, login, logOut, test } from "./fixtures.ts";
+import { apiOpenAir, apiRoom, apiUser, atPath, login, logOut, test } from "./fixtures.ts";
 
 test("a reload keeps the session; logging out guards rooms even via the back button (§23.3)", async ({ page }) => {
   const ada = await apiUser("Ada");
+  await apiOpenAir(); // so a logout lands on the guest home, not the login page it is without one
   const room = await apiRoom(ada);
   await login(page, ada);
   await page.goto(`/r/${room.id}`);
@@ -26,6 +27,7 @@ test("a reload keeps the session; logging out guards rooms even via the back but
 
 test("tabs share the session: a logout or a login as someone else in one tab is followed by the others", async ({ page, context }) => {
   const ada = await apiUser("Ada");
+  await apiOpenAir(); // so a logout lands on the guest home, not the login page it is without one
   const bob = await apiUser("Bob");
   const room = await apiRoom(ada);
   await login(page, ada);
