@@ -39,6 +39,11 @@ on every change (blank text removes it). One key per room, so two tabs writing i
 each other. The room view restores it on mount. Ending the session (logging out, or another tab switching to someone
 else) removes that user's drafts. Storage that is full or disabled only means no drafts.
 
+Attachments not yet sent (files and collection items in the tray) stay with the room too, but only in memory
+(`Drafts.files`/`setFiles`: files don't fit in `localStorage`): they come back when you return to the room from another
+one, not after a reload. The composer reports every change of its tray (`onFilesChange`); while the drafts keep them,
+leaving the room doesn't release the previews' object URLs. Sending empties the entry; ending the session releases them.
+
 ## 22.4 Unread count in the favicon
 
 `web/src/favicon.ts` sums the room list's badges (§18.4: not hidden or archived ones) and draws the app icon

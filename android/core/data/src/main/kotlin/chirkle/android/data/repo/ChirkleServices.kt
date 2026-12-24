@@ -120,6 +120,7 @@ class ChirkleServices(
         if (!first || api.forgetExpired().isNotEmpty()) {
             // Nothing of the last session may show for the next person (ANDROID.md §10).
             cache.clearMemory()
+            drafts.clearMemory()
             db.clearSession()
             outbox.clear()
             recentEmoji.clear()

@@ -1,0 +1,1 @@
+Attachments added to a message but not yet sent now stay in the room when you switch to another room and come back, like the text of the draft. They are kept until you send or remove them, or the app is closed.

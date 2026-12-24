@@ -2,11 +2,34 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../../web/src/api.ts";
+import { createDrafts } from "../../../../web/src/drafts.ts";
 import { newId } from "../../../../web/src/lib/id.ts";
-import { instrument, intercept, signedUp } from "../../../support/api.ts";
+import type { Room } from "../../../../web/src/lib/types.ts";
+import { createRoomView } from "../../../../web/src/views/room.ts";
+import { instrument, intercept, signedUp, viewContext } from "../../../support/api.ts";
+import { fakeLayout } from "../../../support/dom.ts";
 import { pngFile } from "../../../support/files.ts";
 import { testServer } from "../../../support/server.ts";
-import { button, composer, key, me, mount, msgEl, msgEls, newRoom, root, setView, useRoomView, view } from "./harness.ts";
+import {
+  button,
+  composer,
+  key,
+  list,
+  loaded,
+  me,
+  mount,
+  msgEl,
+  msgEls,
+  navigate,
+  newRoom,
+  ROW,
+  root,
+  setView,
+  store,
+  useRoomView,
+  VIEWPORT,
+  view,
+} from "./harness.ts";
 
 describe("room view", () => {
   useRoomView();
@@ -129,6 +152,43 @@ describe("room view", () => {
       view!.unmount();
       setView(undefined);
       expect(revoked).toEqual(["blob:local-1"]);
+    });
+
+    it("attachments not yet sent stay with the room's draft while visiting another room, and are sent from there", async () => {
+      const room = await newRoom();
+      const elsewhere = await newRoom();
+      const ctx = viewContext(me.api, store, navigate);
+      const open = async (r: Room) => {
+        view?.unmount();
+        setView(createRoomView(ctx));
+        view!.mount(root, { id: r.id });
+        fakeLayout(list(), { rowHeight: ROW, clientHeight: VIEWPORT });
+        await loaded();
+      };
+      await open(room);
+      paste([pngFile("a.png"), pdf()]);
+      await vi.waitFor(() => expect(root.querySelectorAll(".tray-item")).toHaveLength(2));
+      composer()!.value = "with these";
+      composer()!.dispatchEvent(new Event("input"));
+      await open(elsewhere);
+      expect(root.querySelectorAll(".tray-item")).toHaveLength(0); // per room
+      expect(revoked).toEqual([]); // the previews are kept
+      await open(room);
+      expect([...root.querySelectorAll(".tray-item .tray-name")].map((n) => n.textContent)).toEqual(["a.png", "doc.pdf"]);
+      expect(root.querySelector<HTMLImageElement>(".tray-thumb")!.getAttribute("src")).toBe("blob:local-1");
+      key(composer()!, "Enter");
+      await vi.waitFor(() => expect(msgEls().at(-1)!.classList.contains("pending")).toBe(false));
+      expect(ctx.drafts.files(room.id)).toEqual([]); // sent: gone from the draft
+      expect((await me.api.getMessage(msgEls().at(-1)!.dataset.id!)).files).toHaveLength(2);
+    });
+
+    it("the session's end releases kept attachments' previews", () => {
+      const drafts = createDrafts(() => me.user.id);
+      drafts.setFiles("room1", [{ file: pngFile("a.png"), url: "blob:kept" }]);
+      expect(createDrafts(() => "someone-else").files("room1")).toEqual([]);
+      drafts.clear(me.user.id);
+      expect(drafts.files("room1")).toEqual([]);
+      expect(revoked).toEqual(["blob:kept"]);
     });
 
     it("one image is a large tile; several are a row of small ones; other files are download chips", async () => {

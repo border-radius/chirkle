@@ -122,6 +122,11 @@ class RoomViewModel(
         // room too: archived, the reply ends, and doesn't come back unarchived.
         viewModelScope.launch { controller.state.collect { follow() } }
         viewModelScope.launch { services.store.flow.collect { follow() } }
+        // Files and items left here before visiting another room.
+        services.drafts.attached(me, roomId)?.let {
+            attachments = it.files
+            items = it.items
+        }
         viewModelScope.launch {
             val d = services.drafts.get(me, roomId) ?: return@launch
             if (text.text.isEmpty()) text = TextFieldValue(d.text, TextRange(d.text.length))
@@ -725,6 +730,7 @@ class RoomViewModel(
         controller.close()
         services.closeRoom(roomId)
         if (editing == null) services.drafts.set(me, roomId, text.text, replyTo?.id.orEmpty())
+        services.drafts.setAttached(me, roomId, attachments, items)
     }
 
     private fun buildRows(s: RoomState): List<ListRow> {

@@ -301,6 +301,10 @@ export function createRoomView({
     onChange: (text) => {
       if (roomId) drafts.set(roomId, text);
     },
+    // And the attachments, for visiting another room and coming back (in memory only).
+    onFilesChange: (files) => {
+      if (roomId) drafts.setFiles(roomId, files);
+    },
     onCollections: colls.pickItems,
     signal,
   });
@@ -907,6 +911,8 @@ export function createRoomView({
       renderFooter();
       // What you were writing here before visiting another room (QA BUG-50) or reloading the page (§22.3).
       composer.setText(drafts.get(roomId));
+      const kept = drafts.files(roomId);
+      if (kept.length) composer.setFiles(kept);
 
       store.set({ activeRoomId: roomId });
       // Not if another room is open by now (this one was kept, and goes).

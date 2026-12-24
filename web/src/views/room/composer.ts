@@ -100,6 +100,8 @@ export interface Composer {
   addFiles(files: readonly File[]): Promise<void>;
   /** Add items from collections (§31): they go after the uploads, as the server attaches them. */
   addItems(items: readonly LocalFile[]): void;
+  /** Put back attachments kept from before (a draft's): they replace any in the tray. */
+  setFiles(files: readonly LocalFile[]): void;
   /** Show who and what the next message replies to (§19), or nothing. */
   setReply(reply: { name: string; text: string } | null): void;
 }
@@ -125,6 +127,11 @@ export function createComposer(opts: {
   onMention?: (textarea: HTMLTextAreaElement) => void;
   /** The text changed (typed, inserted, sent or replaced): e.g. to keep it as a draft. */
   onChange?: (text: string) => void;
+  /**
+   * The attachments changed (added, removed or sent): e.g. to keep them with the draft. With this, their preview URLs
+   * aren't released when the composer goes away: the callee keeps them.
+   */
+  onFilesChange?: (files: readonly LocalFile[]) => void;
   /** Attach from collections (§31): offer at most `room` items next to `opener` (they come back through addItems). */
   onCollections?: (opener: HTMLElement, room: number) => void;
   signal: AbortSignal;
@@ -343,6 +350,7 @@ export function createComposer(opts: {
     );
     tray.hidden = files.length === 0;
     onInput();
+    opts.onFilesChange?.(files);
   }
 
   function removeFile(f: LocalFile) {
@@ -383,6 +391,13 @@ export function createComposer(opts: {
     textarea.focus();
   }
 
+  function setFiles(kept: readonly LocalFile[]) {
+    if (signal.aborted) return;
+    files = [...kept];
+    trayError.textContent = "";
+    renderTray();
+  }
+
   function submit() {
     const text = sendable();
     if (text === null || preparing > 0 || !opts.onSend(text, files)) return;
@@ -415,6 +430,7 @@ export function createComposer(opts: {
   signal.addEventListener(
     "abort",
     () => {
+      if (opts.onFilesChange) return; // kept with the draft, previews and all
       for (const f of files) if (f.url && !f.item) URL.revokeObjectURL(f.url);
     },
     { once: true },
@@ -488,6 +504,7 @@ export function createComposer(opts: {
     el,
     addFiles,
     addItems,
+    setFiles,
     text: () => textarea.value,
     setText(text) {
       textarea.value = text;

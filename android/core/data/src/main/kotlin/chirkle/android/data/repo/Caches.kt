@@ -8,6 +8,8 @@ import chirkle.android.data.db.DraftEntity
 import chirkle.android.data.db.KeptEntity
 import chirkle.android.data.db.Keys
 import chirkle.android.data.db.KvEntity
+import chirkle.android.data.model.CollectionItem
+import chirkle.android.data.model.LocalFile
 import chirkle.android.data.model.Message
 import chirkle.android.data.model.Room
 import chirkle.android.data.model.Site
@@ -136,6 +138,24 @@ class Drafts(private val db: ChirkleDatabase, private val scope: CoroutineScope)
             if (text.isBlank() && replyTo.isEmpty()) db.drafts().delete(user, room) else db.drafts().put(DraftEntity(user, room, text, replyTo))
         }
     }
+
+    /** Files and collection items left in a room's composer: kept in memory only, for visiting other rooms. */
+    data class Attached(val files: List<LocalFile>, val items: List<CollectionItem>)
+
+    private val attached = mutableMapOf<Pair<String, String>, Attached>()
+
+    fun attached(user: String, room: String): Attached? = synchronized(attached) { attached[user to room] }
+
+    /** None of either removes the entry. The files stay where they are (the outbox's folder) until sent or removed. */
+    fun setAttached(user: String, room: String, files: List<LocalFile>, items: List<CollectionItem>) {
+        if (user.isEmpty()) return
+        synchronized(attached) {
+            if (files.isEmpty() && items.isEmpty()) attached.remove(user to room) else attached[user to room] = Attached(files, items)
+        }
+    }
+
+    /** The session ended: nothing of it may stay (ANDROID.md §10). */
+    fun clearMemory() = synchronized(attached) { attached.clear() }
 }
 
 /** The site's branding and signup policy (§24): the last one seen at once, then the server's. */

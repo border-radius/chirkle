@@ -4,10 +4,14 @@ import { apiRoom, apiUser, messages, openRoom, test } from "./fixtures.ts";
 // Voice messages (§48): recorded in a real browser's MediaRecorder. The microphone is a stand-in, a tone from Web
 // Audio, so the run needs no device or permission prompt (and works the same in Firefox and WebKit on CI).
 
-/** Replace the microphone with a 440 Hz tone, then reload so the app starts with it. */
-async function fakeMicrophone(page: Page) {
+/**
+ * Replace the microphone with a 440 Hz tone, then reload so the app starts with it. Playwright's Linux WebKit has no
+ * MediaRecorder (and maybe no `navigator.mediaDevices`): there the paperclip must not offer Record audio, which is
+ * checked, and the test stops. Returns whether the browser can record.
+ */
+async function fakeMicrophone(page: Page): Promise<boolean> {
   await page.context().addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => {
+    const getUserMedia = async () => {
       const ctx = new AudioContext();
       const tone = ctx.createOscillator();
       const out = ctx.createMediaStreamDestination();
@@ -15,10 +19,19 @@ async function fakeMicrophone(page: Page) {
       tone.start();
       return out.stream;
     };
+    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = getUserMedia;
+    else Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia }, configurable: true });
   });
   await page.reload();
   await expect(page.locator(".kept:not([aria-hidden]) ol.messages")).toHaveAttribute("aria-busy", "false");
+  if (await page.evaluate(() => typeof MediaRecorder === "function")) return true;
+  await page.locator(".kept:not([aria-hidden]) form.composer summary.attach").click();
+  await expect(page.getByRole("button", { name: /^Upload file/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Record audio/ })).toHaveCount(0);
+  return false;
 }
+
+const NO_RECORDER = "this browser has no MediaRecorder (Playwright's Linux WebKit): Record audio is rightly not offered";
 
 test("voice messages: record, pause, resume and send; others get a player named Voice message (§48)", async ({ browser }) => {
   const ada = await apiUser("Ada");
@@ -26,7 +39,7 @@ test("voice messages: record, pause, resume and send; others get a player named 
   const room = await apiRoom(ada);
   const a = await openRoom(browser, ada, room);
   const b = await openRoom(browser, bob, room);
-  await fakeMicrophone(a);
+  test.skip(!(await fakeMicrophone(a)), NO_RECORDER);
 
   await a.locator(".kept:not([aria-hidden]) form.composer textarea").fill("half a thought");
   await a.locator(".kept:not([aria-hidden]) form.composer summary.attach").click();
@@ -73,7 +86,7 @@ test("voice messages: Cancel and Escape send nothing (§48)", async ({ browser }
   const ada = await apiUser("Ada");
   const room = await apiRoom(ada);
   const a = await openRoom(browser, ada, room);
-  await fakeMicrophone(a);
+  test.skip(!(await fakeMicrophone(a)), NO_RECORDER);
   const before = await messages(a).count();
   const dialog = a.getByRole("dialog", { name: "Voice message" });
   for (const how of ["Cancel", "Escape"]) {

@@ -4,6 +4,17 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.17.1 (2026-12-24)
+
+**Attachments stay in the composer when you switch rooms.** Files and collection items added to a message but not
+yet sent used to disappear when you opened another room and came back; only the text of the draft was kept. Now they
+stay with that room's draft, like the text, on the web and in the Android app.
+
+- They are kept in memory only: on the web they don't survive reloading the page (the text still does), and in the app
+  they don't survive the app being closed.
+- Sending the message, or removing them with their ×, empties the draft as before. Logging out forgets them.
+- A video still being compressed in the Android app when you leave the room isn't kept: add it again.
+
 ## 0.17.0 (2026-12-24)
 
 **Voice messages in the Android app.** The app can now record voice messages, as the web app has since 0.16.0.
