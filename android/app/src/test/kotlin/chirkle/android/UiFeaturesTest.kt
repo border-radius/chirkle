@@ -405,8 +405,8 @@ class UiFeaturesTest {
     @Test fun `renaming yourself is saved (accounts spec)`() {
         val a = newUser()
         ui.signedIn(a)
-        ui.waitFor(hasContentDescription("Profile"))
-        compose.onNodeWithContentDescription("Profile").performClick()
+        ui.waitFor(hasContentDescription("Saved messages"))
+        ui.openProfile()
         ui.waitFor("Your profile")
         val name = "renamed-${uniq()}"
         compose.onNode(hasSetTextAction() and hasText(a.user.name)).performTextClearance()
@@ -419,8 +419,8 @@ class UiFeaturesTest {
     @Test fun `your data is prepared in the background, then offered to download (§43)`() {
         val a = newUser()
         ui.signedIn(a)
-        ui.waitFor(hasContentDescription("Profile"))
-        compose.onNodeWithContentDescription("Profile").performClick()
+        ui.waitFor(hasContentDescription("Saved messages"))
+        ui.openProfile()
         ui.waitFor("Your profile")
         compose.onNodeWithText("Prepare my data").performScrollTo().performClick()
         ui.waitFor("Preparing your data")
@@ -436,8 +436,8 @@ class UiFeaturesTest {
     @Test fun `deleting your account asks your password, then logs you out (§43)`() {
         val a = newUser()
         ui.signedIn(a)
-        ui.waitFor(hasContentDescription("Profile"))
-        compose.onNodeWithContentDescription("Profile").performClick()
+        ui.waitFor(hasContentDescription("Saved messages"))
+        ui.openProfile()
         ui.waitFor("Your profile")
         compose.onNodeWithText("Delete my account").performScrollTo().performClick()
         ui.waitFor("Choose whether your messages stay or go.")
@@ -511,6 +511,40 @@ class UiFeaturesTest {
         ui.waitFor("Message forwarded.")
         val dm = runBlocking { a.api.listRooms() }.single { it.isDm && b.user.id in it.members }
         ui.until { a.api.page(Pages.latest(dm.id)).singleOrNull()?.forwardedFrom == a.user.id }
+    }
+
+    @Test fun `saved messages come first in the forward picker, also before they exist, and keep what is forwarded (§16_8)`() {
+        val a = newUser()
+        val from = runBlocking { a.api.createRoom("fsv-${uniq()}") }
+        runBlocking { a.api.send(NewMessage(newId(), from.id, "keep this")) }
+        ui.signedIn(a)
+        openRoom(from.name)
+        longPress("keep this")
+        compose.onNodeWithText("Forward").performClick()
+        ui.waitFor("Forward message")
+        compose.onNodeWithContentDescription("Search rooms and people").performTextInput("saved")
+        ui.waitFor("Saved messages")
+        compose.onNodeWithText("Saved messages").performClick()
+        ui.waitFor("Saved to your saved messages.")
+        val saved = runBlocking { a.api.listRooms() }.single { it.isDm && it.members == listOf(a.user.id) }
+        ui.until { a.api.page(Pages.latest(saved.id)).singleOrNull()?.text == "keep this" }
+    }
+
+    @Test fun `your avatar opens your saved messages, whose menu has Profile settings and no way to close them (§16_8)`() {
+        val a = newUser()
+        ui.signedIn(a)
+        ui.waitFor(hasContentDescription("Saved messages"))
+        compose.onNodeWithContentDescription("Saved messages").performClick()
+        ui.waitFor("Beginning of your saved messages")
+        compose.onNodeWithContentDescription("Room actions").performClick()
+        ui.waitFor("Profile settings")
+        compose.onNodeWithText("Jump to beginning").assertExists()
+        compose.onNodeWithText("Close conversation").assertDoesNotExist()
+        compose.onNodeWithText("Hide room").assertDoesNotExist()
+        compose.onNodeWithText("Profile settings").performClick()
+        ui.waitFor("Your profile")
+        val saved = runBlocking { a.api.listRooms() }.single { it.isDm && it.members == listOf(a.user.id) }
+        assertEquals(saved.id, ui.services!!.store.get().rooms[saved.id]?.id)
     }
 
     @Test fun `a picture that doesn't load shows the initials (QA BUG-302)`() {

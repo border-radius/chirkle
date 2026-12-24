@@ -20,8 +20,10 @@ test("pages are paths: opened directly, followed in the app without reloading, B
   await page.locator(`aside.sidebar a[href="/r/${two.id}"]`).click();
   await expect(title(page)).toHaveText(`#${two.name}`);
   await expect(page).toHaveURL(atPath(`/r/${two.id}`));
+  // Your name opens your saved messages (§16.8), a page of their own.
   await page.locator("a.me-link:visible").click();
-  await expect(page).toHaveURL(atPath("/me"));
+  await expect(title(page)).toHaveText("Saved messages");
+  await expect(page).toHaveURL(/\/r\/[a-z0-9]+$/);
 
   await page.goBack();
   await expect(page).toHaveURL(atPath(`/r/${two.id}`));

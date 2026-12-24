@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { apiRoom, apiSend, apiUser, atPath, login, test, type User, uniq } from "./fixtures.ts";
+import { apiRoom, apiSend, apiUser, atPath, login, openProfile, test, type User, uniq } from "./fixtures.ts";
 import { E2E_BASE } from "./paths.ts";
 
 // Notifications (DESIGN.md §34): turned on in the profile page, a pop-up for a DM and for a reply to you while the
@@ -136,7 +136,7 @@ test("turned on in the profile: a DM and a reply to you pop up in a background t
   await expect.poll(async () => (await popups(page))[1]!.closed).toBe(true);
 
   // Off again (from the header, not a reload: the recorder stays): silent.
-  await page.locator("a.me-link:visible").click();
+  await openProfile(page);
   for (const label of ["Direct messages", "Mentions and replies"]) await box.getByLabel(label).uncheck();
   await apiSend(bob, { id: dm.id, name: "" }, "anyone?");
   await page.waitForTimeout(1000);

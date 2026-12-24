@@ -5,12 +5,16 @@ import type { Pin, Posting, Room, User, Visibility } from "./types.ts";
 
 export const isDm = (room: Room): boolean => room.kind === "dm";
 
+/** Your saved messages (§16.8): the DM whose only member is you. */
+export const isSaved = (room: Room, me: User | null): boolean =>
+  !!me && isDm(room) && !!room.members?.length && room.members.every((id) => id === me.id);
+
 /**
  * Why a DM takes no new messages: one of the two takes no direct messages (§16.7), as a linked instance's people do once
  * it is unpaired (§33.7). "" while it takes them.
  */
 export function dmClosed(room: Room, me: User | null): string {
-  if (!me || !isDm(room)) return "";
+  if (!me || !isDm(room) || isSaved(room, me)) return ""; // saved messages always take yours (§16.8)
   if (me.no_dms) return S.YOUVE_TURNED_OFF_DIRECT_MESSAGES;
   const other = otherMember(room, me);
   return other?.no_dms ? S.doesntTakeDirectMessages(other.name) : "";
@@ -78,15 +82,17 @@ export function isAddress(q: string): boolean {
   return !!m && /[.:]/.test(m[1] ?? "");
 }
 
-/** The other member of a DM (as expanded by the API), if known. */
+/** The other member of a DM (as expanded by the API), if known; in your saved messages (§16.8), you. */
 export function otherMember(room: Room, me: User | null): User | undefined {
   if (!isDm(room)) return undefined;
+  if (isSaved(room, me)) return room.expand?.members?.find((u) => u.id === me?.id) ?? me ?? undefined;
   const otherId = room.members?.find((id) => id !== me?.id);
   return room.expand?.members?.find((u) => u.id === otherId) ?? (otherId ? { id: otherId, name: S.UNKNOWN } : undefined);
 }
 
-/** What to call a room: "#name" for public rooms, the other member's name for a DM. */
+/** What to call a room: "#name" for public rooms, the other member's name for a DM, "Saved messages" for yours. */
 export function roomTitle(room: Room, me: User | null): string {
+  if (isSaved(room, me)) return S.SAVED_MESSAGES;
   return isDm(room) ? (otherMember(room, me)?.name ?? S.UNKNOWN) : `#${room.name}`;
 }
 

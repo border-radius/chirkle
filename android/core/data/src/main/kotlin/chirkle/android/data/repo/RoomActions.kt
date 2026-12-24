@@ -42,7 +42,9 @@ class RoomActions(private val api: ChirkleApi, private val store: Store) {
     /** Open (or reopen) the DM with [userId] (§16.2). Already open: no request (the route is rate limited, QA BUG-30). */
     suspend fun openDm(userId: String): Room {
         val s = store.get()
-        s.rooms.values.firstOrNull { it.isDm && userId in it.members && s.user?.id in it.members && it.id !in s.hidden }?.let { return it }
+        // Exactly these members: your own id is your saved messages (§16.8), not any DM you are in.
+        val want = setOfNotNull(userId, s.user?.id)
+        s.rooms.values.firstOrNull { it.isDm && it.members.toSet() == want && it.id !in s.hidden }?.let { return it }
         val room = api.openDm(userId)
         store.update { it.upsertRoom(room).unmarkHiddenRoom(room.id) }
         return room

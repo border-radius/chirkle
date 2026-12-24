@@ -63,10 +63,18 @@ func (r Room) Pinned(id string) bool {
 // IsDM says whether the room is a direct conversation.
 func (r Room) IsDM() bool { return r.Kind == "dm" }
 
-// Title is what the room is called for me: a DM by the other person's name.
+// IsSaved says whether the room is my saved messages (DESIGN.md §16.8): the DM whose only member is me.
+func (r Room) IsSaved(me string) bool {
+	return r.IsDM() && me != "" && len(r.Members) == 1 && r.Members[0] == me
+}
+
+// Title is what the room is called for me: a DM by the other person's name, my saved messages as such.
 func (r Room) Title(me string) string {
 	if !r.IsDM() {
 		return r.Name
+	}
+	if r.IsSaved(me) {
+		return "Saved messages"
 	}
 	for _, u := range r.Expand.Members {
 		if u.ID != me {

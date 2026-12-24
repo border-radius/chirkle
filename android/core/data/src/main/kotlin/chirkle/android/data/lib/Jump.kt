@@ -87,7 +87,7 @@ fun jumpTargets(
     fun later(at: String, id: String) = opened(id).let { if (it > at) it else at }
     fun t(r: Room, note: String): JumpTarget {
         val active = later(r.lastMessageAt, r.id)
-        val name = if (r.isDm) r.otherMember(me)?.name ?: Strings.UNKNOWN else r.name
+        val name = if (r.isDm) r.title(me) else r.name
         return JumpTarget(r, name, note, active.ifEmpty { r.created }, made = active.isEmpty(), current = r.id == current)
     }
     // Nothing in it and never opened: no activity either, so with the rooms only made (QA BUG-268).

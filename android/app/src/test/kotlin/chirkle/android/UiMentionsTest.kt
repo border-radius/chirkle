@@ -125,15 +125,15 @@ class UiMentionsTest {
         ui.waitFor("swipe @${a.user.handle}")
         compose.onRoot().performTouchInput { swipeRight(startX = width * 0.1f, endX = width * 0.9f) }
         ui.waitGone("swipe @${a.user.handle}")
-        ui.waitFor(hasContentDescription("Profile"))
+        ui.waitFor(hasContentDescription("Saved messages"))
     }
 
     @Test fun `your handle can be changed on the profile, a taken one says so`() {
         val a = newUser()
         val b = newUser()
         ui.signedIn(a)
-        ui.waitFor(hasContentDescription("Profile"))
-        compose.onNodeWithContentDescription("Profile").performClick()
+        ui.waitFor(hasContentDescription("Saved messages"))
+        ui.openProfile()
         ui.waitFor("People mention you as @${a.user.handle}.")
         val field = compose.onNode(hasSetTextAction() and hasContentDescription("Handle"))
         field.performTextClearance()

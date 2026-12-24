@@ -188,6 +188,21 @@ describe("app boot (§7.1)", () => {
     await api.unsubscribeAll();
   });
 
+  it("your name at the sidebar's foot opens your saved messages, making them the first time (§16.8)", async () => {
+    const { api, user } = await signedUp("Ada Lovelace");
+    app = startApp({ api, root });
+    const foot = () => root.querySelector<HTMLAnchorElement>("aside.sidebar .side-foot a.me-link")!;
+    await vi.waitFor(() => expect(foot()).not.toBeNull());
+    expect(foot().getAttribute("aria-label")).toBe("Ada Lovelace, saved messages");
+    foot().click();
+    await vi.waitFor(() => expect(location.pathname).toMatch(/^\/r\//));
+    const id = location.pathname.slice(3);
+    expect(app.store.get().rooms.get(id)?.members).toEqual([user.id]);
+    await vi.waitFor(() => expect(foot().getAttribute("href")).toBe(`/r/${id}`));
+    expect(foot().getAttribute("aria-current")).toBe("page");
+    expect(root.querySelector("header.room-header h1")!.textContent).toContain("Saved messages");
+    await api.unsubscribeAll();
+  });
   it("the app bar, the login page and the tab show the site's title and logo, also after logging out (§24)", async () => {
     const { api } = await signedUp();
     intercept(api, "site", () => async () => ({ title: "Acme", logo: "/acme.png", inviteOnly: true, passwordReset: false }));

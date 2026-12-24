@@ -12,3 +12,4 @@ export const ANYONE_CAN_READ_IT_EVEN_WITHOUT = "Anyone can read it, even without
 export const sharedWith = (hosts: string | number, down: string | number) => `Shared with ${hosts}${down}`;
 export const UNKNOWN = "Unknown";
 export const cantBeReachedRightNow = (home: string | number) => ` · ${home} can't be reached right now`;
+export const SAVED_MESSAGES = "Saved messages";

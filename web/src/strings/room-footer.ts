@@ -9,3 +9,4 @@ export const message = (room: string | number) => `Message ${room}`;
 export const OR = " or ";
 export const SIGN_UP = "sign up";
 export const TO_JOIN = " to join the conversation.";
+export const WRITE_A_NOTE_TO_YOURSELF = "Write a note to yourself";

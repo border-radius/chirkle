@@ -107,6 +107,7 @@ import chirkle.android.data.lib.canPost
 import chirkle.android.data.lib.dmClosed
 import chirkle.android.data.lib.highlight
 import chirkle.android.data.lib.label
+import chirkle.android.data.lib.isSaved
 import chirkle.android.data.lib.otherMember
 import chirkle.android.data.lib.title
 import chirkle.android.data.lib.sharedNote
@@ -137,6 +138,8 @@ class RoomNav(
     val media: (String) -> Unit = {},
     /** A collection's page (§31.3). */
     val collection: (String) -> Unit = {},
+    /** Your profile: "Profile settings" in your saved messages' menu (DESIGN.md §16.8). */
+    val profile: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -377,7 +380,9 @@ fun RoomScreen(roomId: String, msgId: String?, nav: RoomNav, incoming: Pair<Stri
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             // A DM shows who it is with.
-                            if (room != null && room.isDm) room.otherMember(me?.id)?.let { chirkle.android.ui.Avatar(it, 36.dp, Modifier.padding(end = 12.dp)) }
+                            // A DM shows who it is with; your saved messages a bookmark (§16.8).
+                            if (room != null && room.isSaved(me?.id)) chirkle.android.ui.SavedPicture(36.dp, Modifier.padding(end = 12.dp))
+                            else if (room != null && room.isDm) room.otherMember(me?.id)?.let { chirkle.android.ui.Avatar(it, 36.dp, Modifier.padding(end = 12.dp)) }
                             Column(Modifier.clickable(enabled = room != null && !room.isDm) { nav.access(roomId) }) {
                                 // A room's "#" quieter than its name.
                                 val t = room?.title(me?.id) ?: ""
@@ -443,7 +448,7 @@ fun RoomScreen(roomId: String, msgId: String?, nav: RoomNav, incoming: Pair<Stri
                     !room.canPost(me.id) -> ReadOnly(stringResource(R.string.room_only_some_people_can_post))
                     room.dmClosed(me).isNotEmpty() -> ReadOnly(room.dmClosed(me), icon = ChirkleIcons.Close)
                     vm.selecting -> {}
-                    else -> Composer(vm, stringResource(R.string.room_message_2, room.title(me.id)), focus, onCollections = { pickingItems = true }) { composerEmoji = true }
+                    else -> Composer(vm, if (room.isSaved(me.id)) stringResource(R.string.room_write_a_note_to_yourself) else stringResource(R.string.room_message_2, room.title(me.id)), focus, onCollections = { pickingItems = true }) { composerEmoji = true }
                 }
             }
         },
@@ -640,7 +645,13 @@ private fun RoomMenu(
             if (!room.isDm && (manage || room.visibility == chirkle.android.data.model.Visibility.Private)) {
                 DropdownMenuItem(text = { Text(if (manage) stringResource(R.string.room_room_access) else stringResource(R.string.room_members_2, room.members.size)) }, leadingIcon = { Icon(ChirkleIcons.People, contentDescription = null) }, onClick = { close(); nav.access(room.id) })
             }
-            if (room.isDm) DropdownMenuItem(text = { Text(stringResource(R.string.room_close_conversation)) }, leadingIcon = { Icon(ChirkleIcons.Hide, contentDescription = null) }, onClick = { act("close") { services.actions.hide(room.id); nav.back() } })
+            // Your saved messages (DESIGN.md §16.8) are what your avatar opens: your profile is one step further.
+            if (room.isSaved(me?.id)) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.room_profile_settings)) }, leadingIcon = { Icon(ChirkleIcons.Person, contentDescription = null) }, onClick = { close(); nav.profile() })
+                HorizontalDivider(color = Chirkle.colors.border)
+            }
+            // Never your saved messages: your avatar always leads to them (§16.8).
+            if (room.isDm && !room.isSaved(me?.id)) DropdownMenuItem(text = { Text(stringResource(R.string.room_close_conversation)) }, leadingIcon = { Icon(ChirkleIcons.Hide, contentDescription = null) }, onClick = { act("close") { services.actions.hide(room.id); nav.back() } })
             if (other != null) when (banned) {
                 false -> DropdownMenuItem(
                     text = { Text(stringResource(R.string.room_ban_2, other.name), color = MaterialTheme.colorScheme.error) },
@@ -652,7 +663,7 @@ private fun RoomMenu(
             }
             else if (hidden) DropdownMenuItem(text = { Text(stringResource(R.string.room_unhide_room)) }, leadingIcon = { Icon(ChirkleIcons.Show, contentDescription = null) }, onClick = { act("unhide") { services.actions.unhide(room.id) } })
             // Hiding an archived room is pointless: it is listed under Hidden & archived already (the web's menu).
-            else if (!room.archived) DropdownMenuItem(text = { Text(stringResource(R.string.room_hide_room)) }, leadingIcon = { Icon(ChirkleIcons.Hide, contentDescription = null) }, onClick = { act("hide") { services.actions.hide(room.id); nav.back() } })
+            else if (!room.archived && !room.isSaved(me?.id)) DropdownMenuItem(text = { Text(stringResource(R.string.room_hide_room)) }, leadingIcon = { Icon(ChirkleIcons.Hide, contentDescription = null) }, onClick = { act("hide") { services.actions.hide(room.id); nav.back() } })
         }
         // Every message of this room notifies, on this device (§24); DMs all do already.
         if (signedIn && !room.isDm && (!room.archived || room.id in every)) {
@@ -742,10 +753,11 @@ private fun Beginning(text: String, room: chirkle.android.data.model.Room?, me: 
         Text(text, color = Chirkle.colors.muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp))
         return
     }
+    val saved = room.isSaved(me) // your saved messages (§16.8)
     val other = if (room.isDm) room.otherMember(me)?.name else null
-    val name = if (room.isDm) other.orEmpty() else "#${room.name}"
-    val mark = if (room.isDm) other?.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "✦" else "#"
-    val sub = if (room.isDm) res.getString(R.string.room_very_beginning_with, other ?: res.getString(R.string.room_unknown)) else res.getString(R.string.room_very_beginning_of_the_room)
+    val name = if (saved) res.getString(R.string.room_saved_messages) else if (room.isDm) other.orEmpty() else "#${room.name}"
+    val mark = if (saved) "🔖" else if (room.isDm) other?.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "✦" else "#"
+    val sub = if (saved) res.getString(R.string.room_saved_messages_intro) else if (room.isDm) res.getString(R.string.room_very_beginning_with, other ?: res.getString(R.string.room_unknown)) else res.getString(R.string.room_very_beginning_of_the_room)
     val accent = MaterialTheme.colorScheme.primary
     Column(
         Modifier

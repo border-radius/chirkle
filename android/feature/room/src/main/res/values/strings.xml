@@ -187,6 +187,11 @@
     <string name="room_selected_2">%1$s selected</string>
     <string name="room_beginning_of">Beginning of #%1$s</string>
     <string name="room_beginning_of_your_conversation_with">Beginning of your conversation with %1$s</string>
+    <string name="room_beginning_of_your_saved_messages">Beginning of your saved messages</string>
+    <string name="room_saved_messages">Saved messages</string>
+    <string name="room_profile_settings">Profile settings</string>
+    <string name="room_write_a_note_to_yourself">Write a note to yourself</string>
+    <string name="room_saved_messages_intro">Only you can see this. Keep notes here, and forward messages to keep them.</string>
     <string name="room_beginning_of_the_room">Beginning of the room</string>
     <string name="room_no_messages_found">No messages found.</string>
     <string name="room_couldnt_search_check_your_connection">Couldn\'t search. Check your connection.</string>
@@ -198,6 +203,8 @@
     <string name="room_couldnt_remove_your_reaction">Couldn\'t remove your %1$s reaction.</string>
     <string name="room_couldnt_forward">Couldn\'t forward. %1$s</string>
     <string name="room_messages_forwarded">%1$d messages forwarded.</string>
+    <string name="room_message_saved">Saved to your saved messages.</string>
+    <string name="room_messages_saved">%1$d messages saved to your saved messages.</string>
     <string name="room_message_forwarded">Message forwarded.</string>
     <string name="room_couldnt_delete_those_messages">Couldn\'t delete those messages. %1$s</string>
     <string name="room_you_can_select_up_to">You can select up to %1$d messages at a time.</string>

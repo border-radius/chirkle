@@ -54,7 +54,10 @@ export function createRoomActions({ api, store }: { api: Api; store: Store<AppSt
       // Already open: no request (the route is rate limited per IP, which a whole office may share; QA BUG-30).
       const { rooms, hidden, user } = store.get();
       for (const r of rooms.values()) {
-        if (r.kind === "dm" && r.members?.includes(userId) && r.members.includes(user?.id ?? "") && !hidden.has(r.id)) return r;
+        // Exactly these members: your own id is your saved messages (§16.8), not any DM you are in.
+        const want = new Set([userId, user?.id ?? ""]);
+        const members = new Set(r.members ?? []);
+        if (r.kind === "dm" && members.size === want.size && [...want].every((id) => members.has(id)) && !hidden.has(r.id)) return r;
       }
       const room = await api.openDm(userId);
       store.set(upsertRoom(room));

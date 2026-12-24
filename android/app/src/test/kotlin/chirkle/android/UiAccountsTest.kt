@@ -44,8 +44,8 @@ class UiAccountsTest {
     @After fun tearDown() = ui.stop()
 
     private fun profile() {
-        ui.waitFor(hasContentDescription("Profile"))
-        compose.onNodeWithContentDescription("Profile").performClick()
+        ui.waitFor(hasContentDescription("Saved messages"))
+        ui.openProfile()
         ui.waitFor("Your profile")
     }
 
@@ -102,12 +102,12 @@ class UiAccountsTest {
     @Test fun `swiping the room list to the right opens your accounts, a short swipe stays, left goes back (ANDROID §44, §52)`() {
         val u = newUser()
         ui.signedIn(u)
-        ui.waitFor(hasContentDescription("Profile"))
+        ui.waitFor(hasContentDescription("Saved messages"))
         // A short, slow drag springs back.
         compose.onRoot().performTouchInput { swipe(center - Offset(width * 0.2f, 0f), center, durationMillis = 600) }
         repeat(5) { ui.pump() }
         assertTrue(compose.onAllNodes(hasText("Add account")).fetchSemanticsNodes().isEmpty())
-        compose.onNodeWithContentDescription("Profile").assertExists()
+        compose.onNodeWithContentDescription("Saved messages").assertExists()
         // The old way, to the left, does nothing.
         compose.onRoot().performTouchInput { swipeLeft(startX = width * 0.9f, endX = width * 0.1f) }
         repeat(5) { ui.pump() }
@@ -117,7 +117,7 @@ class UiAccountsTest {
         // And back, the other way.
         compose.onRoot().performTouchInput { swipeLeft(startX = width * 0.9f, endX = width * 0.1f) }
         ui.waitGone("Add account")
-        ui.waitFor(hasContentDescription("Profile"))
+        ui.waitFor(hasContentDescription("Saved messages"))
     }
 
     @Test fun `logging out leaves your other accounts a tap away`() {

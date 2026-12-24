@@ -32,8 +32,8 @@ android {
         applicationId = providers.gradleProperty("chirkle.appId").getOrElse("com.chirkle.android")
         minSdk = 26
         targetSdk = 36
-        versionCode = 49
-        versionName = "0.14.3"
+        versionCode = 50
+        versionName = "0.15.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

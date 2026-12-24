@@ -74,9 +74,13 @@ fun isAddress(q: String): Boolean {
     return m.groupValues[1].any { it == '.' || it == ':' }
 }
 
-/** The other member of a DM, if known. */
+/** Your saved messages (§16.8): the DM whose only member is you. Web: isSaved. */
+fun Room.isSaved(me: String?): Boolean = isDm && me != null && members.isNotEmpty() && members.all { it == me }
+
+/** The other member of a DM, if known; in your saved messages (§16.8), you. */
 fun Room.otherMember(me: String?): User? {
     if (!isDm) return null
+    if (isSaved(me)) return expand?.members?.find { it.id == me } ?: User(me!!, Strings.UNKNOWN)
     val otherId = members.find { it != me } ?: return null
     return expand?.members?.find { it.id == otherId } ?: User(otherId, Strings.UNKNOWN)
 }
@@ -86,14 +90,15 @@ fun Room.otherMember(me: String?): User? {
  * it is unpaired (§33.7). "" while it takes them. Web: dmClosed.
  */
 fun Room.dmClosed(me: User?): String {
-    if (me == null || !isDm) return ""
+    if (me == null || !isDm || isSaved(me.id)) return "" // saved messages always take yours (§16.8)
     if (me.noDms) return Strings.YOUVE_TURNED_OFF_DIRECT_MESSAGES
     val other = otherMember(me.id)
     return if (other?.noDms == true) Strings.doesntTakeDirectMessages(other.name) else ""
 }
 
 /** What to call a room: "#name", or the other member's name for a DM. */
-fun Room.title(me: String?): String = if (isDm) otherMember(me)?.name ?: Strings.UNKNOWN else "#$name"
+fun Room.title(me: String?): String =
+    if (isSaved(me)) Strings.SAVED_MESSAGES else if (isDm) otherMember(me)?.name ?: Strings.UNKNOWN else "#$name"
 
 data class RoomSections(val rooms: List<Room>, val dms: List<Room>, val hidden: List<Room>, val archived: List<Room>)
 

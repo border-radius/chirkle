@@ -146,9 +146,22 @@ export async function login(page: Page, user: User, base = ""): Promise<void> {
   await expect(page).toHaveURL(atPath("/"));
 }
 
+/**
+ * Open your profile the way a user does: your name (at the sidebar's foot) opens your saved messages, whose menu has
+ * Profile settings (§16.8). On a narrow screen the app bar's avatar goes straight there.
+ */
+export async function openProfile(page: Page): Promise<void> {
+  const before = page.url();
+  await page.locator("a.me-link:visible").click();
+  await page.waitForURL((u) => u.href !== before && /^\/(me|r\/[^/]+)$/.test(u.pathname));
+  if (new URL(page.url()).pathname === "/me") return;
+  await page.locator(".kept:not([aria-hidden]) header.room-header details.menu > summary").click();
+  await page.getByRole("button", { name: "Profile settings" }).click();
+  await page.waitForURL((u) => u.pathname === "/me");
+}
 /** Log out the way a user does: Log out is on the profile page (§22.2). */
 export async function logOut(page: Page): Promise<void> {
-  await page.locator("a.me-link:visible").click();
+  await openProfile(page);
   await page.getByRole("button", { name: "Log out" }).click();
 }
 

@@ -31,6 +31,17 @@ class LinkedTest {
         assertEquals("You've turned off direct messages.", dm.dmClosed(me.copy(noDms = true)))
     }
 
+    @Test fun `your saved messages are called so, are you, and take your messages with DMs off (§16_8)`() {
+        val me = User("me", "Me", noDms = true)
+        val saved = Room("s", kind = "dm", members = listOf("me"), expand = RoomExpand(listOf(me)))
+        assertTrue(saved.isSaved("me"))
+        assertFalse(saved.isSaved("bob"))
+        assertFalse(Room("d", kind = "dm", members = listOf("bob", "me")).isSaved("me"))
+        assertEquals("Saved messages", saved.title("me"))
+        assertEquals("me", saved.otherMember("me")?.id)
+        assertEquals("", saved.dmClosed(me))
+    }
+
     @Test fun `says where else a shared room is held, and when its home is down`() {
         assertEquals("", Room("r").sharedNote())
         assertEquals("", Room("r", shared = Shared()).sharedNote())

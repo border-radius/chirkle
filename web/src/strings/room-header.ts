@@ -28,3 +28,4 @@ export const BAN = "Ban…";
 export const banTheyAreSignedOutEverywhere = (name: string | number) =>
   `Ban ${name}? They are signed out everywhere and can't sign in until unbanned.`;
 export const BAN_ACTION = "Ban";
+export const PROFILE_SETTINGS = "Profile settings";

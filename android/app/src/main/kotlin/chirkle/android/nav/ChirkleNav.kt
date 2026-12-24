@@ -132,7 +132,6 @@ fun ChirkleNav(linked: NavKey?, onLinkTaken: () -> Unit, onSignedIn: () -> Unit)
             entry<Rooms> {
                 RoomsScreen(
                     onOpenRoom = { stack += Room(it) },
-                    onProfile = { stack += Profile },
                     onLogIn = { guest = false; stack.reset(Login) },
                     onOpenCollection = { stack += CollectionPage(it) },
                     onAccounts = { stack += AccountList },
@@ -154,6 +153,7 @@ fun ChirkleNav(linked: NavKey?, onLinkTaken: () -> Unit, onSignedIn: () -> Unit)
                         logIn = { guest = false; stack.reset(Login) },
                         media = { stack += Media(it) },
                         collection = { stack += CollectionPage(it) },
+                        profile = { stack += Profile },
                     ),
                     incoming = incoming?.let { it.text to it.uris },
                     onIncomingTaken = { ShareInbox.pending = null },

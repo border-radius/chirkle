@@ -40,3 +40,8 @@ export const couldntPin = (pin: boolean, why: string | number) => `Couldn't ${pi
 export const VERY_BEGINNING_OF_THE_ROOM = "This is the very beginning of the room. Say hi 👋";
 export const veryBeginningWith = (name: string | undefined) =>
   `This is the very beginning of your conversation with ${name ?? "Unknown"}. Say hi 👋`;
+export const BEGINNING_OF_YOUR_SAVED_MESSAGES = "Beginning of your saved messages";
+export const SAVED_MESSAGES = "Saved messages";
+export const SAVED_MESSAGES_INTRO = "Only you can see this. Keep notes here, and forward messages to keep them.";
+export const MESSAGE_SAVED = "Saved to your saved messages.";
+export const messagesSaved = (n: string | number) => `${n} messages saved to your saved messages.`;

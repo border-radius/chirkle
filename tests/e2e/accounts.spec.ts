@@ -11,6 +11,7 @@ import {
   logOut,
   message,
   messages,
+  openProfile,
   openRoom,
   seed,
   send,
@@ -21,7 +22,7 @@ import {
 test("change your password on the profile page, then log in with the new one", async ({ page }) => {
   const ada = await apiUser(`Ada ${uniq()}`);
   await login(page, ada);
-  await page.locator("a.me-link:visible").click();
+  await openProfile(page);
   const form = page.locator("form.profile-password");
   await form.getByLabel("Current password").fill("not-it-at-all");
   await form.getByLabel("New password", { exact: true }).fill("brand-new-pass");

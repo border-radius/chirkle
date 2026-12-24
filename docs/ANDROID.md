@@ -2330,3 +2330,25 @@ QA pass 47 (docs/QA.md), what changed on the app:
   collection's page survives the network failing as it follows changes (BUG-322).
 - Tests: `UiSlowAnswersTest` (answers held back or failed by an OkHttp interceptor: `UiHarness(compose, http)`),
   `EdgesTest`.
+
+## 108. Saved messages (2026-12-24, 0.15.0)
+
+The server now lets a user open a DM with themselves: their saved messages (DESIGN.md §16.8), a DM whose only member
+is them. The app has them as the web does:
+
+- `Room.isSaved(me)` in `Rooms.kt`; `title` calls them **Saved messages**, `otherMember` is you, and `dmClosed` is
+  always "" (they take your messages with DMs turned off). Jump to uses the title. `RoomActions.openDm` matches a DM's
+  exact members, so your own id finds your saved messages and not any DM you are in.
+- **Your avatar** in the room list's search pill (content description "Saved messages", was "Profile") opens them,
+  making them the first time. Their **⋯** menu starts with **Profile settings** (`RoomNav.profile`); Close
+  conversation is not offered (nor Hide room, nor the list row's long-press menu): they can't be closed. `RoomsScreen`
+  lost its `onProfile`: the profile is reached only that way.
+- `SavedPicture` (`core/ui/RoomIcon.kt`): a bookmark (`ChirkleIcons.Bookmark`) on the primary colour, where a DM shows
+  the other person, in the list, the top bar, Jump to and the forward and share pickers (`RoomPicture`).
+- The composer says "Write a note to yourself"; the beginning "Beginning of your saved messages", with a 🔖 and a line
+  saying only you see them.
+- **Forward** lists Saved messages first, also before they exist (a `ForwardTo.ToUser` of yourself, which opens them).
+  Forwarding there says "Saved to your saved messages." (the app already stays in the room after any forward).
+- Tests: `LinkedTest`; `UiFeaturesTest` (the avatar and the menu, forwarding into saved messages not yet made). Every UI
+  test that opened the profile goes through `UiHarness.openProfile()`; the baseline profile's journeys look for
+  "Saved messages".

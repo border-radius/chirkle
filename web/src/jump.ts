@@ -3,10 +3,12 @@
 // keeps when each room and collection was last opened, for its "most recent first" (QA BUG-134).
 
 import type { Api } from "./api.ts";
-import { otherMember, visibilityOf } from "./lib/rooms.ts";
+import { isSaved, otherMember, visibilityOf } from "./lib/rooms.ts";
 import { toPb } from "./lib/time.ts";
+import type { Room, User } from "./lib/types.ts";
 import { type AppState, roomSections, type Store, unreadCount } from "./store.ts";
-import { avatar } from "./ui/avatar.ts";
+import { SAVED_MESSAGES } from "./strings/lib-rooms.ts";
+import { avatar, savedAvatar } from "./ui/avatar.ts";
 import type { Switcher } from "./views/switcher.ts";
 
 /** Sent on document by the sidebar's "Jump to…" button. */
@@ -14,6 +16,10 @@ export const JUMP = "chirkle-jump";
 
 /** The switcher's icon for a private and an Open Air room; "#" for a public one. */
 const ICONS: Record<string, string> = { private: "ic i-lock", open: "ic i-globe" };
+
+/** Your saved messages (§16.8) as the switcher lists them: by their name and bookmark, not yours. */
+const SAVED: User = { id: "", name: SAVED_MESSAGES };
+const other = (r: Room, me: User | null): User | undefined => (isSaved(r, me) ? SAVED : otherMember(r, me));
 
 export function startJumpTo(o: { api: Api; store: Store<AppState>; root: HTMLElement; navigate: (path: string) => void }): () => void {
   const { api, store, root } = o;
@@ -51,9 +57,9 @@ export function startJumpTo(o: { api: Api; store: Store<AppState>; root: HTMLEle
           state: store.get,
           sections: roomSections,
           unread: unreadCount,
-          other: otherMember,
+          other,
           icon: (r) => ICONS[visibilityOf(r)] ?? "",
-          avatar: (u) => avatar(u, 24, api.avatarUrl),
+          avatar: (u) => (u === SAVED ? savedAvatar(24) : avatar(u, 24, api.avatarUrl)),
           navigate: o.navigate,
           opened: (id) => opened.get(id) ?? "",
         });

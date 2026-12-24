@@ -33,11 +33,27 @@ describe("POST /api/chat/dms (§16.2)", () => {
     }
   });
 
-  it("rejects a missing, unknown or own user id, and anonymous callers", async () => {
+  it("opens your saved messages with your own id: you alone, also with DMs turned off, seen by nobody else (§16.8)", async () => {
+    const a = await newUser();
+    const b = await newUser();
+    const saved = await openDm(a, a);
+    expect(saved).toMatchObject({ kind: "dm", name: "", created_by: a.user.id, members: [a.user.id] });
+    expect((await openDm(a, a)).id).toBe(saved.id);
+    expect((await openDm(a, b)).id).not.toBe(saved.id);
+    await a.pb.collection("users").update(a.user.id, { no_dms: true });
+    expect((await openDm(a, a)).id).toBe(saved.id);
+    await post(a, saved.id, "note to self");
+    expect(await status(post(b, saved.id, "intruder"))).toBe(400);
+    expect(await status(b.pb.collection("rooms").getOne(saved.id))).toBe(404);
+    expect((await a.pb.collection("messages").getFullList({ filter: `room = "${saved.id}"` })).map((m) => m.text)).toEqual([
+      "note to self",
+    ]);
+  });
+
+  it("rejects a missing or unknown user id, and anonymous callers", async () => {
     const a = await newUser();
     expect(await status(a.pb.send("/api/chat/dms", { method: "POST", body: {} }))).toBe(400);
     expect(await status(openDm(a, "nosuchuser00000"))).toBe(400);
-    expect(await status(openDm(a, a))).toBe(400);
     expect(await status(client().send("/api/chat/dms", { method: "POST", body: { user: a.user.id } }))).toBe(401);
   });
 

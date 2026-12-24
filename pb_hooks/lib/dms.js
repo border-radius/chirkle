@@ -1,6 +1,7 @@
 /// <reference path="../../types/pocketbase.d.ts" />
 // POST /api/chat/dms (DESIGN.md §16.2): get or create the DM between the caller and another user.
-// Idempotent, so the client calls it every time someone clicks "Message".
+// Idempotent, so the client calls it every time someone clicks "Message". With your own id it opens your saved
+// messages (§16.8): a DM whose only member is you.
 
 /**
  * @param {string} message
@@ -73,6 +74,8 @@ function noDmsUser(app, ids) {
  * @param {string[]} members
  */
 function dmRefusal(app, me, members) {
+  // Your saved messages (§16.8) always take your own, whatever no_dms says.
+  if (members.every((id) => id === me)) return "";
   const u = noDmsUser(app, members);
   if (!u) return "";
   return u.id === me ? "You've turned off direct messages." : `${u.getString("name")} doesn't take direct messages.`;
@@ -85,7 +88,6 @@ function openDm(e) {
   const body = /** @type {Record<string, unknown>} */ (e.requestInfo().body ?? {});
   const other = typeof body.user === "string" ? body.user : "";
   if (!other) throw userError("Choose who to message.", "validation_required");
-  if (other === me.id) throw userError("You can't message yourself.");
   try {
     e.app.findRecordById("users", other);
   } catch {
@@ -94,8 +96,10 @@ function openDm(e) {
   const refused = dmRefusal(e.app, me.id, [me.id, other]);
   if (refused) throw userError(refused);
 
-  const members = [me.id, other].sort();
-  const key = members.join(":");
+  // Saved messages (§16.8): you alone, keyed "me:me" (a relation keeps no duplicates).
+  const self = other === me.id;
+  const members = self ? [me.id] : [me.id, other].sort();
+  const key = self ? `${me.id}:${me.id}` : members.join(":");
   let room = findByKey(e.app, key);
   if (!room) {
     const created = new Record(e.app.findCollectionByNameOrId("rooms"));

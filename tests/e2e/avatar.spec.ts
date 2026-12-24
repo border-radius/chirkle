@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import { PNG } from "../support/files.ts";
-import { apiRoom, apiUser, login, message, openRoom, send, test } from "./fixtures.ts";
+import { apiRoom, apiUser, login, message, openProfile, openRoom, send, test } from "./fixtures.ts";
 
 test("an avatar set on the profile page shows next to your messages for others (§15)", async ({ browser, page }) => {
   const ada = await apiUser("Ada Lovelace");
@@ -8,7 +8,7 @@ test("an avatar set on the profile page shows next to your messages for others (
   const room = await apiRoom(ada);
 
   await login(page, ada);
-  await page.locator("a.me-link:visible").click();
+  await openProfile(page);
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.locator(".profile-picture .avatar")).toHaveText("AL");
   await page.locator(".profile input[type=file]").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(PNG) });

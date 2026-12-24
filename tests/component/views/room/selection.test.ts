@@ -205,7 +205,7 @@ describe("room view", () => {
       expect(targets()).toEqual(expect.arrayContaining(["Bob", room.name, elsewhere.name]));
       // The "#" is the room's icon, not part of its name too (it showed "# #name").
       expect(target(elsewhere.name).textContent).toBe(`#${elsewhere.name}`);
-      expect(targets()[0]).toBe("Bob"); // conversations first
+      expect(targets().slice(0, 2)).toEqual(["Saved messages", "Bob"]); // your saved messages, then conversations (§16.8)
       const search = dialog().querySelector<HTMLInputElement>("input")!;
       expect(document.activeElement).toBe(search);
       search.value = elsewhere.name.slice(-6);
@@ -220,6 +220,24 @@ describe("room view", () => {
         ["second", me.user.id, "Me"],
       ]);
       void dm;
+    });
+
+    it("Saved messages come first, also before they exist; forwarding there makes them and stays here (§16.8)", async () => {
+      const room = await newRoom();
+      const m = await me.api.send({ id: newId(), room: room.id, text: "keep this" });
+      await mount(room);
+      await forward(msgEl(m.id));
+      expect(targets()[0]).toBe("Saved messages");
+      const search = dialog().querySelector<HTMLInputElement>("input")!;
+      search.value = "saved";
+      search.dispatchEvent(new Event("input"));
+      expect(targets()).toEqual(["Saved messages"]);
+      target("Saved messages").click();
+      await vi.waitFor(() => expect(root.querySelector(".room-notice")!.textContent).toBe("Saved to your saved messages."));
+      expect(navigate).not.toHaveBeenCalled();
+      const saved = [...store.get().rooms.values()].find((r) => r.kind === "dm" && r.members?.join() === me.user.id)!;
+      const [copy] = await me.api.page(first(saved.id));
+      expect(copy).toMatchObject({ text: "keep this", forwarded_from: me.user.id });
     });
 
     it("Forward on a single message; to someone you have no DM with yet, found by name", async () => {

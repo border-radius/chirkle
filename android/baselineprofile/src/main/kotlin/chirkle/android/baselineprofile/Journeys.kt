@@ -41,7 +41,7 @@ private fun UiDevice.need(selector: androidx.test.uiautomator.BySelector, what: 
 
 /** After a start: signed in, on the room list. Signs in first when the app asks for a server or an account. */
 fun MacrobenchmarkScope.awaitRooms() {
-    val signedIn = By.desc("Profile")
+    val signedIn = By.desc("Saved messages")
     val server = By.text("Choose your server")
     val logIn = By.text("Email")
     // Whichever screen the start ends on.
@@ -93,5 +93,5 @@ fun MacrobenchmarkScope.openRoomAndScroll() {
 /** Back to the room list. */
 fun MacrobenchmarkScope.leaveRoom() {
     device.pressBack()
-    device.need(By.desc("Profile"), "room list")
+    device.need(By.desc("Saved messages"), "room list")
 }

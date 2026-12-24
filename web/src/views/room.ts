@@ -13,7 +13,7 @@ import type { Ctx } from "../context.ts";
 import { clear, h, holdKeys, typeInto, uniqueId } from "../dom.ts";
 import { PAGE_SIZE } from "../lib/cursor.ts";
 import { emptyForward } from "../lib/messages.ts";
-import { canManage, canPin, canPost, dmClosed, isDm, otherMember, pinsOf, roomTitle } from "../lib/rooms.ts";
+import { canManage, canPin, canPost, dmClosed, isDm, isSaved, otherMember, pinsOf, roomTitle } from "../lib/rooms.ts";
 import { isNearBottom } from "../lib/scroll.ts";
 import { formatTime, parsePb } from "../lib/time.ts";
 import type { User } from "../lib/types.ts";
@@ -122,6 +122,7 @@ export function createRoomView({
       ),
     onAccess: () => void openAccess(),
     onClosed: () => navigate("/"),
+    onProfile: () => navigate("/me"),
     onNotify: notify,
     isBanned: (userId) => api.isBanned(userId),
     onBan: (userId, banned) => void setBanned(userId, banned),
@@ -209,6 +210,7 @@ export function createRoomView({
   const beginningLabel = () => {
     const r = room();
     if (!r) return S.BEGINNING_OF_THE_ROOM;
+    if (isSaved(r, me())) return S.BEGINNING_OF_YOUR_SAVED_MESSAGES;
     return isDm(r) ? S.beginningOfYourConversationWith(otherMember(r, me())?.name) : S.beginningOf(r.name);
   };
   /** The welcome the beginning shows (the message changes): the room's mark ("#", a DM's first letter), name and a line. */
@@ -216,6 +218,7 @@ export function createRoomView({
     const r = room();
     if (!r) return null;
     if (!isDm(r)) return { mark: "#", name: `#${r.name}`, sub: S.VERY_BEGINNING_OF_THE_ROOM };
+    if (isSaved(r, me())) return { mark: "🔖", name: S.SAVED_MESSAGES, sub: S.SAVED_MESSAGES_INTRO };
     const name = otherMember(r, me())?.name;
     const mark = (name?.match(/\p{L}|\p{N}/u)?.[0] ?? "✦").toLocaleUpperCase();
     return { mark, name: name ?? "", sub: S.veryBeginningWith(name) };
@@ -325,7 +328,9 @@ export function createRoomView({
           const n = (await api.forward(ids, target.id)).length;
           if (!scope.active) return null;
           selection?.end();
-          if (target.id !== roomId) navigate(`/r/${target.id}`);
+          // Saved for later (§16.8): you stay where you were reading.
+          if (target.id !== roomId && isSaved(target, me())) notice.flash(n === 1 ? S.MESSAGE_SAVED : S.messagesSaved(n));
+          else if (target.id !== roomId) navigate(`/r/${target.id}`);
           else notice.flash(n === 1 ? S.MESSAGE_FORWARDED : S.messagesForwarded(n));
           return null;
         } catch (e) {

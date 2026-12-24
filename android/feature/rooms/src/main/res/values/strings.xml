@@ -71,7 +71,8 @@
     <string name="rooms_loading_rooms">Loading rooms</string>
     <string name="rooms_nothing_found">Nothing found.</string>
     <string name="rooms_log_in">Log in</string>
-    <string name="rooms_profile">Profile</string>
+    <string name="rooms_saved_messages">Saved messages</string>
+    <string name="rooms_couldnt_open_your_saved_messages">Couldn\'t open your saved messages. %1$s</string>
     <string name="rooms_jump_to">Jump to…</string>
     <string name="rooms_jump_to_a_room_or">Jump to a room or person</string>
     <string name="rooms_accounts">Accounts</string>

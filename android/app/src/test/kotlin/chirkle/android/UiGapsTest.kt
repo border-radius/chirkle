@@ -52,8 +52,8 @@ class UiGapsTest {
     @Test fun `change your password on the profile, then log in with the new one (accounts spec)`() {
         val a = newUser()
         ui.signedIn(a)
-        ui.waitFor(hasContentDescription("Profile"))
-        compose.onNodeWithContentDescription("Profile").performClick()
+        ui.waitFor(hasContentDescription("Saved messages"))
+        ui.openProfile()
         ui.waitFor("Your profile")
         val next = "new-pass-${uniq()}"
         compose.onNode(hasSetTextAction() and hasText("Current password")).performScrollTo().performTextInput(TestServer.PASSWORD)

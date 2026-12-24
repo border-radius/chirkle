@@ -263,7 +263,13 @@ function writeExport(app, job, renew) {
       let name = r.getString("name");
       if (r.getString("kind") === "dm") {
         const others = r.getStringSlice("members").filter((u) => u !== id);
-        name = (others.length ? app.findRecordsByIds("users", others) : []).map((u) => (u ? u.getString("name") : "")).join(", ");
+        // Your saved messages (§16.8) have no one else in them.
+        name = others.length
+          ? app
+              .findRecordsByIds("users", others)
+              .map((u) => (u ? u.getString("name") : ""))
+              .join(", ")
+          : "Saved messages";
       }
       return { id: r.id, name, kind: r.getString("kind") === "dm" ? "dm" : "room", mine: r.getString("created_by") === id };
     };

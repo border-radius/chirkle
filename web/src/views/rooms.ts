@@ -8,14 +8,14 @@ import { errorMessage, reasonOf } from "../api.ts";
 import type { Ctx } from "../context.ts";
 import { clear, h, holdKeys, reconcile, typeInto, uniqueId } from "../dom.ts";
 import { brand, jumpButton } from "../header.ts";
-import { canManage, isAddress, otherMember, roomTitle, VISIBILITY, visibilityOf } from "../lib/rooms.ts";
+import { canManage, isAddress, isSaved, otherMember, roomTitle, VISIBILITY, visibilityOf } from "../lib/rooms.ts";
 import type { Collection, Room, User, Visibility } from "../lib/types.ts";
 import { HOVER_MS } from "../prefetch.ts";
 import type { View } from "../router.ts";
 import { createScope, type Scope } from "../scope.ts";
 import { mentioned, roomSections, unreadCount } from "../store.ts";
 import * as S from "../strings/rooms.ts";
-import { avatar } from "../ui/avatar.ts";
+import { avatar, dmAvatar } from "../ui/avatar.ts";
 import { createLoadbar } from "../ui/loadbar.ts";
 import type { MenuItem } from "../ui/menu.ts";
 import type { UserSearch } from "../ui/user-search.ts";
@@ -148,21 +148,34 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
    * room's message box), or (a guest) the way in.
    */
   function renderEnds() {
-    const { site, user } = store.get();
-    if (drawn[0] === site && drawn[1] === user) return;
-    drawn = [site, user];
+    const { site, user, rooms } = store.get();
+    // Who you are opens your saved messages (§16.8), whose menu has your profile and settings. Until they exist, the
+    // click makes them.
+    let saved = "";
+    for (const r of rooms.values()) if (isSaved(r, user)) saved = r.id;
+    if (drawn[0] === site && drawn[1] === user && drawn[2] === saved) return;
+    drawn = [site, user, saved];
     top.replaceChildren(brand(site, true));
+    const href = saved ? `/r/${saved}` : "/me";
     foot.replaceChildren(
       ...(user
         ? [
             h(
               "a",
               {
-                href: "/me",
+                href,
                 class: "me-link",
-                title: S.PROFILE_AND_SETTINGS,
-                "aria-label": S.profileAndSettings(user.name),
-                "aria-current": location.pathname === "/me" ? "page" : null,
+                title: S.SAVED_MESSAGES,
+                "aria-label": S.savedMessagesOf(user.name),
+                "aria-current": location.pathname === href ? "page" : null,
+                on: {
+                  click: (e: MouseEvent) => {
+                    if (saved || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    void message(user);
+                  },
+                },
+                signal: scope.signal,
               },
               [avatar(user, 32, api.avatarUrl), h("span", { class: "who" }, user.name)],
             ),
@@ -433,10 +446,11 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
     const hit = rows.get(r.id);
     if (hit?.sig.every((v, i) => v === sig[i])) return hit.el;
     const other = r.kind === "dm" ? otherMember(r, s.user) : undefined;
+    const saved = isSaved(r, s.user); // your saved messages (§16.8): a bookmark, "Saved messages"
     const one = rowAction(r, section);
     const label = [
-      other ? avatar(other, 24, api.avatarUrl) : r.kind === "dm" ? null : visibilityLead(visibilityOf(r)),
-      h("span", {}, other ? other.name : r.kind === "dm" ? title(r) : r.name),
+      other ? dmAvatar(other, saved, 24, api.avatarUrl) : r.kind === "dm" ? null : visibilityLead(visibilityOf(r)),
+      h("span", {}, other && !saved ? other.name : r.kind === "dm" ? title(r) : r.name),
       // A DM shows its unread messages as a number. A room shows who wants you, not how many (sidebar change 29): the
       // faces of who mentioned you or replied to you (§41), newest first, or a dot (and the bold name) when there's
       // only something new, or the server doesn't say whose. The counts are still read out.
@@ -878,7 +892,7 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
             s.mentionsFrom !== prev.mentionsFrom
           )
             renderCounts();
-          if (s.site !== prev.site || s.user !== prev.user) renderEnds();
+          if (s.site !== prev.site || s.user !== prev.user || s.rooms !== prev.rooms) renderEnds();
         }),
       );
       scope.defer(() => {

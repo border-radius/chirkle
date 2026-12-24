@@ -167,7 +167,8 @@ describe("createApi", () => {
       expect((await b.getRoom(dm.id)).id).toBe(dm.id);
       expect((await c.listRooms()).some((r) => r.id === dm.id)).toBe(false);
       expect((await rejection(c.getRoom(dm.id))).status).toBe(404);
-      expect((await rejection(a.openDm(a.currentUser()!.id))).status).toBe(400);
+      // Your own id opens your saved messages (§16.8): you alone.
+      expect((await a.openDm(a.currentUser()!.id)).members).toEqual([a.currentUser()!.id]);
     });
 
     it("public rooms come back as kind public with no members", async () => {

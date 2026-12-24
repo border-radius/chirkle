@@ -9,3 +9,4 @@ export const SEARCHING = "Searching…";
 export const FORWARDING = "Forwarding…";
 export const forwardMessages = (count: string | number) => `Forward ${count} messages`;
 export const FORWARD_MESSAGE = "Forward message";
+export const SAVED_MESSAGES = "Saved messages";

@@ -81,6 +81,7 @@ import chirkle.android.data.lib.Limits
 import chirkle.android.data.lib.canManage
 import chirkle.android.data.lib.hint
 import chirkle.android.data.lib.label
+import chirkle.android.data.lib.isSaved
 import chirkle.android.data.lib.otherMember
 import chirkle.android.data.lib.roomSections
 import chirkle.android.data.lib.groupRooms
@@ -123,7 +124,7 @@ private enum class Section { Rooms, Dms, Hidden, Archived }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RoomsScreen(onOpenRoom: (String) -> Unit, onProfile: () -> Unit, onLogIn: () -> Unit, onOpenCollection: (String) -> Unit = {}, onAccounts: () -> Unit = {}, onInbox: () -> Unit = {}, onGroups: () -> Unit = {}, onDiscover: () -> Unit = {}) {
+fun RoomsScreen(onOpenRoom: (String) -> Unit, onLogIn: () -> Unit, onOpenCollection: (String) -> Unit = {}, onAccounts: () -> Unit = {}, onInbox: () -> Unit = {}, onGroups: () -> Unit = {}, onDiscover: () -> Unit = {}) {
     val res = LocalContext.current.resources
     val services = LocalServices.current
     val s by services.store.flow.collectAsStateWithLifecycle()
@@ -229,7 +230,17 @@ fun RoomsScreen(onOpenRoom: (String) -> Unit, onProfile: () -> Unit, onLogIn: ()
                     if (many) Text(chirkle.android.data.lib.serverLabel(services.server), style = MaterialTheme.typography.bodySmall, color = Chirkle.colors.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (me != null) {
-                    IconButton(onClick = onProfile, modifier = Modifier.size(48.dp).semantics { contentDescription = res.getString(R.string.rooms_profile) }) { Avatar(me, 32.dp) }
+                    // You open your saved messages (DESIGN.md §16.8), made the first time; their menu has Profile settings.
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                runCatching { services.actions.openDm(me.id) }
+                                    .onSuccess { onOpenRoom(it.id) }
+                                    .onFailure { e -> snackbar.showSnackbar(res.getString(R.string.rooms_couldnt_open_your_saved_messages, errorMessage(e))) }
+                            }
+                        },
+                        modifier = Modifier.size(48.dp).semantics { contentDescription = res.getString(R.string.rooms_saved_messages) },
+                    ) { Avatar(me, 32.dp) }
                 } else {
                     TextButton(onClick = onLogIn) { Text(stringResource(R.string.rooms_log_in)) }
                 }
@@ -313,7 +324,9 @@ fun RoomsScreen(onOpenRoom: (String) -> Unit, onProfile: () -> Unit, onLogIn: ()
             items(shown("rooms", ungrouped), key = { it.id }) { r -> RoomRow(r, s, me.id, onOpenRoom, menuItems(res, r, Section.Rooms, s, ::act, { archiving = it }, services), button = false) }
             foldHeader("dms", res.getString(R.string.rooms_direct_messages), "dms" in folded, toggle, res.getString(R.string.rooms_new_direct_message)) { newDm = true }
             items(shown("dms", sections.dms), key = { it.id }) { r ->
-                RoomRow(r, s, me.id, onOpenRoom, listOf(stringResource(R.string.rooms_close_conversation) to { act(R.string.rooms_couldnt_close, r) { services.actions.hide(r.id) } }), button = false)
+                // Your saved messages are never closed (§16.8): no menu.
+                val close = stringResource(R.string.rooms_close_conversation)
+                RoomRow(r, s, me.id, onOpenRoom, if (r.isSaved(me.id)) emptyList() else listOf(close to { act(R.string.rooms_couldnt_close, r) { services.actions.hide(r.id) } }), button = false)
             }
             collections(res, s.collections, "collections" in folded, { toggle("collections") }, onOpenCollection, onDiscover) { newCollection = true }
             // Hidden & archived (§7.1): one fold with how many; inside, a part for each.
@@ -716,7 +729,7 @@ private fun RoomRow(r: Room, s: AppState, me: String?, onOpen: (String) -> Unit,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (r.isDm) {
-                r.otherMember(me)?.let { Avatar(it, 32.dp) }
+                if (r.isSaved(me)) chirkle.android.ui.SavedPicture(32.dp) else r.otherMember(me)?.let { Avatar(it, 32.dp) }
             } else {
                 // Who can see it (§23.1), in the leading tile as the web's sidebar: "#" private, people public, a globe Open Air.
                 val v = r.visibilityOrDefault

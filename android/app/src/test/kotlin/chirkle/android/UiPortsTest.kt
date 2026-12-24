@@ -215,8 +215,8 @@ class UiPortsTest {
     @Test fun `the appearance can be set to dark and is kept (theme spec)`() {
         val a = newUser()
         val services = ui.signedIn(a)
-        ui.waitFor(hasContentDescription("Profile"))
-        compose.onNodeWithContentDescription("Profile").performClick()
+        ui.waitFor(hasContentDescription("Saved messages"))
+        ui.openProfile()
         ui.waitFor("Appearance")
         compose.onNodeWithText("Dark").performScrollTo().performClick()
         ui.until { services.settings.theme.value == ThemeChoice.Dark }
@@ -226,8 +226,8 @@ class UiPortsTest {
     @Test fun `the text size can be set to large (theme spec)`() {
         val a = newUser()
         val services = ui.signedIn(a)
-        ui.waitFor(hasContentDescription("Profile"))
-        compose.onNodeWithContentDescription("Profile").performClick()
+        ui.waitFor(hasContentDescription("Saved messages"))
+        ui.openProfile()
         ui.waitFor("Text size")
         assertEquals(chirkle.android.data.repo.TextSize.Small, services.settings.textSize.value)
         compose.onNodeWithText("Large").performScrollTo().performClick()

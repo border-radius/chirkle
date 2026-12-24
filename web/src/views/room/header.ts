@@ -10,10 +10,10 @@
 import type { RoomActions } from "../../actions.ts";
 import { errorMessage } from "../../api.ts";
 import { h } from "../../dom.ts";
-import { canManage, otherMember, roomTitle, sharedNote, VISIBILITY, visibilityOf } from "../../lib/rooms.ts";
+import { canManage, isSaved, otherMember, roomTitle, sharedNote, VISIBILITY, visibilityOf } from "../../lib/rooms.ts";
 import type { Room, User } from "../../lib/types.ts";
 import * as S from "../../strings/room-header.ts";
-import { type AvatarUrl, avatar } from "../../ui/avatar.ts";
+import { type AvatarUrl, avatar, dmAvatar } from "../../ui/avatar.ts";
 import { createActionMenu, type MenuItem } from "../../ui/menu.ts";
 
 export interface RoomHeader {
@@ -36,6 +36,8 @@ export function createRoomHeader(opts: {
   onAccess: () => void;
   /** A DM was closed from this menu. */
   onClosed: () => void;
+  /** "Profile settings" in your saved messages' menu (§16.8): open your profile. */
+  onProfile: () => void;
   /** The notification choices changed (§34.5): app.ts follows them, if it doesn't yet. */
   onNotify: () => void;
   /** A moderator's Ban or Unban in a DM's menu (§36): whether the other member is banned, asked each time it opens. */
@@ -157,16 +159,26 @@ export function createRoomHeader(opts: {
               sep: true,
             }
         : null;
+    // Your saved messages (§16.8) are what your name in the sidebar opens: your profile is one step further.
+    const saved = isSaved(room, me);
+    const profile: MenuItem[] = saved ? [{ label: S.PROFILE_SETTINGS, run: opts.onProfile, icon: "i-user" }] : [];
+    // They are never closed either: your name always leads to them. (Ones closed before can still be reopened.)
+    const close: MenuItem[] = hidden
+      ? [{ label: S.REOPEN_CONVERSATION, run: () => void act(() => actions.unhide(room.id)), sep: saved }]
+      : saved
+        ? []
+        : [
+            {
+              label: S.CLOSE_CONVERSATION,
+              run: () =>
+                void act(() => actions.hide(room.id)).then((ok) => {
+                  if (ok) opts.onClosed();
+                }),
+            },
+          ];
     return [
-      hidden
-        ? { label: S.REOPEN_CONVERSATION, run: () => void act(() => actions.unhide(room.id)) }
-        : {
-            label: S.CLOSE_CONVERSATION,
-            run: () =>
-              void act(() => actions.hide(room.id)).then((ok) => {
-                if (ok) opts.onClosed();
-              }),
-          },
+      ...profile,
+      ...close,
       ...(ban ? [ban] : []),
       { label: S.JUMP_TO_BEGINNING, run: opts.onJumpToBeginning, icon: "i-top", sep: true },
     ];
@@ -228,7 +240,8 @@ export function createRoomHeader(opts: {
     const text = room ? roomTitle(room, me) : "";
     const vis = room && !other ? visibilityOf(room) : "public";
     const note = room ? sharedNote(room) : "";
-    const key = JSON.stringify([text, other?.avatar ?? null, vis, note]);
+    const saved = !!room && isSaved(room, me);
+    const key = JSON.stringify([text, other?.avatar ?? null, vis, note, saved]);
     if (key !== shown) {
       shown = key;
       const badge =
@@ -247,7 +260,7 @@ export function createRoomHeader(opts: {
         : "";
       title.replaceChildren(
         ...(other
-          ? [avatar(other, 24, opts.avatarUrl), h("span", {}, text), sharedBadge]
+          ? [dmAvatar(other, saved, 24, opts.avatarUrl), h("span", {}, text), sharedBadge]
           : [h("span", { class: "name" }, [h("span", { class: "hash" }, "#"), text.slice(1)]), badge ?? "", sharedBadge]),
       );
     }

@@ -15,6 +15,16 @@ function initialsEl(user: User, px: AvatarPx): HTMLElement {
   return h("span", { class: `avatar initials s${px} c${avatarColor(user.id)}`, "aria-hidden": "true" }, initials(user.name));
 }
 
+/** Your saved messages' picture (§16.8): a bookmark, where a DM shows the other member's avatar. */
+export function savedAvatar(px: AvatarPx): HTMLElement {
+  return h("span", { class: `avatar saved ic i-saved s${px}`, "aria-hidden": "true" });
+}
+
+/** A room's picture where it has one: a DM's other member, or your saved messages' bookmark. */
+export function dmAvatar(user: User, saved: boolean, px: AvatarPx, url: AvatarUrl): HTMLElement {
+  return saved ? savedAvatar(px) : avatar(user, px, url);
+}
+
 export function avatar(user: User, px: AvatarPx, url: AvatarUrl): HTMLElement {
   const src = url(user, px > 48 ? 96 : 48);
   if (!src) return initialsEl(user, px);

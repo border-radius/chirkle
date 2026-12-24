@@ -2,6 +2,9 @@ package chirkle.android
 
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
@@ -135,6 +138,20 @@ class UiHarness(private val compose: ComposeContentTestRule, private val http: O
             }
             open()
         }
+    }
+
+    /**
+     * From the room list to your profile, as a user goes: your avatar opens your saved messages (DESIGN.md §16.8), whose
+     * menu has Profile settings.
+     */
+    fun openProfile() = dumping {
+        waitFor(androidx.compose.ui.test.hasContentDescription("Saved messages"))
+        compose.onNodeWithContentDescription("Saved messages").performClick()
+        waitFor("Beginning of your saved messages")
+        compose.onNodeWithContentDescription("Room actions").performClick()
+        waitFor("Profile settings")
+        compose.onNodeWithText("Profile settings").performClick()
+        waitFor("Your profile")
     }
 
     /**

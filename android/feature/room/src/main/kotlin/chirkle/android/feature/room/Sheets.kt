@@ -50,6 +50,7 @@ import chirkle.android.data.lib.findEmoji
 import chirkle.android.data.lib.QUICK_REACTIONS
 import chirkle.android.data.lib.canPost
 import chirkle.android.data.lib.dmClosed
+import chirkle.android.data.lib.isSaved
 import chirkle.android.data.lib.line
 import chirkle.android.data.lib.quote
 import chirkle.android.data.lib.roomSections
@@ -229,7 +230,8 @@ private fun holds(name: String, q: String) = jumpFold(name).contains(q)
 /**
  * The forward target picker (§21.3), as the web's dialog: [rooms] in their order, narrowed by the search field (a
  * leading "#" or "@" ignored); with something typed, people found by name follow, those you have a DM with being
- * offered as that DM, and not those who take no DMs (§16.7). Not focused at first: the keyboard would cover the list.
+ * offered as that DM, and not those who take no DMs (§16.7). Your saved messages first (§16.8), also before they exist.
+ * Not focused at first: the keyboard would cover the list.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -254,8 +256,13 @@ fun ForwardSheet(count: Int, rooms: List<Room>, me: String?, onPick: (ForwardTo)
         attempt { services.api.searchUsers(typed) }.onSuccess { found -> people = found.filter { !it.noDms && it.id != me } }
         searching = false
     }
-    val targets: List<ForwardTo> = if (q.isEmpty()) rooms.map { ForwardTo.ToRoom(it) } else {
-        rooms.filter { holds(it.title(me), q) }.map { ForwardTo.ToRoom(it) } +
+    // Your saved messages (DESIGN.md §16.8) come first, also before they exist (picking them then makes them).
+    val savedName = stringResource(R.string.room_saved_messages)
+    val saved = rooms.firstOrNull { it.isSaved(me) }
+    val ordered = if (saved != null) listOf(saved) + rooms.filter { it !== saved } else rooms
+    val savedNew: List<ForwardTo> = if (me != null && saved == null && (q.isEmpty() || holds(savedName, q))) listOf(ForwardTo.ToUser(User(me, savedName))) else emptyList()
+    val targets: List<ForwardTo> = savedNew + if (q.isEmpty()) ordered.map { ForwardTo.ToRoom(it) } else {
+        ordered.filter { holds(it.title(me), q) }.map { ForwardTo.ToRoom(it) } +
             // (Found for an earlier query, until this one's answer comes: only those that still match.)
             people.filter { it.id !in inDms && holds(it.name, q) }.map { ForwardTo.ToUser(it) }
     }
@@ -289,7 +296,7 @@ fun ForwardSheet(count: Int, rooms: List<Room>, me: String?, onPick: (ForwardTo)
                     leadingContent = {
                         when (t) {
                             is ForwardTo.ToRoom -> chirkle.android.ui.RoomPicture(t.room, me)
-                            is ForwardTo.ToUser -> chirkle.android.ui.Avatar(t.user, 40.dp)
+                            is ForwardTo.ToUser -> if (t.user.id == me) chirkle.android.ui.SavedPicture(40.dp) else chirkle.android.ui.Avatar(t.user, 40.dp)
                         }
                     },
                     modifier = Modifier.clickable { onPick(t) },

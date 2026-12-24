@@ -23,6 +23,7 @@ object Strings {
     const val HIDDEN = "Hidden"
     const val COLLECTION = "Collection"
     const val UNKNOWN = "Unknown"
+    const val SAVED_MESSAGES = "Saved messages"
     /** The last two of a list of names: "Ada and Bob" (the others before, comma-separated). */
     fun and(first: Any, last: Any) = "$first and $last"
     /** The people reacted with no name known: after names, "and 2 others"; alone, "3 people". */

@@ -54,6 +54,19 @@ describe("room view", () => {
       expect(store.get().hidden.has(dm.id)).toBe(true);
     });
 
+    it("your saved messages (§16.8): a bookmark and their name, a note to yourself, and Profile settings in the menu", async () => {
+      const saved = await me.api.openDm(me.user.id);
+      await mount(saved);
+      const h1 = root.querySelector("header.room-header h1")!;
+      expect(h1.querySelector("span:not(.avatar)")!.textContent).toBe("Saved messages");
+      expect(h1.querySelector(".avatar.saved")).not.toBeNull();
+      expect(composer()!.placeholder).toBe("Write a note to yourself");
+      expect(beginning()!.getAttribute("aria-label")).toBe("Beginning of your saved messages");
+      expect(menuLabels()).toEqual(["Profile settings", "Jump to beginning"]); // never closed (§16.8)
+      button(headerMenu(), "Profile settings")!.click();
+      expect(navigate).toHaveBeenCalledWith("/me");
+    });
+
     it("a closed DM opened by URL can be reopened", async () => {
       const bob = await signedUp("Bob");
       const dm = await me.api.openDm(bob.user.id);

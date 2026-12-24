@@ -66,3 +66,14 @@
 .avatar.c7 {
   background: #c01a6e;
 }
+
+/* Your saved messages (§16.8): a bookmark on the accent, in place of an avatar. */
+.avatar.saved {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.avatar.saved.ic::before {
+  width: 58%;
+  height: 58%;
+}

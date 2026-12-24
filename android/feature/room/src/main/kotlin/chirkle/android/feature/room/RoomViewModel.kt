@@ -22,6 +22,7 @@ import chirkle.android.data.lib.PAGE_SIZE
 import chirkle.android.data.lib.checkFiles
 import chirkle.android.data.lib.isBlank
 import chirkle.android.data.lib.isForeignContent
+import chirkle.android.data.lib.isSaved
 import chirkle.android.data.lib.otherMember
 import chirkle.android.data.lib.quote
 import chirkle.android.data.lib.searchQuery
@@ -517,7 +518,14 @@ class RoomViewModel(
             }
                 .onSuccess {
                     selected = emptySet()
-                    toast = if (ordered.size == 1) app.getString(R.string.room_message_forwarded) else app.getString(R.string.room_messages_forwarded, ordered.size)
+                    // Into your saved messages (§16.8): said so.
+                    val saved = when (to) { is ForwardTo.ToRoom -> to.room.isSaved(me); is ForwardTo.ToUser -> to.user.id == me }
+                    toast = when {
+                        saved && ordered.size == 1 -> app.getString(R.string.room_message_saved)
+                        saved -> app.getString(R.string.room_messages_saved, ordered.size)
+                        ordered.size == 1 -> app.getString(R.string.room_message_forwarded)
+                        else -> app.getString(R.string.room_messages_forwarded, ordered.size)
+                    }
                     then(room)
                 }
                 .onFailure { toast = app.getString(R.string.room_couldnt_forward, reasonOf(it)) }
@@ -736,6 +744,7 @@ class RoomViewModel(
 
     private fun beginning(): String {
         val r = services.store.get().rooms[roomId] ?: return app.getString(R.string.room_beginning_of_the_room)
+        if (r.isSaved(me)) return app.getString(R.string.room_beginning_of_your_saved_messages)
         return if (r.isDm) app.getString(R.string.room_beginning_of_your_conversation_with, r.otherMember(me)?.name ?: app.getString(R.string.room_unknown)) else app.getString(R.string.room_beginning_of, r.name)
     }
 }

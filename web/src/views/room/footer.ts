@@ -4,7 +4,7 @@
 // the room are attached (§17.4). (In views/room.ts until REFACTOR item 53.)
 
 import { h } from "../../dom.ts";
-import { canPost, dmClosed, roomTitle } from "../../lib/rooms.ts";
+import { canPost, dmClosed, isSaved, roomTitle } from "../../lib/rooms.ts";
 import type { Room, User } from "../../lib/types.ts";
 import * as S from "../../strings/room-footer.ts";
 import type { Composer } from "./composer.ts";
@@ -92,7 +92,7 @@ export function createFooter({
         closedBanner.textContent = dmClosed(r, me());
         show(closedBanner);
       } else show(composer.el);
-      composer.setPlaceholder(S.message(roomTitle(r, me())));
+      composer.setPlaceholder(isSaved(r, me()) ? S.WRITE_A_NOTE_TO_YOURSELF : S.message(roomTitle(r, me())));
       // Entering a room (or switching to another one), you can just type. Not on touch screens: it would pop up the
       // keyboard over the messages you came to read.
       if (focusComposer && composing()) {

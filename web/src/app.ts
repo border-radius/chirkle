@@ -233,9 +233,9 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
   let lastPage = isAuthPage(here()) ? "/" : here();
   const onNavigate = (path: string) => {
     if (!isAuthPage(path)) lastPage = path;
-    // Who you are, at the sidebar's foot and in the app bar: lit while on your settings.
+    // Who you are, at the sidebar's foot (your saved messages, §16.8) and in the app bar (your settings): lit while there.
     for (const a of root.querySelectorAll("a.me-link")) {
-      if (path === "/me") a.setAttribute("aria-current", "page");
+      if (path === a.getAttribute("href")) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
     // Discover and Room groups (§46, §47): their sidebar buttons are lit while their page is open.

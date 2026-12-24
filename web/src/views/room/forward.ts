@@ -1,13 +1,14 @@
-// Forward dialog (§21.3): choose where messages go — a room, a DM, or someone you have no DM with yet (found by name).
+// Forward dialog (§21.3): choose where messages go — your saved messages (§16.8, always first), a room, a DM, or someone
+// you have no DM with yet (found by name).
 // A modal <dialog>: it keeps focus inside, Escape closes it, and focus goes back to where it was.
 //
 // A lazy chunk: the room view loads it when Forward is first chosen.
 
 import { h, uniqueId } from "../../dom.ts";
-import { otherMember, roomTitle, visibilityOf } from "../../lib/rooms.ts";
+import { isSaved, otherMember, roomTitle, visibilityOf } from "../../lib/rooms.ts";
 import type { Room, User } from "../../lib/types.ts";
 import * as S from "../../strings/room-forward.ts";
-import { type AvatarUrl, avatar } from "../../ui/avatar.ts";
+import { type AvatarUrl, avatar, savedAvatar } from "../../ui/avatar.ts";
 import { SEARCH_DEBOUNCE_MS } from "../../ui/user-search.ts";
 
 export type ForwardTo = { room: Room } | { user: User };
@@ -62,12 +63,20 @@ export function createForwardDialog(opts: {
   function show() {
     const q = input.value.trim().toLowerCase();
     const me = opts.me();
-    const rooms = opts.rooms().filter((r) => roomTitle(r, me).toLowerCase().includes(q));
+    // Your saved messages (§16.8) come first, also before they exist (picking them then makes them).
+    const all = opts.rooms();
+    const saved = all.find((r) => isSaved(r, me));
+    const ordered = saved ? [saved, ...all.filter((r) => r !== saved)] : all;
+    const rooms = ordered.filter((r) => roomTitle(r, me).toLowerCase().includes(q));
+    const savedNew =
+      me && !saved && S.SAVED_MESSAGES.toLowerCase().includes(q) ? [target(S.SAVED_MESSAGES, savedAvatar(24), { user: me })] : [];
     // Someone you already have a DM with is offered as that DM. Only DMs: sharing a private room with someone is no
     // way to reach them alone.
     const inDms = new Set(opts.rooms().map((r) => otherMember(r, me)?.id));
     const items = [
+      ...savedNew,
       ...rooms.map((r) => {
+        if (r === saved) return target(S.SAVED_MESSAGES, savedAvatar(24), { room: r });
         const other = otherMember(r, me);
         // A room's name after its "#" icon: its title, "#name", would say "#" twice. A private or Open Air room has
         // its lock or globe there, as in the sidebar and Jump to (§23, QA BUG-300).

@@ -30,7 +30,7 @@ the access rules and the sidebar. The same two fields later give private group r
 
 A custom route in `pb_hooks` (`routerAdd`, behind `$apis.requireAuth("users")`). Body: `{ "user": "<id>" }`.
 
-1. Reject a missing, unknown or own user id (400).
+1. Reject a missing or unknown user id (400). Your own id opens your saved messages (§16.8).
 2. Compute `dm_key` from the two sorted ids.
 3. If a room with that `dm_key` exists, return it (200).
 4. Otherwise create it (`kind: "dm"`, `members: [me, other]`, `created_by: me`) with `$app.save` and return it
@@ -137,3 +137,23 @@ users (§26) have it, and a user may set it on their own record (the profile doe
 - `GET /api/chat/users` returns `no_dms`, and messages expand `author.no_dms`: the "New message" search and the
   forward dialog leave such users out, and their author name has no **Message** menu. Adding them to a private room
   (§23) still finds them.
+
+## 16.8 Saved messages (a DM with yourself)
+
+Everyone has a place to keep notes and messages for later: a DM whose only member is you.
+
+- **Data:** `POST /api/chat/dms` with your own id gets or creates it: `kind: "dm"`, `members: [me]` (a relation keeps
+  no duplicates), `dm_key: "me:me"`. It needs nothing else on the server: the members-only rules (§16.3) keep it
+  yours, the inbox never lists your own messages, and nothing notifies you of them. `dmRefusal` lets it take your
+  messages even with `no_dms` on (§16.7). The account export (§43) names it "Saved messages".
+- **Clients:** `isSaved(room, me)` (web `lib/rooms.ts`, Android `Rooms.kt`, the console's `Room.IsSaved`): a DM whose
+  members are all you. Its title is **Saved messages**; on the web its picture is a bookmark on the accent (not your
+  avatar), the composer says "Write a note to yourself", and the beginning "Beginning of your saved messages".
+  `otherMember` returns you, so code that wants a DM's person still has one. It is listed with the DMs.
+- **Your name in the sidebar** (the row at its foot) opens your saved messages, creating them on the first click; it is
+  lit while they are open. Their **⋯** menu has **Profile settings** (to `/me`) and Jump to beginning; they can't be
+  closed: no Close conversation (nor the app's Hide room or the list's long press); ones closed before can be reopened.
+  The app bar's avatar (narrow screens) still goes to `/me`. In the Android app your avatar in the
+  room list's search pill opens them, and their menu has Profile settings the same way (ANDROID.md §108).
+- **Forward** (§21.3) always offers **Saved messages** first, also before they exist (picking them then creates
+  them). Forwarding there keeps you where you were and says "Saved to your saved messages." instead of going there.

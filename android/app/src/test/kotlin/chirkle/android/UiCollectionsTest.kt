@@ -91,7 +91,7 @@ class UiCollectionsTest {
         ui.waitFor("Nothing here yet. Upload images and videos")
         compose.onRoot().performTouchInput { swipeRight(startX = width * 0.1f, endX = width * 0.9f) }
         ui.waitGone("Nothing here yet. Upload images and videos")
-        ui.waitFor(hasContentDescription("Profile"))
+        ui.waitFor(hasContentDescription("Saved messages"))
     }
 
     @Test fun `a badge links to a public collection, which another user subscribes to and sees what is new`() {

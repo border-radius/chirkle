@@ -2,8 +2,8 @@
 // screen's text stays in its own chunk. Copy changes here; a translation would replace these.
 
 export const ROOMS = "Rooms";
-export const PROFILE_AND_SETTINGS = "Your profile and settings";
-export const profileAndSettings = (name: string) => `${name}, profile and settings`;
+export const SAVED_MESSAGES = "Saved messages";
+export const savedMessagesOf = (name: string) => `${name}, saved messages`;
 export const YOURE_READING_AS_A_GUEST_ONLY = "You're reading as a guest. Only Open Air rooms are listed.";
 export const LOG_IN = "Log in";
 export const SIGN_UP = "Sign up";

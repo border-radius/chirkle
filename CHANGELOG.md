@@ -4,6 +4,26 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.15.0 (2026-12-24)
+
+**Saved messages.** Everyone now has a conversation with themselves for notes and for keeping messages: a DM whose
+only member is you, listed with your direct messages as "Saved messages" with a bookmark icon.
+
+- **Your name at the bottom of the sidebar** now opens your saved messages (creating them the first time) instead of
+  your profile. Their **⋯** menu has **Profile settings**, which takes you to the profile page. They can't be closed,
+  so they are always one click away. On a narrow screen the avatar in the top bar still goes straight to your profile.
+- **Forward** always offers **Saved messages** first, even before you have opened them. Forwarding there keeps you
+  where you were and says "Saved to your saved messages."
+- Saved messages take your notes even if you have turned off direct messages, and nobody else can see them.
+
+For admins and the apps: `POST /api/chat/dms` with your own user id no longer returns 400. It returns your saved
+messages, a `kind: "dm"` room whose `members` is just you. The account export names it "Saved messages". The console
+client shows such a room as "Saved messages".
+
+**In the Android app** too: your avatar in the search bar opens your saved messages (it opened your profile), and
+their ⋯ menu has **Profile settings**. They show a bookmark where a conversation shows a face, the forward sheet lists
+them first (also before you have opened them), and forwarding there says "Saved to your saved messages."
+
 ## 0.14.3 (2026-12-24)
 
 On a server with no Open Air rooms, people without an account no longer land on an empty chat. The web app sends
