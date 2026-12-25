@@ -1,0 +1,6 @@
+Small fixes:
+• Files just under 1 MB show as "1 MB", not "1024 KB".
+• Telegram forwards with Windows line endings show their "Forwarded from" header properly.
+• People search bolds the whole match for letters like "İ".
+• @ suggestions stay in the right place when the cursor position is stale.
+• Messages with an unreadable date are grouped the same way as on the web.

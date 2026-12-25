@@ -49,7 +49,7 @@ export function attachmentName(m: { file_names?: Record<string, string> }, store
 
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  if (Math.round(n / 1024) < 1024) return `${Math.round(n / 1024)} KB`; // from 1023.5 KB "1 MB", never "1024 KB"
   return `${(n / 1024 / 1024).toFixed(1).replace(/\.0$/, "")} MB`;
 }
 

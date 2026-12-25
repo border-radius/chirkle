@@ -62,8 +62,10 @@ fun matchRange(text: String, query: String): IntRange? {
     if (query.isEmpty()) return null
     val lower = text.lowercase()
     if (lower.length != text.length) return null
-    val i = lower.indexOf(query.lowercase())
-    return if (i < 0) null else i until i + query.length
+    val q = query.lowercase()
+    val i = lower.indexOf(q)
+    // As long as the lower-cased query: "İ" is two characters lower-cased, and so is what it matches.
+    return if (i < 0) null else i until i + q.length
 }
 
 /** A link's site as its preview line shows it (web/src/views/room/messages.ts `siteOf`): its host without "www.". */

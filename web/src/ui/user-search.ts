@@ -106,7 +106,8 @@ export function createUserSearch(opts: {
     const lower = text.toLowerCase();
     const i = query && lower.length === text.length ? lower.indexOf(query.toLowerCase()) : -1;
     if (i < 0) return [text];
-    return [text.slice(0, i), h("b", {}, text.slice(i, i + query.length)), text.slice(i + query.length)];
+    const n = query.toLowerCase().length; // "İ" is two characters lower-cased, and so is what it matches
+    return [text.slice(0, i), h("b", {}, text.slice(i, i + n)), text.slice(i + n)];
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   let inflight: AbortController | null = null;

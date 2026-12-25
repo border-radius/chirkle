@@ -124,7 +124,7 @@ export const emptyForward = (m: Message): boolean => !!m.forwarded_from && !m.te
  * shows small like a forward's own header, and the rest. No such line: `header` is "".
  */
 export function forwardHeader(text: string): { header: string; body: string } {
-  const m = /^(↪ Forwarded from [^\n]+)(?:\n|$)/.exec(text);
+  const m = /^(↪ Forwarded from [^\r\n]+)(?:\r?\n|$)/.exec(text);
   return m ? { header: m[1]!, body: text.slice(m[0].length) } : { header: "", body: text };
 }
 

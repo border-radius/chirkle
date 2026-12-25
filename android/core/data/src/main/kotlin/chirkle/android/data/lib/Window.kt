@@ -73,7 +73,11 @@ fun MessageWindow.applyPage(page: List<Message>, kind: PageKind): Trimmed {
 /** Does [cur] start a new author group after [prev]? (another author, or a gap over 5 minutes) */
 fun startsGroup(prev: Message?, cur: Message): Boolean {
     if (prev == null || prev.author != cur.author) return true
-    return parsePb(cur.created) - parsePb(prev.created) > GROUP_GAP_MS
+    val a = parsePb(prev.created)
+    val b = parsePb(cur.created)
+    // An unreadable date is no gap (the web's NaN); subtracting Long.MIN_VALUE would overflow, differently each way.
+    if (a == Long.MIN_VALUE || b == Long.MIN_VALUE) return false
+    return b - a > GROUP_GAP_MS
 }
 
 /** The newest message the server has (not pending or failed): what read state and gap fill go by. */
@@ -103,7 +107,7 @@ fun quoteText(text: String, deleted: Boolean, files: Int): String {
 
 fun Quoted.line(): String = quoteText(text, deleted, files.size)
 
-private val FORWARD_HEADER = Regex("^(↪ Forwarded from [^\n]+)(?:\n|$)")
+private val FORWARD_HEADER = Regex("^(↪ Forwarded from [^\r\n]+)(?:\r?\n|$)")
 
 /**
  * A message's text split into the line the Telegram bridge puts above a forward ("↪ Forwarded from Bob", §26.4), which

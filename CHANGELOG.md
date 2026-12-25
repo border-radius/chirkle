@@ -4,6 +4,21 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.17.2 (2026-12-25)
+
+Small fixes found by a new set of 100 edge-case tests for the Android app's message, file and text helpers.
+
+- **Sizes just under 1 MB read "1 MB", not "1024 KB"** (web and Android): a file from 1023.5 KB up is shown in MB
+  in the attachment list and in the "larger than" note.
+- **Forwards from the Telegram bridge with Windows line endings** (web and Android): the "↪ Forwarded from …" line no
+  longer keeps a stray carriage return, so it shows as the forward's small header like the others.
+- **Bold letters in people search** (web and Android): a search for a letter that grows when lower-cased, like
+  Turkish "İ", now bolds the whole match instead of half of it.
+- **Android: "@" suggestions** no longer point at the wrong place in the text when the cursor position is stale
+  (past the end of the text).
+- **Android: message grouping** treats a message with a date it can't read as part of the group above it, as the web
+  does, instead of splitting or merging groups depending on which message's date is bad.
+
 ## 0.17.1 (2026-12-24)
 
 **Attachments stay in the composer when you switch rooms.** Files and collection items added to a message but not

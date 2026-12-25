@@ -54,7 +54,7 @@ fun isForeignContent(scheme: String?, authority: String?, ownPackage: String): B
 
 fun formatBytes(n: Long): String = when {
     n < 1024 -> "$n B"
-    n < 1024 * 1024 -> "${Math.round(n / 1024.0)} KB"
+    Math.round(n / 1024.0) < 1024 -> "${Math.round(n / 1024.0)} KB" // from 1023.5 KB "1 MB", never "1024 KB"
     else -> String.format(Locale.ROOT, "%.1f", n / 1024.0 / 1024.0).removeSuffix(".0") + " MB"
 }
 

@@ -29,7 +29,9 @@ data class MentionToken(val start: Int, val query: String)
 private val TYPING = Regex("""(?:^|[^A-Za-z0-9_@./])@([A-Za-z0-9_]{0,24})$""")
 
 fun mentionToken(text: String, caret: Int): MentionToken? {
-    val m = TYPING.find(text.substring(0, caret.coerceIn(0, text.length))) ?: return null
+    val end = caret.coerceIn(0, text.length)
+    val m = TYPING.find(text.substring(0, end)) ?: return null
     val q = m.groupValues[1]
-    return MentionToken(caret - q.length - 1, q.lowercase())
+    // From the clamped caret: a stale one past the end would put the "@" outside the text.
+    return MentionToken(end - q.length - 1, q.lowercase())
 }
