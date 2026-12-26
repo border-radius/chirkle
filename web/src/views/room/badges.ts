@@ -26,6 +26,8 @@ export interface RoomCollections {
   saveFile(m: Message, file: string, opener: HTMLElement): void;
   /** The picker: at most `max` items, which join the composer's tray. */
   pickItems(opener: HTMLElement, max: number): void;
+  /** Close the save menu or the picker, if open: the room is being left (parked). */
+  closeDialogs(): void;
 }
 
 export function createRoomCollections({ api, store, collections, scope, rerender, addItems, say }: RoomCollectionsHost): RoomCollections {
@@ -71,23 +73,38 @@ export function createRoomCollections({ api, store, collections, scope, rerender
     }
   }
 
-  const lazy = () => ({ ...chunkContext({ api, store, collections }), signal });
+  /** The save menu's and the picker's: aborted when the room goes away or is left (QA BUG-328). */
+  let dialogs: AbortController | null = null;
+  const dialogSignal = () => {
+    dialogs?.abort();
+    const ac = new AbortController();
+    dialogs = ac;
+    signal.addEventListener("abort", () => ac.abort(), { signal: ac.signal });
+    return ac.signal;
+  };
+  const lazy = (signal: AbortSignal) => ({ ...chunkContext({ api, store, collections }), signal });
   const failed = () => scope.active && say(S.COULDNT_OPEN_COLLECTIONS_CHECK_YOUR_CONNECTION);
 
   return {
     badge,
+    closeDialogs() {
+      dialogs?.abort();
+      dialogs = null;
+    },
     saveFile(m, file, opener) {
+      const open = dialogSignal();
       collectionChunk().then(
-        (c) => scope.active && void c.openSave({ ...lazy(), from: { message: m.forward_of || m.id, file }, opener }),
+        (c) => !open.aborted && void c.openSave({ ...lazy(open), from: { message: m.forward_of || m.id, file }, opener }),
         failed,
       );
     },
     pickItems(opener, max) {
+      const open = dialogSignal();
       collectionChunk().then(
         (c) =>
-          scope.active &&
+          !open.aborted &&
           void c.openPicker({
-            ...lazy(),
+            ...lazy(open),
             max,
             opener,
             onPick: (items) =>

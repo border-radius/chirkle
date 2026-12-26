@@ -193,7 +193,7 @@ export interface VoiceRecorderOptions {
   send: (file: File) => boolean;
   /** Where the focus goes when the dialog closes: the message box. */
   restoreFocus: () => void;
-  /** The room going away: the recording is thrown away and the microphone let go. */
+  /** The room going away or left (parked): the recording is thrown away and the microphone let go. */
   signal: AbortSignal;
 }
 

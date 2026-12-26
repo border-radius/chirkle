@@ -104,3 +104,52 @@ test("voice messages: Cancel and Escape send nothing (§48)", async ({ browser }
   expect(await messages(a).count()).toBe(before);
   await a.close();
 });
+
+test("voice messages: leaving the room with Back while recording closes the recorder and sends nothing (QA BUG-328)", async ({
+  browser,
+}) => {
+  const ada = await apiUser("Ada");
+  const here = await apiRoom(ada);
+  const there = await apiRoom(ada);
+  const a = await openRoom(browser, ada, there);
+  test.skip(!(await fakeMicrophone(a)), NO_RECORDER);
+  // In the app: Back then goes to the other room, which is kept, not loaded again.
+  await a.locator(`a[href="/r/${here.id}"]`).click();
+  await expect(a.locator(".kept:not([aria-hidden]) ol.messages")).toHaveAttribute("aria-busy", "false");
+  await a.locator(".kept:not([aria-hidden]) form.composer summary.attach").click();
+  await a.getByRole("button", { name: /^Record audio/ }).click();
+  const dialog = a.getByRole("dialog", { name: "Voice message" });
+  await dialog.getByRole("button", { name: "Start recording" }).click();
+  await expect(dialog.locator(".vr-now")).toHaveText("0:01", { timeout: 5000 });
+  await a.goBack();
+  await expect(a).toHaveURL(new RegExp(`/r/${there.id}$`));
+  // Before, the recorder stayed open (and recording) over the other room, and Send posted to the room left.
+  await expect(dialog).toBeHidden();
+  await a.waitForTimeout(500);
+  const sent = await a.evaluate(
+    async ([id, token]) =>
+      (await (await fetch(`/api/chat/rooms/${id}/messages?kind=latest`, { headers: { Authorization: token } })).json()).length,
+    [here.id, ada.token] as const,
+  );
+  expect(sent).toBe(0);
+  await a.close();
+});
+
+test("voice messages: the recorder opens once the connection is back, after failing offline (QA BUG-327)", async ({ browser }) => {
+  const ada = await apiUser("Ada");
+  const room = await apiRoom(ada);
+  const a = await openRoom(browser, ada, room);
+  test.skip(!(await fakeMicrophone(a)), NO_RECORDER);
+  const composer = a.locator(".kept:not([aria-hidden]) form.composer");
+  await a.context().setOffline(true);
+  await composer.locator("summary.attach").click();
+  await a.getByRole("button", { name: /^Record audio/ }).click();
+  await expect(composer.getByText("The recorder couldn't be opened.")).toBeVisible();
+  await a.context().setOffline(false);
+  // Before, the browser's failed import of the chunk stood until a reload: the same error, every time.
+  await composer.locator("summary.attach").click();
+  await a.getByRole("button", { name: /^Record audio/ }).click();
+  await expect(a.getByRole("dialog", { name: "Voice message" })).toBeVisible();
+  await expect(composer.getByText("The recorder couldn't be opened.")).toHaveCount(0);
+  await a.close();
+});

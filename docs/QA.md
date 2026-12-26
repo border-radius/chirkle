@@ -2922,3 +2922,92 @@ Tests, in that order: `user-search.test.ts`, `login.test.ts` (313 and 314), `app
 
 - The Telegram bridge, linked instances and the Go server had their suites run, but weren't read again. The app was
   tested under Robolectric, not on a phone.
+
+# QA pass 48 — heavy testing, 0.15–0.17 (saved messages, voice, kept attachments), 2026-12-27
+
+All the suites first, on 0.17.2 as it was: `npm run check` (unit + component 1013/1013, integration 606 with 6
+skipped, Go, the budgets), the Playwright e2e suite (106 passed, 1 skipped), the app's unit and Robolectric tests, and
+the console client's against a real server (one failure, see "Test fixed"). Then, on a fresh `bin/chirkle-server` with
+the production build and made-up people, in Chromium with a stand-in microphone (desktop 1100×720, phones at 320–412 px
+with touch, a tablet at 768): the API by hand (odd text lengths, NUL and bidi characters, spoofed authors, others'
+edits, odd page kinds, limits and searches, bad bodies; saved messages renamed, archived, made public, given members,
+hidden, invited to, pinned in, put in a group; a dozen people reacting to one message at the same moment, eight pins at
+once, an edit racing reactions), saved messages and Forward to them, a guest at every route on a server with no Open
+Air rooms and their way back after logging in, attachments kept in a room's composer through room switches past the
+kept rooms and through a send, sending offline, and the voice recorder: record, pause, send, Escape, the backdrop,
+offline, Back, and the player on every width. Numbering continues from BUG-326.
+
+| # | Severity | Area | Summary | Fix in | Status |
+|---|---|---|---|---|---|
+| BUG-327 | Medium | Web | A feature that loads on first use (the recorder, search, the emoji picker, Forward, the viewer, …) and failed to load offline kept failing once the connection was back, until a reload | web, app n/a (no chunks loaded on use) | Fixed |
+| BUG-328 | Medium | Web, voice | Back while recording left the recorder open, still recording, over the other room, and Send posted to the room left | web, app n/a (the recorder is a sheet of the room's screen: Back closes it) | Fixed |
+| BUG-329 | Low | Web, audio | On a phone, or beside the sidebar on a tablet, the audio player left its name 0–60 px: "Voice message" read "V…", or nothing at 320 px | web, app n/a (no time shown until played: the name keeps the row) | Fixed |
+
+## BUG-327 — A feature that failed to load offline stayed broken (Medium, Web)
+
+**Steps:** in a room, go offline, Attach › Record audio: "The recorder couldn't be opened." Come back online and try
+again. **Expected:** the recorder. **Actual:** the same error, every time, until the page was reloaded. The same for
+every lazy chunk first asked for offline: search, the emoji picker, Forward, the access dialog, the viewer and media
+grid, the collection pages, Discover, Room groups, the profile page. **Cause:** Chromium keeps a failed `import()` in
+its module map, so later imports of the chunk's URL fail at once without asking the network; the app's callers (and
+`warm.ts`) try again on the next use, which can't work. **Fix:** every lazy import goes through `lazyChunk`
+(`lib/chunk.ts`): after a failure it asks for the chunk at its URL with a `?retry=` query, another module to the
+browser, taking the URL from the error's message (Chromium's and Firefox's say it; without one, as in Safari, the
+failure stands as before). What a retry loads is kept, so a chunk runs once. The recorder's error also goes once it
+opens. Tests: `voice.spec.ts` "the recorder opens once the connection is back…" (fails without),
+`tests/unit/lib/chunk.test.ts`.
+
+## BUG-328 — The recorder stayed open over another room (Medium, Web)
+
+**Steps:** open room A from room B, start a voice message, press the browser's Back. **Expected:** the recorder closes,
+throwing the recording away, as leaving the room any other way does. **Actual:** room B showed under the recorder,
+still recording with the microphone on; Send posted the recording to room A, which you had left. Jump to (Ctrl+K) works over the
+recorder and leaves the room the same way; the collection picker and save menu had the same gap (seen in the code,
+not tried). **Cause:** a
+room left is kept (parked, §7.5), not torn down, and these closed only on teardown; `park()` closed the pickers,
+Forward and the access dialog only. **Fix:** `park()` also closes the recorder (`composer.closeRecorder`) and the
+collection dialogs (`closeDialogs` in `room/badges.ts`), also when their chunk is still loading. Test: `voice.spec.ts`
+"leaving the room with Back while recording…" (fails without); Jump to over the recorder was checked by hand
+after the fix.
+
+## BUG-329 — The audio player's name squeezed out (Low, Web)
+
+**Steps:** a voice message (or any audio file) on a phone. **Expected:** "Voice message" readable. **Actual:** the card
+is 22rem wide only where there is room; in a 265 px message column the play button, the time, 1× and the download link
+left the name 35 px ("…"), 0 px at 320 px, 56 px beside the sidebar at 768 px. **Fix:** the card's list item is a size
+container; narrower than 22rem, the name and time take the first row and the seek bar, speed and download the second
+(`attachments.css`): 98 px at 320, all of it from 360 px on. Test: `mobile.spec.ts` "on a phone, an audio player shows
+the whole of a voice message's name" (fails without).
+
+The budget: the critical path went from 74.26 KB to 74.91 KB of 75 KB (BUG-327's 35 wrapped imports and helper,
+BUG-329's container rules); not raised.
+
+## Test fixed
+
+- The console client's `TestFindingThings` failed in full runs (twice in a row here), never alone: Bob signed up before
+  Ada's 230 messages, so the room had 100+ unread for him, and when the counts came in before the test pressed Ctrl+K
+  the client rightly opened the room at its first unread (the needle), where "hay 229" isn't. Bob signs up after them
+  now. With it, the client's suite passes against the server.
+- `attachments.spec.ts` "an audio file's long name…" checked the one-row player at 390 px too (the time before the speed
+  button); BUG-329 puts the time over the speed and download buttons in a narrow card, so there it checks the time
+  stays inside the card.
+
+## Checked and fine
+
+- The API: blank and whitespace-only text refused, 2000 characters taken and 2001 refused, another's author or edit
+  refused, `created` not changeable, unknown page kinds and missing cursors a 400, searches with quotes and SQL as
+  text; saved messages can't be renamed, archived, made public, given members, invited to or added to through a
+  group, still take notes with DMs turned off, and nobody else can read them.
+- Twelve people reacting at the same moment, eight pins at once, an edit with five reactions: nothing lost.
+- Saved messages first in Forward, "Forwarded from" kept; a guest sent to the login page from every route and back to
+  the message link asked for after logging in.
+- Kept attachments: back after six other rooms (past the three kept views), gone after sending; sent offline, the
+  message keeps its file with "Not sent.", Retry and Discard.
+- The recorder lets go of the microphone on Send, Cancel, Escape and the backdrop; ten files and long names on a
+  360 px phone stay within the screen.
+
+## Not covered
+
+- Firefox and WebKit (not installed here; CI runs the new tests in both: WebKit skips the recorder's, having no
+  MediaRecorder). The app on a phone: its tests were run under Robolectric only. The Telegram bridge and linked
+  instances, again.

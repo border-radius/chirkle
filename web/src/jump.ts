@@ -3,6 +3,7 @@
 // keeps when each room and collection was last opened, for its "most recent first" (QA BUG-134).
 
 import type { Api } from "./api.ts";
+import { lazyChunk } from "./lib/chunk.ts";
 import { isSaved, otherMember, visibilityOf } from "./lib/rooms.ts";
 import { toPb } from "./lib/time.ts";
 import type { Room, User } from "./lib/types.ts";
@@ -51,7 +52,7 @@ export function startJumpTo(o: { api: Api; store: Store<AppState>; root: HTMLEle
 
   const toggle = () => {
     if (!switcher) early = "";
-    switcher ??= import("./views/switcher.ts").then(
+    switcher ??= lazyChunk(() => import("./views/switcher.ts")).then(
       (m) => {
         const s = m.createSwitcher({
           state: store.get,

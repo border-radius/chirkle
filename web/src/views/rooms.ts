@@ -8,6 +8,7 @@ import { errorMessage, reasonOf } from "../api.ts";
 import type { Ctx } from "../context.ts";
 import { clear, h, holdKeys, reconcile, typeInto, uniqueId } from "../dom.ts";
 import { brand, jumpButton } from "../header.ts";
+import { lazyChunk } from "../lib/chunk.ts";
 import { canManage, isAddress, isSaved, otherMember, roomTitle, VISIBILITY, visibilityOf } from "../lib/rooms.ts";
 import type { Collection, Room, User, Visibility } from "../lib/types.ts";
 import { HOVER_MS } from "../prefetch.ts";
@@ -63,7 +64,7 @@ export type RoomsCtx = Pick<Ctx, "api" | "store" | "sync" | "unread" | "actions"
 /** The forms' chunk (rooms-forms.ts) with its stylesheet in, once asked for. */
 let formsChunk: Promise<typeof import("./rooms-forms.ts")> | null = null;
 function formsReady(): Promise<typeof import("./rooms-forms.ts")> {
-  formsChunk ??= import("./rooms-forms.ts")
+  formsChunk ??= lazyChunk(() => import("./rooms-forms.ts"))
     .then(async (m) => {
       await m.loadStylesheet();
       return m;
@@ -235,7 +236,7 @@ export function createRoomsView({ api, store, sync, unread, actions, navigate, c
 
   /** The people search's chunk, with the forms' stylesheet that styles its card. A failed load is tried again next time. */
   function peopleSearch(): Promise<typeof import("../ui/user-search.ts")> {
-    searchChunk ??= Promise.all([import("../ui/user-search.ts"), formsReady()])
+    searchChunk ??= Promise.all([lazyChunk(() => import("../ui/user-search.ts")), formsReady()])
       .then(([m]) => m)
       .catch((e: unknown) => {
         searchChunk = null;

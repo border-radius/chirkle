@@ -255,3 +255,20 @@ test("on a phone, editing a message has Save and Cancel buttons, not the keys' h
   await expect(mine.locator(".body")).toHaveText("fixed");
   await expect(mine.locator(".edited")).toBeVisible();
 });
+
+test("on a phone, an audio player shows the whole of a voice message's name (QA BUG-329)", async ({ page }) => {
+  const ada = await apiUser("Ada");
+  const room = await apiRoom(ada);
+  await login(page, ada);
+  await page.getByRole("link", { name: room.name }).tap();
+  // Not a real recording: the name and the card's layout are what count (its length reads "–:––", wider than "0:02").
+  await attach(page, [{ name: "Voice message.weba", mimeType: "audio/webm", buffer: Buffer.alloc(2000) }]);
+  await page.locator(".kept:not([aria-hidden]) form.composer textarea").press("Enter");
+  const name = page.locator(".kept:not([aria-hidden]) .voice-player .vp-name").last();
+  await expect(name).toHaveText("Voice message");
+  // Before, the play button, the time, speed and download took the row: 65 of its 153 px ("V…"), 0 on a 320 px phone.
+  const fits = await name.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+  expect(fits).toBe(true);
+  const card = await page.locator(".kept:not([aria-hidden]) .voice-player").last().boundingBox();
+  expect(card!.x + card!.width).toBeLessThanOrEqual(390);
+});

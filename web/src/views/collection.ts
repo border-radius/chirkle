@@ -4,6 +4,7 @@
 
 import type { Ctx } from "../context.ts";
 import { clear, h } from "../dom.ts";
+import { lazyChunk } from "../lib/chunk.ts";
 import { formatFull, parsePb } from "../lib/time.ts";
 import type { View } from "../router.ts";
 import { createScope } from "../scope.ts";
@@ -13,7 +14,7 @@ import type * as Lazy from "./collection/lazy.ts";
 /** The chunk, loaded once (a failed load is tried again next time). */
 let chunk: Promise<typeof Lazy> | null = null;
 export function collectionChunk(): Promise<typeof Lazy> {
-  chunk ??= import("./collection/lazy.ts").catch((e: unknown) => {
+  chunk ??= lazyChunk(() => import("./collection/lazy.ts")).catch((e: unknown) => {
     chunk = null;
     throw e;
   });

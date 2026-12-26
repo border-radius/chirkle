@@ -659,8 +659,9 @@ test("attachments: an audio file's long name ends in … and keeps the player in
     });
     expect(box.overflows).toBe(false);
     expect(box.ellipsized).toBe(true);
-    // The time and the seek bar end before the speed button, inside the card.
-    expect(box.timeRight).toBeLessThanOrEqual(box.speedLeft);
+    // The seek bar ends before the speed button, and the time inside the card: beside the name in one row when there
+    // is room, over the speed and download buttons in a narrow card (QA BUG-329).
+    expect(box.timeRight).toBeLessThanOrEqual(width === 1100 ? box.speedLeft : box.right);
     expect(box.trackRight).toBeLessThanOrEqual(box.speedLeft);
     await expect(card.locator(".vp-name")).toHaveAttribute("title", long);
   }

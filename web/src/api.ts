@@ -2,6 +2,7 @@
 
 import type { AccountApi } from "./account-api.ts";
 import type { InviteApi } from "./invite-api.ts";
+import { lazyChunk } from "./lib/chunk.ts";
 import { type Cursor, PAGE_SIZE, type PageQuery } from "./lib/cursor.ts";
 import {
   type Badge,
@@ -575,8 +576,8 @@ export function createApi(client: PbClient): Api {
       me();
       return toUser(await wrap(users.authAt("/api/chat/password", { oldPassword, password })));
     },
-    account: () => import("./account-api.ts").then((m) => m.createAccountApi(pb, wrap)),
-    invites: () => import("./invite-api.ts").then((m) => m.createInviteApi(pb, wrap)),
+    account: () => lazyChunk(() => import("./account-api.ts")).then((m) => m.createAccountApi(pb, wrap)),
+    invites: () => lazyChunk(() => import("./invite-api.ts")).then((m) => m.createInviteApi(pb, wrap)),
     avatarUrl(user, size) {
       if (!user.avatar) return "";
       return pb.fileUrl("users", user.id, user.avatar, { thumb: `${size}x${size}` });

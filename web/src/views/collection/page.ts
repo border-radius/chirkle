@@ -2,6 +2,7 @@
 // is new since you last looked highlighted.
 
 import { h } from "../../dom.ts";
+import { lazyChunk } from "../../lib/chunk.ts";
 import type { CollectionItem, Message } from "../../lib/types.ts";
 import * as S from "../../strings/collection-page.ts";
 import { createActionMenu, type MenuItem } from "../../ui/menu.ts";
@@ -495,7 +496,7 @@ export async function mountCollection(root: HTMLElement, o: PageOptions): Promis
     const all = images();
     const p = pages;
     try {
-      const { openViewer } = await import("../room/viewer.ts");
+      const { openViewer } = await lazyChunk(() => import("../room/viewer.ts"));
       if (signal.aborted) return;
       await openViewer({
         images: all,

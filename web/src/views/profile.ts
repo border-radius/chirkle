@@ -8,6 +8,7 @@ import type { AccountApi, ExportStatus } from "../account-api.ts";
 import { ApiError, errorMessage } from "../api.ts";
 import type { Ctx } from "../context.ts";
 import { clear, h, uniqueId } from "../dom.ts";
+import { lazyChunk } from "../lib/chunk.ts";
 import { formatBytes } from "../lib/files.ts";
 import { prepareImage } from "../lib/image.ts";
 import { LIMITS, textLength } from "../lib/limits.ts";
@@ -581,7 +582,7 @@ export function createProfileView({ api, store, logOut, notify }: Pick<Ctx, "api
       renderPicture();
       showTheme();
       showSize();
-      void import("../notify.ts").then(
+      void lazyChunk(() => import("../notify.ts")).then(
         (m) => scope.active && notifyBox.replaceWith(m.notifySettings({ id: vid, onChange: notify, signal })),
         () => {},
       );

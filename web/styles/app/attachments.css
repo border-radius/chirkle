@@ -138,7 +138,10 @@
 /* An audio file's player (the message changes): a round play button, the name and time, a seek bar, a speed button and
    a download link, in one card. The <audio> under it is hidden. */
 .att-files li:has(> .voice-player) {
+  /* Its width is set (not its content's), so that it can be the player's container: see the end of the player. */
+  width: 22rem;
   max-width: 100%;
+  container: player / inline-size;
 }
 
 .voice-player {
@@ -314,6 +317,49 @@
 .vp-dl::before {
   width: 1rem;
   height: 1rem;
+}
+
+/* Narrower than designed (a phone, or beside the sidebar on a tablet): in one row the buttons left the name 0–60px, so
+   "Voice message" read "V…" or nothing (QA BUG-329). The name gets the first row, with the time; the seek bar, speed
+   and download the second. */
+@container player (width < 22rem) {
+  .voice-player {
+    display: grid;
+    grid-template: "play name name time" auto "play track speed dl" auto / auto minmax(0, 1fr) auto auto;
+    gap: 0.125rem 0.5rem;
+    align-items: center;
+  }
+
+  .vp-main,
+  .vp-top {
+    display: contents;
+  }
+
+  .vp-play {
+    grid-area: play;
+  }
+
+  .vp-name {
+    grid-area: name;
+  }
+
+  .vp-time {
+    grid-area: time;
+    justify-self: end;
+  }
+
+  .vp-track {
+    grid-area: track;
+  }
+
+  .vp-speed {
+    grid-area: speed;
+  }
+
+  .vp-dl {
+    grid-area: dl;
+    justify-self: end;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -5,6 +5,7 @@
 // Ctrl+/ (⌘/) anywhere in the room focuses it, which a key badge says while it isn't focused (§7.6).
 
 import { h } from "../../dom.ts";
+import { lazyChunk } from "../../lib/chunk.ts";
 import { checkFiles, formatBytes, isVideo } from "../../lib/files.ts";
 import { LIMITS, textLength } from "../../lib/limits.ts";
 import type { LocalFile } from "../../lib/types.ts";
@@ -50,7 +51,7 @@ const previewable = (f: File) => f.type.startsWith("image/") && f.type !== "imag
  */
 async function prepareImages(files: readonly File[]): Promise<File[]> {
   if (!files.some(previewable)) return [...files];
-  const prepareImage = await import("../../lib/image.ts").then(
+  const prepareImage = await lazyChunk(() => import("../../lib/image.ts")).then(
     (m) => m.prepareImage,
     () => null,
   );
@@ -104,6 +105,8 @@ export interface Composer {
   setFiles(files: readonly LocalFile[]): void;
   /** Show who and what the next message replies to (§19), or nothing. */
   setReply(reply: { name: string; text: string } | null): void;
+  /** Close the voice recorder, if open (or opening), throwing its recording away: the room is being left. */
+  closeRecorder(): void;
 }
 
 export function createComposer(opts: {
@@ -225,17 +228,30 @@ export function createComposer(opts: {
    * being written); the text typed and the files in the tray stay.
    */
   function openRecorder() {
-    import("./voice.ts").then(
-      (m) =>
+    closeRecorder();
+    const ac = new AbortController();
+    recorder = ac;
+    signal.addEventListener("abort", () => ac.abort(), { signal: ac.signal });
+    lazyChunk(() => import("./voice.ts")).then(
+      (m) => {
+        // It opens this time: the last time's failure no longer stands (BUG-327).
+        if (trayError.textContent === S.COULDNT_OPEN_THE_RECORDER) trayError.textContent = "";
         void m.openVoiceRecorder({
           send: (file) => opts.onSend("", [{ file, url: "" }]),
           restoreFocus: () => textarea.focus(),
-          signal,
-        }),
+          signal: ac.signal,
+        });
+      },
       () => {
         if (!signal.aborted) trayError.textContent = S.COULDNT_OPEN_THE_RECORDER;
       },
     );
+  }
+  /** The recorder open (or opening): aborted when the room goes away or is left (parked, QA BUG-328). */
+  let recorder: AbortController | null = null;
+  function closeRecorder() {
+    recorder?.abort();
+    recorder = null;
   }
   const attach =
     attachMenu?.el ??
@@ -505,6 +521,7 @@ export function createComposer(opts: {
     addFiles,
     addItems,
     setFiles,
+    closeRecorder,
     text: () => textarea.value,
     setText(text) {
       textarea.value = text;

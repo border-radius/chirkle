@@ -31,7 +31,7 @@ func TestFindingThings(t *testing.T) {
 		}
 		return c
 	}
-	ada, bob := signUp("Ada"), signUp("Bob")
+	ada := signUp("Ada")
 	room, err := ada.CreateRoom(ctx, "far-"+tag, "public")
 	if err != nil {
 		t.Fatal(err)
@@ -45,6 +45,10 @@ func TestFindingThings(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// Bob signs up after them: what came before his signup isn't unread for him, so the room opens at the latest.
+	// Signed up before, he had 100+ unread there, and the room opened at the needle whenever the counts were in before
+	// Ctrl+K was pressed (a busy machine): "hay 229" never showed.
+	bob := signUp("Bob")
 	mine, err := bob.CreateRoom(ctx, "mine-"+tag, "public")
 	if err != nil {
 		t.Fatal(err)

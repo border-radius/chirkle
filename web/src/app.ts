@@ -14,6 +14,7 @@ import { createGroups } from "./groups.ts";
 import { createHeader } from "./header.ts";
 import { startJumpTo } from "./jump.ts";
 import { lazyView } from "./lazy.ts";
+import { lazyChunk } from "./lib/chunk.ts";
 import { roomTitle } from "./lib/rooms.ts";
 import { formatTime, parsePb } from "./lib/time.ts";
 import type { User } from "./lib/types.ts";
@@ -204,7 +205,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
     } catch {
       return;
     }
-    const loading = import("./notify.ts").then(
+    const loading = lazyChunk(() => import("./notify.ts")).then(
       (m) => m.startNotify({ api, store, title: roomTitle, navigate: (path) => router.navigate(path) }),
       () => {
         if (notify === loading) notify = null; // tried again next time
@@ -347,7 +348,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
         stop = new AbortController();
         const { signal } = stop;
         el.replaceChildren(h("p", { class: "empty", role: "status" }, S.LOADING));
-        import("./views/inbox.ts").then(
+        lazyChunk(() => import("./views/inbox.ts")).then(
           (m) =>
             void (
               !signal.aborted &&
@@ -378,7 +379,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
   /** The login and signup page (a lazy chunk), started at once for someone not signed in: it is what they may want first. */
   let loginChunk: Promise<typeof import("./views/login.ts")> | null = null;
   const loadLogin = () => {
-    loginChunk ??= import("./views/login.ts").catch((e: unknown) => {
+    loginChunk ??= lazyChunk(() => import("./views/login.ts")).catch((e: unknown) => {
       loginChunk = null;
       throw e;
     });
@@ -407,7 +408,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
     lazyView(
       // Shown once its stylesheet is in (all of Settings' styles are in it), so never unstyled.
       () =>
-        import("./views/profile.ts").then(async (m) => {
+        lazyChunk(() => import("./views/profile.ts")).then(async (m) => {
           await m.loadStylesheet();
           return m.createProfileView(ctx);
         }),
@@ -415,12 +416,12 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
     );
   /** An invite link's page (§44, a lazy chunk). */
   const invitePage = () =>
-    lazyView(() => import("./views/invite.ts").then((m) => m.createInviteView(ctx)), S.COULDNT_OPEN_THIS_PAGE_CHECK_YOUR);
+    lazyView(() => lazyChunk(() => import("./views/invite.ts")).then((m) => m.createInviteView(ctx)), S.COULDNT_OPEN_THIS_PAGE_CHECK_YOUR);
   /** Discover collections (§46) and Room groups (§47): lazy chunks, shown once their stylesheet is in. */
   const discoverPage = () =>
     lazyView(
       () =>
-        import("./views/discover.ts").then(async (m) => {
+        lazyChunk(() => import("./views/discover.ts")).then(async (m) => {
           await m.loadStylesheet();
           return m.createDiscoverView(ctx);
         }),
@@ -429,7 +430,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
   const groupsPage = () =>
     lazyView(
       () =>
-        import("./views/groups.ts").then(async (m) => {
+        lazyChunk(() => import("./views/groups.ts")).then(async (m) => {
           await m.loadStylesheet();
           return m.createGroupsView(ctx);
         }),
@@ -437,7 +438,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
     );
   /** A room group's invite link (§47.3), a lazy chunk with the room invite page. */
   const joinPage = () =>
-    lazyView(() => import("./views/invite.ts").then((m) => m.createJoinView(ctx)), S.COULDNT_OPEN_THIS_PAGE_CHECK_YOUR);
+    lazyView(() => lazyChunk(() => import("./views/invite.ts")).then((m) => m.createJoinView(ctx)), S.COULDNT_OPEN_THIS_PAGE_CHECK_YOUR);
   /** A guest's list is the Open Air rooms: loaded and empty, the server has none. */
   function noOpenAir() {
     const s = store.get();

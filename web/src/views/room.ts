@@ -11,6 +11,7 @@
 import { errorMessage, reasonOf } from "../api.ts";
 import type { Ctx } from "../context.ts";
 import { clear, h, holdKeys, typeInto, uniqueId } from "../dom.ts";
+import { lazyChunk } from "../lib/chunk.ts";
 import { PAGE_SIZE } from "../lib/cursor.ts";
 import { emptyForward } from "../lib/messages.ts";
 import { canManage, canPin, canPost, dmClosed, isDm, isSaved, otherMember, pinsOf, roomTitle } from "../lib/rooms.ts";
@@ -138,7 +139,7 @@ export function createRoomView({
     if (pinBar || pinBarLoading) return;
     pinBarLoading = true;
     try {
-      const { createPinBar, loadStylesheet } = await import("./room/pins.ts");
+      const { createPinBar, loadStylesheet } = await lazyChunk(() => import("./room/pins.ts"));
       await loadStylesheet();
       if (!scope.active) return;
       pinBar = createPinBar({
@@ -169,7 +170,7 @@ export function createRoomView({
   let accessDialog: AccessDialog | null = null;
   async function openAccess() {
     try {
-      const { createAccessDialog } = await import("./room/access.ts");
+      const { createAccessDialog } = await lazyChunk(() => import("./room/access.ts"));
       if (!scope.active) return;
       accessDialog ??= newAccessDialog(createAccessDialog);
       let r = room();
@@ -430,16 +431,30 @@ export function createRoomView({
   warmOn(
     shell,
     [
-      [".emoji-button, .actions .react, .reactions .add-reaction", () => import("../ui/emoji-picker.ts").then((m) => m.loadStylesheet())],
-      [".search-toggle.i-search", () => import("./room/search.ts").then((m) => m.loadStylesheet())],
+      [
+        ".emoji-button, .actions .react, .reactions .add-reaction",
+        () => lazyChunk(() => import("../ui/emoji-picker.ts")).then((m) => m.loadStylesheet()),
+      ],
+      [".search-toggle.i-search", () => lazyChunk(() => import("./room/search.ts")).then((m) => m.loadStylesheet())],
       [
         ".search-toggle.i-media",
-        () => Promise.all([import("./room/gallery.ts"), import("./room/media.ts").then((m) => m.loadStylesheet())]),
+        () =>
+          Promise.all([
+            lazyChunk(() => import("./room/gallery.ts")),
+            lazyChunk(() => import("./room/media.ts")).then((m) => m.loadStylesheet()),
+          ]),
       ],
-      ["a.att-tile", () => Promise.all([import("./room/gallery.ts"), import("./room/viewer.ts").then((m) => m.loadStylesheet())])],
-      [".room-members", () => import("./room/access.ts")],
-      [".actions .forward, .selection-bar .i-fwd", () => import("./room/forward.ts")],
-      [".actions .select", () => import("./room/selection.ts").then((m) => m.loadStylesheet())],
+      [
+        "a.att-tile",
+        () =>
+          Promise.all([
+            lazyChunk(() => import("./room/gallery.ts")),
+            lazyChunk(() => import("./room/viewer.ts")).then((m) => m.loadStylesheet()),
+          ]),
+      ],
+      [".room-members", () => lazyChunk(() => import("./room/access.ts"))],
+      [".actions .forward, .selection-bar .i-fwd", () => lazyChunk(() => import("./room/forward.ts"))],
+      [".actions .select", () => lazyChunk(() => import("./room/selection.ts")).then((m) => m.loadStylesheet())],
     ],
     signal,
   );
@@ -450,7 +465,7 @@ export function createRoomView({
    */
   let gallery: Gallery | null = null;
   const loadGallery = () =>
-    import("./room/gallery.ts").then((m) => {
+    lazyChunk(() => import("./room/gallery.ts")).then((m) => {
       if (scope.active) gallery ??= newGallery(m.createGallery);
       return gallery;
     });
@@ -495,7 +510,7 @@ export function createRoomView({
     const loading = selectAfterLoad !== null;
     selectAfterLoad = id;
     if (loading) return;
-    import("./room/selection.ts")
+    lazyChunk(() => import("./room/selection.ts"))
       .then(async (m) => {
         await m.loadStylesheet();
         if (scope.active) selection ??= newSelection(m.createSelection);
@@ -514,7 +529,7 @@ export function createRoomView({
     forwarding = ids;
     pickers.close();
     try {
-      const { createForwardDialog } = await import("./room/forward.ts");
+      const { createForwardDialog } = await lazyChunk(() => import("./room/forward.ts"));
       if (!scope.active || forwarding !== ids) return;
       if (!forwardDialog) {
         forwardDialog = newForwardDialog(createForwardDialog);
@@ -735,7 +750,7 @@ export function createRoomView({
     // While the chunk loads: what is typed meanwhile, for the field once it shows, as Jump to keeps it (QA BUG-243).
     const held = holdKeys(signal);
     try {
-      const { createSearch, loadStylesheet } = await import("./room/search.ts");
+      const { createSearch, loadStylesheet } = await lazyChunk(() => import("./room/search.ts"));
       await loadStylesheet();
       const toggle = shell.querySelector<HTMLElement>(".search-toggle");
       if (!scope.active || search) return; // opened meanwhile (it has focus)
@@ -942,6 +957,9 @@ export function createRoomView({
       pickers.close();
       forwardDialog?.close();
       accessDialog?.close();
+      // Left with Back or Jump to while one was open: it would stay over the next room, and act on this one (BUG-328).
+      composer.closeRecorder();
+      colls.closeDialogs();
       ctl.park();
     },
     resume() {

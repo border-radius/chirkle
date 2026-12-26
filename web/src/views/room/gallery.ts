@@ -3,6 +3,7 @@
 // (In views/room.ts until REFACTOR item 53.)
 
 import type { Api } from "../../api.ts";
+import { lazyChunk } from "../../lib/chunk.ts";
 import { newer, older, PAGE_SIZE, withFiles } from "../../lib/cursor.ts";
 import { attachmentName, isMedia, isVideo } from "../../lib/files.ts";
 import type { MessageWindow } from "../../lib/messages.ts";
@@ -65,7 +66,7 @@ export function createGallery({ api, roomId, room, win, goTo, saveFile, signedIn
     const id = roomId();
     const start = images.findIndex((i) => i.message.id === m.id && i.file === file);
     try {
-      const { openViewer } = await import("./viewer.ts");
+      const { openViewer } = await lazyChunk(() => import("./viewer.ts"));
       if (!scope.active) return;
       await openViewer({
         images,
@@ -96,7 +97,7 @@ export function createGallery({ api, roomId, room, win, goTo, saveFile, signedIn
   return {
     view,
     openGrid() {
-      import("./media.ts").then(
+      lazyChunk(() => import("./media.ts")).then(
         (g) =>
           scope.active &&
           g.openMedia({

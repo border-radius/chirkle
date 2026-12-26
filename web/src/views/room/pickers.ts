@@ -3,6 +3,7 @@
 // (In views/room.ts until REFACTOR item 53.)
 
 import type { Api } from "../../api.ts";
+import { lazyChunk } from "../../lib/chunk.ts";
 import type { Scope } from "../../scope.ts";
 import * as S from "../../strings/room-pickers.ts";
 import { avatar } from "../../ui/avatar.ts";
@@ -55,7 +56,7 @@ export function createPickers({
     async open(opener, req, to = "") {
       reactingTo = to;
       try {
-        const { createEmojiPicker, loadStylesheet } = await import("../../ui/emoji-picker.ts");
+        const { createEmojiPicker, loadStylesheet } = await lazyChunk(() => import("../../ui/emoji-picker.ts"));
         await loadStylesheet();
         if (!scope.active || !opener.isConnected) return;
         if (!picker) {
@@ -71,7 +72,7 @@ export function createPickers({
       picker?.close();
     },
     suggestEmoji(textarea) {
-      suggest ??= import("../../ui/emoji-picker.ts").then(
+      suggest ??= lazyChunk(() => import("../../ui/emoji-picker.ts")).then(
         async ({ createEmojiSuggest, loadStylesheet }) => {
           await loadStylesheet();
           if (!scope.active) return;
@@ -86,7 +87,7 @@ export function createPickers({
     suggestPeople(textarea) {
       if (people) return;
       people = true;
-      void import("../../ui/mention-suggest.ts").then(
+      void lazyChunk(() => import("../../ui/mention-suggest.ts")).then(
         ({ createMentionSuggest }) =>
           scope.active &&
           createMentionSuggest({ api, textarea, room: roomId, avatar: (u) => avatar(u, 24, api.avatarUrl), signal }).update(),

@@ -1,0 +1,1 @@
+No changes to the app in this version. Web app fixes: features that failed to load while offline work again once back online; leaving a room while recording a voice message throws the recording away instead of sending it there; audio players show their name on narrow screens.

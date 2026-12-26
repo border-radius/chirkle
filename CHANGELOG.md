@@ -4,6 +4,26 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.17.3 (2026-12-26)
+
+Fixes in the web app, found by a round of heavy testing of saved messages, voice messages and kept attachments.
+
+- **Features that failed to load while offline work again once you're back online.** Parts of the web app load the
+  first time you use them: the voice recorder, message search, the emoji picker, Forward, the image viewer and media
+  grid, collections, Discover, Room groups and the profile page. If that first try happened without a connection, the
+  browser remembered the failure, and the feature kept saying it couldn't open until you reloaded the page. Now the
+  next try after the connection is back works. The recorder's "couldn't be opened" note also goes away once it opens.
+- **Leaving a room while recording a voice message throws the recording away.** Pressing the browser's Back button
+  (or using Jump to) while recording used to leave the recorder open over the next room, still recording, and
+  pressing Send there posted the recording to the room you had left. The recorder now closes and lets go of the
+  microphone, as Cancel does. The "From collection" picker and the save menu close too when you leave the room.
+- **Audio players fit narrow screens.** On a phone, or on a tablet next to the sidebar, the player had so little room
+  left for its name that "Voice message" showed as "V…" or not at all. When the player is narrow, the name and length
+  now take the first line, and the seek bar, speed and download button the second.
+
+For admins and the apps: nothing changes on the server, in the API, in the Android app or in the console client. The
+web app's critical path grows from 74.3 KB to 74.9 KB (of its 75 KB budget).
+
 ## 0.17.2 (2026-12-25)
 
 Small fixes found by a new set of 100 edge-case tests for the Android app's message, file and text helpers.
