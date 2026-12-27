@@ -62,3 +62,4 @@ Each section is a file of its own in [`design/`](design/), named by its number: 
 | §46 | [Discover collections (2026-12-07)](design/46-discover-collections.md) |
 | §47 | [Room groups (2026-12-07)](design/47-room-groups.md) |
 | §48 | [Voice messages (2026-12-24)](design/48-voice-messages.md) |
+| §49 | [Reported messages (2026-12-28)](design/49-reported-messages.md) |

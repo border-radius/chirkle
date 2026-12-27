@@ -2379,3 +2379,21 @@ The web records voice messages since 0.16.0 (DESIGN.md §48); the app records th
 - Tests: `UiVoiceTest` (a stand-in `VoiceRecording` through `VoiceRecorders.factory`: Start, Pause, Resume, Send with the
   draft kept; Cancel sends nothing and deletes the file; a refused permission, answered through Robolectric's
   `lastRequestedPermission`; the player's name), `HelpersTest` (`isVoiceMessage`).
+
+## 110. Reported messages (2026-12-28, 0.18.0)
+
+Anyone reports someone else's message to the moderators, who see it in Mentions & replies (DESIGN.md §49), on the web
+and in the app alike:
+
+- **Report…** (`ChirkleIcons.Flag`, the web's `.i-flag`) is last in the message sheet (after a moderator's Ban), for someone else's
+  message that is sent and not deleted nor a service message. A dialog, "Report message", asks "Report this message to
+  the moderators? Why:" with Spam, Abuse and Other (`TextButton`s) and Cancel. Picking one calls
+  `ChirkleApi.report` (`POST /api/chat/reports`) and the snackbar says "Reported. The moderators will take a look." or
+  why not (`RoomViewModel.report`).
+- **A moderator's Mentions & replies** has a row per reported message (`InboxItem.report`, `InboxReport`): "Cleo and 13
+  others reported a message by Bob in #general" (`inboxWhat`, plurals; "in a direct message" for a DM), then
+  "14 people reported this message · Spam 12 · Abuse 1 · Other 1" in the error colour (`inboxReported`) and the
+  message as the report kept it. It opens the message when its room is one you can open (`report.open`); a DM's opens
+  nothing. **Dismiss** on the row (`ChirkleApi.dismissReports`) takes it away; one that fails says so under the list.
+- Tests: `UiModeratorsTest` (Report from the sheet with a reason; a moderator's row with the count and reasons, and
+  Dismiss), `AnswersTest` (the report row in the inbox example).

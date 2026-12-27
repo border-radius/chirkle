@@ -396,6 +396,7 @@ func (a *App) gotInbox(m inboxLoaded) {
 			text = fmt.Sprintf("[%d file(s)]", it.Message.Files)
 		}
 		var label string
+		var do func() tea.Cmd
 		switch it.Kind {
 		case "mention":
 			label = "@ " + a.st.Bold.Render(who) + a.st.Muted.Render(where) + ": " + text
@@ -403,6 +404,16 @@ func (a *App) gotInbox(m inboxLoaded) {
 			label = "↳ " + a.st.Bold.Render(who) + a.st.Muted.Render(" replied"+where) + ": " + text
 		case "reaction":
 			label = render.Clean(it.Emoji) + " " + a.st.Bold.Render(who) + a.st.Muted.Render(" reacted"+where) + ": " + text
+		case "report":
+			if it.Report == nil {
+				continue
+			}
+			label = "⚑ " + a.st.Bold.Render(who) + a.st.Muted.Render(reportWhat(it.Report, where)) + ": " + text
+			if !it.Report.Open {
+				// A room I can't open (a DM): the row is all there is.
+				msg := "That room isn't yours to open: what was reported is in the row"
+				do = func() tea.Cmd { return a.say(msg) }
+			}
 		default:
 			continue
 		}
@@ -411,8 +422,11 @@ func (a *App) gotInbox(m inboxLoaded) {
 		} else {
 			label = "  " + label
 		}
-		room, id, created := it.Room, it.Message.ID, it.Message.Created
-		b.items = append(b.items, listItem{label: label, dim: it.Read, do: func() tea.Cmd { return a.goTo(room, id, created) }})
+		if do == nil {
+			room, id, created := it.Room, it.Message.ID, it.Message.Created
+			do = func() tea.Cmd { return a.goTo(room, id, created) }
+		}
+		b.items = append(b.items, listItem{label: label, dim: it.Read, do: do})
 	}
 	if len(b.items) == 0 {
 		b.note = "Nothing yet: mentions of you, replies to you and reactions to yours come here"
@@ -704,3 +718,29 @@ func (a *App) jumpMatches() []*api.Room {
 }
 
 func now() string { return time.Now().UTC().Format("2006-01-02 15:04:05.000Z") }
+
+// reportWhat is what a report row says after its reporter (DESIGN.md §49): " and 13 others reported Bob's message in
+// #room (spam 12, abuse 1)".
+func reportWhat(r *api.InboxReport, where string) string {
+	if r.DM {
+		where = " in a direct message"
+	}
+	out := ""
+	switch n := r.Count - 1; {
+	case n == 1:
+		out = " and 1 other"
+	case n > 1:
+		out = fmt.Sprintf(" and %d others", n)
+	}
+	out += " reported " + render.OneLine(r.Author.Name) + "'s message" + where
+	var why []string
+	for _, k := range []string{"spam", "abuse", "other"} {
+		if n := r.Reasons[k]; n > 0 {
+			why = append(why, fmt.Sprintf("%s %d", k, n))
+		}
+	}
+	if len(why) > 0 {
+		out += " (" + strings.Join(why, ", ") + ")"
+	}
+	return out
+}

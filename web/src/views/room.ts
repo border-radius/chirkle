@@ -262,6 +262,11 @@ export function createRoomView({
     onSaveEdit: (id, text) => void saveEdit(id, text),
     onCancelEdit: () => composer.focus(),
     onDelete: (id) => void doDelete(id),
+    reportable: (m) => {
+      const mine = me();
+      return !!mine && !!m.author && m.author !== mine.id && !m.deleted && !m.status;
+    },
+    onReport: (id, reason) => void report(id, reason),
     onRetrySend: (id) => void now(() => ctl.retrySend(id)),
     onDiscard: (id) => now(() => ctl.discard(id)),
     fileUrl: api.fileUrl,
@@ -687,6 +692,16 @@ export function createRoomView({
       if (scope.active) navigate(`/r/${dm.id}`);
     } catch (e) {
       if (scope.active) say(S.couldntOpenThatConversation(errorMessage(e)));
+    }
+  }
+
+  /** Report a message to the moderators (§49). */
+  async function report(id: string, reason: "spam" | "abuse" | "other") {
+    try {
+      await api.report(id, reason);
+      if (scope.active) say(S.REPORTED_THE_MODERATORS_WILL_LOOK);
+    } catch (e) {
+      if (scope.active) say(S.couldntReport(errorMessage(e)));
     }
   }
 

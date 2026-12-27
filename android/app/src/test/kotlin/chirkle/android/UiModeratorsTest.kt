@@ -91,6 +91,43 @@ class UiModeratorsTest {
         ui.until { !m.api.isBanned(a.user.id) }
     }
 
+    @Test fun `anyone reports someone else's message, asked why (DESIGN md 49)`() {
+        val a = newUser("au-${uniq()}")
+        val room = runBlocking { a.api.createRoom("rp-${uniq()}") }
+        val msg = runBlocking { a.api.send(NewMessage(newId(), room.id, "follow me for prizes")) }
+        val m = newModerator()
+        val b = newUser("rep-${uniq()}")
+        ui.signedIn(b)
+        ui.openRoom(room.name)
+        longPress("follow me for prizes")
+        compose.onNodeWithText("Report…").performClick()
+        ui.waitFor("Report this message to the moderators? Why:")
+        compose.onNodeWithText("Spam").performClick()
+        ui.waitFor("Reported. The moderators will take a look.")
+        ui.until { m.api.inbox().items.any { it.kind == "report" && it.message.id == msg.id && it.report?.reasons?.get("spam") == 1 } }
+    }
+
+    @Test fun `a moderator sees how many reported a message in Mentions and replies, and dismisses it (DESIGN md 49)`() {
+        val a = newUser("au-${uniq()}")
+        val room = runBlocking { a.api.createRoom("rq-${uniq()}") }
+        val msg = runBlocking { a.api.send(NewMessage(newId(), room.id, "cheap followers here")) }
+        val m = newModerator()
+        val b = newUser("r1-${uniq()}")
+        val c = newUser("r2-${uniq()}")
+        runBlocking {
+            b.api.report(msg.id, "spam")
+            c.api.report(msg.id, "abuse")
+        }
+        ui.signedIn(m)
+        ui.waitFor("Mentions & replies")
+        compose.onNodeWithText("Mentions & replies").performClick()
+        ui.waitFor("${c.user.name} and 1 other reported a message by ${a.user.name} in #${room.name}")
+        ui.waitFor("2 people reported this message · Spam 1 · Abuse 1")
+        compose.onNodeWithText("Dismiss").performClick()
+        ui.until { m.api.inbox().items.none { it.kind == "report" && it.message.id == msg.id } }
+        compose.waitUntil(15_000) { compose.onAllNodes(hasText("cheap followers here")).fetchSemanticsNodes().isEmpty() }
+    }
+
     /** Tap an author's name (the clickable one: not the DM title it opens). */
     private fun tapName(name: String) {
         ui.waitFor(name)

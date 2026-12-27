@@ -1,5 +1,6 @@
 // "Mentions & replies" (§41), /inbox, next to the room list: the messages that mention you, the replies to your
-// messages and the reactions to them, newest first, each a link to it in its room. What you hadn't seen is marked (not
+// messages and the reactions to them, newest first, each a link to it in its room; for a moderator, the messages
+// people reported (§49), each once with how many reported it and why, and a Dismiss button. What you hadn't seen is marked (not
 // a mention or reply you have read in its room), and opening the page sees it. New ones come in at the top while it is open.
 //
 // A lazy chunk with its own stylesheet (styles/inbox.css), like the media grid (§30.2): app.ts import()s it for the
@@ -49,6 +50,10 @@ function loadStylesheet(): Promise<void> {
 /** What a row says happened, after who did it. */
 function what(item: InboxItem, room: string): string {
   const where = room ? S.inRoom(room) : "";
+  if (item.report) {
+    const at = item.report.dm ? S.IN_A_DIRECT_MESSAGE : where;
+    return S.reported(item.report.count - 1, item.report.author.name, at);
+  }
   if (item.kind === "reaction") return S.reactedToYourMessage(item.emoji, where);
   return item.kind === "reply" ? S.repliedToYou(where) : S.mentionedYou(where);
 }
@@ -95,11 +100,64 @@ export async function mountInbox(root: HTMLElement, o: InboxOptions): Promise<vo
 
   const fetchPage = (before = "") => api.request<Page>("/api/chat/inbox", { query: before ? { before } : {}, signal });
 
+  /** A moderator dismisses a reported message (§49): its row goes, here and in every moderator's inbox. */
+  async function dismiss(item: InboxItem, button: HTMLButtonElement) {
+    button.disabled = true;
+    try {
+      await api.dismissReports(item.message.id);
+      if (signal.aborted) return;
+      gone.add(item.id);
+      shown = shown.filter((i) => i.id !== item.id);
+      render();
+      status.textContent = S.DISMISSED;
+    } catch {
+      if (signal.aborted) return;
+      button.disabled = false;
+      status.textContent = S.COULDNT_DISMISS;
+    }
+  }
+
+  /** How many reported it for each reason: "Spam 12 · Abuse 1". */
+  const reasons = (r: NonNullable<InboxItem["report"]>) =>
+    (
+      [
+        [S.SPAM, r.reasons.spam],
+        [S.ABUSE, r.reasons.abuse],
+        [S.OTHER, r.reasons.other],
+      ] as const
+    )
+      .filter(([, n]) => n > 0)
+      .map(([label, n]) => `${label} ${n}`)
+      .join(" · ");
+
   function row(item: InboxItem): HTMLElement {
     const room = o.roomName(item.room);
+    const cls = seenAt !== null && item.created > seenAt && !item.read ? "new" : "";
+    const r = item.report;
+    if (r) {
+      // A room you can't open (a DM, a private room) shows what the report kept of the message, with no link.
+      const body = [
+        o.avatar(item.actor),
+        h("div", { class: "inbox-body" }, [
+          h("p", { class: "inbox-what" }, [
+            h("strong", {}, item.actor.name),
+            what(item, room),
+            h("time", { dateTime: item.created }, o.when(item.created)),
+          ]),
+          h("p", { class: "inbox-report" }, [h("strong", {}, S.reportedCount(r.count)), ` · ${reasons(r)}`]),
+          h("p", { class: "inbox-text" }, words(item.message)),
+        ]),
+      ];
+      const dismissButton = h("button", { type: "button", class: "inbox-dismiss" }, S.DISMISS) as HTMLButtonElement;
+      dismissButton.addEventListener("click", () => void dismiss(item, dismissButton), { signal });
+      return h("li", { class: `report ${cls}`.trim() }, [
+        r.open ? h("a", { href: `/r/${item.room}/m/${item.message.id}` }, body) : h("div", { class: "inbox-static" }, body),
+        dismissButton,
+      ]);
+    }
     return h(
       "li",
-      { class: seenAt !== null && item.created > seenAt && !item.read ? "new" : "" },
+      { class: cls },
       h("a", { href: `/r/${item.room}/m/${item.message.id}` }, [
         o.avatar(item.actor),
         h("div", { class: "inbox-body" }, [

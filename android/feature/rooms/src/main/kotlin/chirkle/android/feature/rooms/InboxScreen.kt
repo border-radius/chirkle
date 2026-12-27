@@ -1,5 +1,6 @@
 // "Mentions & replies" (DESIGN.md §41; web/src/views/inbox.ts): the messages that mention you, the replies to yours and
-// the reactions to them, newest first, each opening its message in its room. What you hadn't seen is tinted, and opening
+// the reactions to them, newest first, each opening its message in its room; a moderator's also the reported messages
+// (§49), each once with how many reported it and why, and Dismiss. What you hadn't seen is tinted, and opening
 // the screen sees it. Something new while it is open comes in at the top.
 package chirkle.android.feature.rooms
 
@@ -64,11 +65,24 @@ import kotlinx.coroutines.launch
 /** What a row says happened, after who did it ("mentioned you in #room"). */
 internal fun inboxWhat(res: Resources, item: InboxItem, room: String): String {
     val where = if (room.isEmpty()) "" else res.getString(R.string.rooms_in, room)
+    item.report?.let { r ->
+        val at = if (r.dm) res.getString(R.string.rooms_in_a_direct_message) else where
+        val others = r.count - 1
+        return if (others > 0) res.getQuantityString(R.plurals.rooms_and_others_reported_a_message_by, others, others, r.author.name, at)
+        else res.getString(R.string.rooms_reported_a_message_by, r.author.name, at)
+    }
     return when (item.kind) {
         "reaction" -> res.getString(R.string.rooms_reacted_to_your_message, item.emoji, where)
         "reply" -> res.getString(R.string.rooms_replied_to_you, where)
         else -> res.getString(R.string.rooms_mentioned_you, where)
     }
+}
+
+/** How many reported a message (DESIGN.md §49), then for each reason: "2 people reported this message · Spam 1 · Abuse 1". */
+internal fun inboxReported(res: Resources, r: chirkle.android.data.model.InboxReport): String {
+    val reasons = listOf("spam" to R.string.rooms_spam, "abuse" to R.string.rooms_abuse, "other" to R.string.rooms_other)
+        .mapNotNull { (k, label) -> r.reasons[k]?.takeIf { it > 0 }?.let { "${res.getString(label)} $it" } }
+    return (listOf(res.getQuantityString(R.plurals.rooms_people_reported_this_message, r.count, r.count)) + reasons).joinToString(" · ")
 }
 
 /** A message's words on one line, or what it has instead. */
@@ -88,6 +102,8 @@ fun InboxScreen(onOpen: (room: String, message: String) -> Unit, onBack: () -> U
     var seenAt by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    /** Dismiss (a report, §49) didn't reach the server: said under the list. */
+    var dismissFailed by remember { mutableStateOf(false) }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     /** Bumped when a page from the top is in: the list then goes to its first row (below, once the rows are composed). */
     var toTop by remember { mutableStateOf(0) }
@@ -184,7 +200,8 @@ fun InboxScreen(onOpen: (room: String, message: String) -> Unit, onBack: () -> U
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(if (new) Chirkle.colors.tint else Color.Transparent)
-                        .clickable(onClickLabel = stringResource(R.string.rooms_open)) { onOpen(item.room, item.message.id) }
+                        // A report of a room you can't open (a DM) shows what the report kept, and opens nothing.
+                        .clickable(enabled = item.report?.open != false, onClickLabel = stringResource(R.string.rooms_open)) { onOpen(item.room, item.message.id) }
                         .padding(12.dp)
                         .semantics(mergeDescendants = true) {},
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -209,14 +226,28 @@ fun InboxScreen(onOpen: (room: String, message: String) -> Unit, onBack: () -> U
                                 Text(inboxWords(res, it), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
                             }
                         }
+                        item.report?.let { r ->
+                            Text(inboxReported(res, r), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
+                        }
                         Text(inboxWords(res, item.message), maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
                     }
+                    if (item.report != null) TextButton(onClick = {
+                        scope.launch {
+                            runCatching { services.api.dismissReports(item.message.id) }
+                                .onSuccess {
+                                    gone += item.id
+                                    items = items.filter { it.id != item.id }
+                                }
+                                .onFailure { dismissFailed = true }
+                        }
+                    }) { Text(stringResource(R.string.rooms_dismiss)) }
                 }
             }
             item(key = "status") {
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     when {
                         loading -> CircularProgressIndicator(Modifier.size(28.dp))
+                        dismissFailed -> Text(stringResource(R.string.rooms_couldnt_dismiss), color = Chirkle.colors.muted)
                         failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(stringResource(R.string.rooms_couldnt_load_your_mentions_and), color = Chirkle.colors.muted)
                             TextButton(onClick = { load(items.isEmpty()) }) { Text(stringResource(R.string.rooms_retry)) }

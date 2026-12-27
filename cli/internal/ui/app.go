@@ -895,6 +895,12 @@ func (a *App) key(k tea.KeyPressMsg) tea.Cmd {
 	if a.confirm != nil {
 		c := a.confirm
 		a.confirm = nil
+		if c.keys != nil {
+			if f := c.keys[key]; f != nil {
+				return f()
+			}
+			return nil
+		}
 		if key == "y" || key == "Y" {
 			return c.yes()
 		}
@@ -1108,6 +1114,10 @@ func (a *App) messagesKey(key string) tea.Cmd {
 	case "b", "B":
 		if sel != nil {
 			return a.askBan(sel, key == "b")
+		}
+	case "!":
+		if sel != nil {
+			return a.askReport(sel)
 		}
 	}
 	if older := a.loadOlderIfAtTop(); older != nil {
@@ -1700,6 +1710,7 @@ func (a *App) helpView() string {
 		{"esc", "Back"},
 		{"ctrl+o", "Send files: a path (tab completes), or drop a file on the terminal"},
 		{"b  B", "Ban / unban the author (moderators)"},
+		{"!", "Report the message to the moderators"},
 		{"U", "Accounts: switch, add, another server"},
 		{"N", "Notifications of DMs, mentions and replies on / off"},
 		{"M", "Previews of images and videos on / off"},

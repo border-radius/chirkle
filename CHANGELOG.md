@@ -4,6 +4,30 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.18.0 (2026-12-27)
+
+**Reporting messages.** Anyone can now report a message to the moderators, and every moderator hears of it in
+Mentions & replies.
+
+- **Report** is on every message that isn't yours: the flag in the message's toolbar on the web, **Report…** at the
+  end of the message menu in the Android app, and `!` on the selected message in the console client. It asks why:
+  **Spam**, **Abuse** or **Other**. Reporting the same message again only changes your reason.
+- Messages in direct messages can be reported too. Moderators can't open someone else's DM, so they see a copy of
+  what the message said when it was reported.
+- **Moderators** get one entry per reported message in Mentions & replies, however many people report it: "Cleo and
+  13 others reported a message by Bob in #general", with "14 people reported this message · Spam 12 · Abuse 1 ·
+  Other 1" and the message under it. Each new report brings it back to the top as new, counted in the sidebar and
+  told live. Opening it shows the message in its room, where it can be deleted or its author banned as before.
+- **Dismiss** on the entry clears it for every moderator. If the message is reported again later, it comes back,
+  counted from the new report. Deleting the message clears it too.
+
+For admins: a new `reports` table (migration `1760000064_reports.js`), with no API rules, and two routes:
+`POST /api/chat/reports { message, reason }` and, for moderators, `POST /api/chat/reports/dismiss { message }`.
+`GET /api/chat/inbox` has a new kind of row, `report`, for moderators, with `report: { count, reasons, author, open,
+dm }`. The daily prune deletes the reports of deleted messages and reports dismissed more than 180 days ago, and
+deleting an account deletes the reports it made. Android apps before 0.18.0 show a moderator's report entries as
+mentions; the console client before it leaves them out. Design: DESIGN.md §49.
+
 ## 0.17.4 (2026-12-26)
 
 A web app fix: no more silent waits when a feature loads for the first time.

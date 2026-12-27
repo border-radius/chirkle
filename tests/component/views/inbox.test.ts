@@ -6,6 +6,8 @@ import { newId } from "../../../web/src/lib/id.ts";
 import { type AppState, createStore, initialState, type Store } from "../../../web/src/store.ts";
 import { mountInbox } from "../../../web/src/views/inbox.ts";
 import { intercept, type SignedUp, signedUp, uniq } from "../../support/api.ts";
+import { testServer } from "../../support/server.ts";
+import { runSql } from "../../support/sql.ts";
 
 describe("inbox page (§41)", () => {
   let root: HTMLElement;
@@ -198,5 +200,38 @@ describe("inbox page (§41)", () => {
     await mount();
     expect(rows()).toEqual([]);
     expect(root.querySelector(".inbox-status")!.textContent).toContain("Nothing here yet.");
+  });
+
+  it("shows a moderator a reported message once, with how many reported it and why; Dismiss takes it away (§49)", async () => {
+    await runSql(testServer().url, [{ sql: "UPDATE users SET moderator = 1 WHERE id = {:id}", params: { id: me.user.id } }]);
+    const author = await signedUp(`Author ${uniq()}`);
+    const room = await author.api.createRoom(`room-${uniq()}`);
+    store.set({ rooms: new Map([[room.id, room]]) });
+    const msg = await author.api.send({ id: newId(), room: room.id, text: "buy cheap followers" });
+    const a = await signedUp(`A ${uniq()}`);
+    const b = await signedUp(`B ${uniq()}`);
+    await a.api.report(msg.id, "spam");
+    await b.api.report(msg.id, "abuse");
+    const dm = await a.api.openDm(author.user.id);
+    const inDm = await author.api.send({ id: newId(), room: dm.id, text: "a threat" });
+    await a.api.report(inDm.id, "abuse");
+    await mount();
+    const [dmRow, roomRow] = rows();
+    expect(roomRow!.querySelector(".inbox-what")!.textContent).toBe(
+      `${b.user.name} and 1 other reported a message by ${author.user.name} in #${room.name}now`,
+    );
+    expect(roomRow!.querySelector(".inbox-report")!.textContent).toBe("2 people reported this message · Spam 1 · Abuse 1");
+    expect(roomRow!.querySelector(".inbox-text")!.textContent).toBe("buy cheap followers");
+    expect(roomRow!.querySelector("a")!.getAttribute("href")).toBe(`/r/${room.id}/m/${msg.id}`);
+    // A DM: its words, no link.
+    expect(dmRow!.querySelector(".inbox-what")!.textContent).toBe(
+      `${a.user.name} reported a message by ${author.user.name} in a direct messagenow`,
+    );
+    expect(dmRow!.querySelector("a")).toBeNull();
+    expect(dmRow!.querySelector(".inbox-text")!.textContent).toBe("a threat");
+
+    roomRow!.querySelector<HTMLButtonElement>(".inbox-dismiss")!.click();
+    await vi.waitFor(() => expect(rows()).toHaveLength(1));
+    expect((await me.api.request<{ items: unknown[] }>("/api/chat/inbox")).items).toHaveLength(1);
   });
 });

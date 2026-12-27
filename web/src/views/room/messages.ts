@@ -80,7 +80,15 @@ const TOOLS = [
   [S.PIN, "pin", "pin"],
   [S.SELECT, "select", "check"],
   [S.EDIT, "edit", "edit"],
+  [S.REPORT, "report", "flag"],
   [S.DELETE, "delete", "trash"],
+] as const;
+
+/** Why a message is reported (§49), as the server takes it, with its button's label. */
+const REASONS = [
+  ["spam", S.SPAM],
+  ["abuse", S.ABUSE],
+  ["other", S.OTHER],
 ] as const;
 
 export function createMessageList(opts: {
@@ -122,6 +130,10 @@ export function createMessageList(opts: {
   /** Escape in the edit box (after it has closed). */
   onCancelEdit: () => void;
   onDelete: (id: string) => void;
+  /** Does the message get a Report button? (§49) Someone else's, sent and not deleted. */
+  reportable?: (m: Message) => boolean;
+  /** A reason was picked for reporting the message. */
+  onReport?: (id: string, reason: "spam" | "abuse" | "other") => void;
   onRetrySend: (id: string) => void;
   onDiscard: (id: string) => void;
   /** Retry button of a failed first load. */
@@ -260,6 +272,8 @@ export function createMessageList(opts: {
    */
   let editText: string | null = null;
   let confirmDelete: string | null = null;
+  /** The message whose "Report" asks why (§49). */
+  let confirmReport: string | null = null;
   const errors = new Map<string, MsgError>();
   const cache = new Map<string, { sig: string; el: HTMLElement }>();
   const dividers = new Map<string, HTMLElement>();
@@ -365,6 +379,15 @@ export function createMessageList(opts: {
         return opts.onDelete(id);
       case "cancel":
         return cancelDelete(id);
+      case "report":
+        return askReport(id);
+      case "report-reason":
+        confirmReport = null;
+        focusAfter = { id, selector: ".actions .report" };
+        render();
+        return opts.onReport?.(id, b.dataset.reason as "spam" | "abuse" | "other");
+      case "cancel-report":
+        return cancelReport(id);
       case "retry":
         return errors.get(id)?.retry?.();
     }
@@ -422,7 +445,8 @@ export function createMessageList(opts: {
       const hit = e.key === "Escape" ? at(e) : null;
       if (!hit?.t.closest(".confirm")) return;
       e.preventDefault();
-      cancelDelete(hit.id);
+      if (confirmReport === hit.id) cancelReport(hit.id);
+      else cancelDelete(hit.id);
     },
     { signal },
   );
@@ -466,7 +490,21 @@ export function createMessageList(opts: {
 
   function askDelete(id: string) {
     confirmDelete = id;
+    confirmReport = null;
     focusAfter = { id, selector: ".confirm .cancel" };
+    render();
+  }
+
+  function askReport(id: string) {
+    confirmReport = id;
+    confirmDelete = null;
+    focusAfter = { id, selector: ".confirm .cancel" };
+    render();
+  }
+
+  function cancelReport(id: string) {
+    confirmReport = null;
+    focusAfter = { id, selector: ".actions .report" };
     render();
   }
 
@@ -562,6 +600,7 @@ export function createMessageList(opts: {
     /** Pinned in its room (§45), and whether I may pin or unpin it. */
     const pinned = !m.deleted && opts.pinned(m.id);
     const pinnable = !m.deleted && !m.status && !!m.author && opts.pinnable();
+    const reportable = !!opts.reportable?.(m);
     const me = opts.me();
     const reactions = m.deleted
       ? []
@@ -591,6 +630,8 @@ export function createMessageList(opts: {
       quoted ? [quoted.expand?.author?.name ?? "", quoteText(quoted)] : null,
       editing === m.id,
       confirmDelete === m.id,
+      reportable,
+      confirmReport === m.id,
       err?.text ?? "",
       targetId === m.id,
       toMe,
@@ -699,9 +740,22 @@ export function createMessageList(opts: {
           h("span", { class: "bar-actions" }, [btn(S.DELETE_MESSAGE, "confirm", "danger"), btn(S.CANCEL, "cancel", "cancel")]),
         ]),
       );
-    } else if (editing !== m.id && (reactable || repliable || deletable || selectable || pinnable)) {
+    } else if (confirmReport === m.id) {
       parts.push(
-        toolbar([reactable, repliable, selectable && !emptyForward(m), pinnable, selectable, editable, deletable], pinned) as HTMLElement,
+        h("div", { class: "confirm report-why", role: "group", "aria-label": S.REPORT_MESSAGE }, [
+          S.REPORT_THIS_MESSAGE_TO_THE_MODERATORS,
+          h("span", { class: "bar-actions" }, [
+            ...REASONS.map(([reason, label]) => h("button", { type: "button", dataset: { act: "report-reason", reason } }, label)),
+            btn(S.CANCEL, "cancel-report", "cancel"),
+          ]),
+        ]),
+      );
+    } else if (editing !== m.id && (reactable || repliable || deletable || selectable || pinnable || reportable)) {
+      parts.push(
+        toolbar(
+          [reactable, repliable, selectable && !emptyForward(m), pinnable, selectable, editable, reportable, deletable],
+          pinned,
+        ) as HTMLElement,
       );
     }
     if (err) parts.push(h("div", { class: "msg-error", role: "alert" }, err.retry ? [`${err.text} `, btn(S.RETRY, "retry")] : err.text));
@@ -877,6 +931,7 @@ export function createMessageList(opts: {
       editText = null;
     }
     if (selected || !canChange(confirmDelete, opts.deletable)) confirmDelete = null;
+    if (selected || !canChange(confirmReport, (m) => !!opts.reportable?.(m))) confirmReport = null;
     drawBeginning(beginningText, intro ?? null);
     names = new Map();
     const me = opts.me();
@@ -974,6 +1029,7 @@ export function createMessageList(opts: {
       editing = id;
       editText = null;
       confirmDelete = null;
+      confirmReport = null;
       focusAfter = { id, selector: "textarea.edit-input", caretToEnd: true };
       render();
     },

@@ -274,6 +274,30 @@ func (a *App) askBan(m *api.Message, ban bool) tea.Cmd {
 	return nil
 }
 
+// reported is a report sent (DESIGN.md §49).
+type reported struct{ err error }
+
+// askReport asks why the selected message is reported, by key, and sends it.
+func (a *App) askReport(m *api.Message) tea.Cmd {
+	if a.me() == "" {
+		return a.say("Sign in to report messages")
+	}
+	if m.Author == "" || m.Author == a.me() || m.Deleted || m.Pending || m.Failed != nil {
+		return a.say("Only someone else's message can be reported")
+	}
+	id, c := m.ID, a.c
+	send := func(reason string) func() tea.Cmd {
+		return func() tea.Cmd {
+			return func() tea.Msg { return reported{c.Report(context.Background(), id, reason)} }
+		}
+	}
+	a.confirm = &confirmBox{
+		text: "Report this message to the moderators? s spam · a abuse · o other · any other key no",
+		keys: map[string]func() tea.Cmd{"s": send("spam"), "a": send("abuse"), "o": send("other")},
+	}
+	return nil
+}
+
 // ── accounts ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 type (
@@ -400,6 +424,11 @@ func (a *App) m4Msg(msg tea.Msg) (tea.Cmd, bool) {
 		return a.markRead(), true
 	case tea.BlurMsg:
 		a.focused = false
+	case reported:
+		if m.err != nil {
+			return a.say("Couldn't report it: " + apiMessage(m.err)), true
+		}
+		return a.say("Reported. The moderators will take a look."), true
 	case banned:
 		switch {
 		case m.err != nil:

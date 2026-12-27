@@ -1,5 +1,5 @@
 /// <reference path="../types/pocketbase.d.ts" />
-// Server-side hooks (DESIGN.md §5.6, §16, §18, §20, §21, §22, §23, §24, §28, §30, §31, §36, §37, §40, §43, §44; docs/ANDROID.md §9.4). Logic lives in lib/, one module per collection
+// Server-side hooks (DESIGN.md §5.6, §16, §18, §20, §21, §22, §23, §24, §28, §30, §31, §36, §37, §40, §43, §44, §49; docs/ANDROID.md §9.4). Logic lives in lib/, one module per collection
 // or route: PocketBase hook handlers can't see top-level variables, so each handler require()s its module.
 
 onBootstrap((e) => {
@@ -59,6 +59,9 @@ routerAdd("GET", "/api/chat/users", (e) => require(`${__hooks}/lib/users.js`).se
 routerAdd("GET", "/api/chat/mentionable", (e) => require(`${__hooks}/lib/handles.js`).mentionable(e), $apis.requireAuth("users"));
 routerAdd("GET", "/api/chat/inbox", (e) => require(`${__hooks}/lib/inbox.js`).list(e), $apis.requireAuth("users"));
 routerAdd("POST", "/api/chat/inbox/seen", (e) => require(`${__hooks}/lib/inbox.js`).markSeen(e), $apis.requireAuth("users"));
+// Reported messages (§49): anyone reports one to the moderators, who see it in their inbox and dismiss it.
+routerAdd("POST", "/api/chat/reports", (e) => require(`${__hooks}/lib/reports.js`).report(e), $apis.requireAuth("users"));
+routerAdd("POST", "/api/chat/reports/dismiss", (e) => require(`${__hooks}/lib/reports.js`).dismiss(e), $apis.requireAuth("users"));
 routerAdd("POST", "/api/chat/password", (e) => require(`${__hooks}/lib/account.js`).changePassword(e), $apis.requireAuth("users"));
 // Your data, and deleting your account (§43).
 routerAdd("GET", "/api/chat/export", (e) => require(`${__hooks}/lib/account.js`).exportState(e), $apis.requireAuth("users"));

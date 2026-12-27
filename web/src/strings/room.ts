@@ -20,6 +20,8 @@ export const JUMP_TO_LATEST = "Jump to latest";
 export const couldntOpenThatConversation = (why: string | number) => `Couldn't open that conversation. ${why}`;
 export const UNBANNED = "Unbanned.";
 export const BANNED_THEY_CANT_SIGN_IN_UNTIL = "Banned. They can't sign in until unbanned.";
+export const REPORTED_THE_MODERATORS_WILL_LOOK = "Reported. The moderators will take a look.";
+export const couldntReport = (why: string | number) => `Couldn't report it. ${why}`;
 export const couldntBan = (banned: boolean, why: string | number) => `Couldn't ${banned ? "ban" : "unban"} them. ${why}`;
 export const LOG_IN = "Log in";
 export const BACK_TO_ROOMS = "Back to rooms";

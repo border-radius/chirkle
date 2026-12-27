@@ -58,6 +58,7 @@ Nothing the other clients don't use (docs/API.md):
 | Go to a message | `messages/{id}`, then `older` and `newer` pages from it: a window that doesn't reach the latest |
 | Files | the send as multipart, `files` parts named by the file's name (the server keeps them in `file_names`) |
 | Ban | `POST /api/chat/ban { user, banned }` (moderators) |
+| Report a message | `POST /api/chat/reports { message, reason }` (DESIGN.md §49); a moderator's inbox lists the reports, `report` on the row |
 | Export | `POST` / `GET /api/chat/export`, then `GET /api/chat/export/file` |
 | Delete the account | `POST /api/chat/account/delete { password, messages: keep \| delete }` |
 
@@ -118,6 +119,7 @@ Rooms on the left at 90 columns and more; below, one pane at a time. `?` lists t
 | Enter / Alt+Enter, Ctrl+J | composer | Send / new line |
 | Ctrl+O | | Files to send: a path (Tab completes), Enter adds, Enter on a listed one takes it off; a dropped file too |
 | b, B | messages | Ban / unban the selected message's author (moderators; asks y/n) |
+| ! | messages | Report the selected message to the moderators: s spam, a abuse, o other (DESIGN.md §49) |
 | U | | Accounts: switch, log in or sign up here or on another server |
 | N | | Notifications on / off |
 | M | | Previews of images and videos on / off (§5) |

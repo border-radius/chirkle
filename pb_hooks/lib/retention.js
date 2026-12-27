@@ -10,6 +10,7 @@
 //   forward's media rows go with its original, as lib/media.js drop() does). PocketBase's cascades only run for
 //   deletes it makes itself.
 // - `room_invites` (DESIGN.md §44): links that expired a day or more ago.
+// - `reports` (DESIGN.md §49): those of a deleted message, and those dismissed more than INBOX_DAYS ago.
 //
 // Messages are never pruned: history is kept (DESIGN.md §2). A retention period for them would be the owner's choice.
 
@@ -41,6 +42,10 @@ const STEPS = [
     "room_reads_orphans",
     `DELETE FROM room_reads WHERE NOT ${there("users", "room_reads.user")} OR NOT ${there("rooms", "room_reads.room")}`,
   ],
+  // Reports (§49) of a message deleted (or gone): what they kept of it goes with it.
+  ["reports_orphans", `DELETE FROM reports WHERE NOT ${live("reports.message")} OR NOT ${there("users", "reports.reporter")}`],
+  // Reports dismissed long ago.
+  ["reports_dismissed_old", "DELETE FROM reports WHERE dismissed = TRUE AND updated < {:before}"],
   ["inbox_reads_orphans", `DELETE FROM inbox_reads WHERE NOT ${there("users", "inbox_reads.user")}`],
   [
     "hidden_rooms_orphans",

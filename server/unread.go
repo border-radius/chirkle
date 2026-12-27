@@ -73,14 +73,16 @@ WHERE m.room = {:room}
 ORDER BY m.created, m.id
 LIMIT 1`
 
-// The inbox (§41), as pb_hooks/lib/inbox.js lists it: a person's rows whose message is there and in a room they see.
+// The inbox (§41), as pb_hooks/lib/inbox.js lists it: a person's rows whose message is there and in a room they see;
+// a report's (§49) whatever the room, while they are a moderator.
 const inboxVisibleSQL = `FROM inbox i JOIN messages m ON m.id = i.message JOIN rooms r ON r.id = i.room
-WHERE i.user = {:me} AND m.deleted = FALSE AND ` + seesSQL
+WHERE i.user = {:me} AND m.deleted = FALSE AND ((i.kind != 'report' AND ` + seesSQL + `)
+  OR (i.kind = 'report' AND EXISTS (SELECT 1 FROM users u WHERE u.id = {:me} AND u.moderator = TRUE AND u.banned = FALSE)))`
 
 // inboxReadInRoomSQL: a mention or reply whose message you have read in its room, or a reaction to one that came
-// before you last read the room (reactions_seen_at): not new in the inbox either.
-const inboxReadInRoomSQL = `EXISTS (SELECT 1 FROM room_reads rr WHERE rr.user = {:me} AND rr.room = i.room
-  AND m.created <= rr.last_read_at AND (i.kind != 'reaction' OR i.created <= rr.reactions_seen_at))`
+// before you last read the room (reactions_seen_at): not new in the inbox either. A report (§49) never is.
+const inboxReadInRoomSQL = `(i.kind != 'report' AND EXISTS (SELECT 1 FROM room_reads rr WHERE rr.user = {:me} AND rr.room = i.room
+  AND m.created <= rr.last_read_at AND (i.kind != 'reaction' OR i.created <= rr.reactions_seen_at)))`
 
 // inboxCap: the inbox's "unseen" count stops here (shown as "99+"), and so does each room's count of mentions.
 const inboxCap = 100
@@ -102,7 +104,7 @@ WITH p AS MATERIALIZED (
 SELECT p.room AS room, (
   SELECT COUNT(DISTINCT message) FROM (
     SELECT i.message FROM inbox i JOIN messages m ON m.id = i.message
-    WHERE i.user = {:me} AND i.room = p.room AND i.created > p.pos AND i.kind != 'reaction'
+    WHERE i.user = {:me} AND i.room = p.room AND i.created > p.pos AND i.kind IN ('mention', 'reply')
       AND m.created > p.pos AND m.deleted = FALSE
     LIMIT ` + strconv.Itoa(inboxCap) + `
   )
@@ -110,11 +112,12 @@ SELECT p.room AS room, (
 FROM p`
 
 // inboxFromSQL: who the newest unseen inbox rows are from (inboxCounts' rows), newest first, at most inboxFaces people
-// among the newest inboxCap rows. Not a mention or reply in an anonymous room (§35): its writer isn't told.
+// among the newest inboxCap rows. Not a mention or reply in an anonymous room (§35): its writer isn't told. A report's
+// (§49) is its reporter.
 var inboxFromSQL = `
 SELECT actor FROM (
   SELECT i.actor AS actor, i.created AS created ` + inboxVisibleSQL + ` AND i.created > {:seen} AND NOT ` + inboxReadInRoomSQL + `
-    AND (i.kind = 'reaction' OR m.anonymous = FALSE)
+    AND (i.kind NOT IN ('mention', 'reply') OR m.anonymous = FALSE)
   ORDER BY i.created DESC LIMIT ` + strconv.Itoa(inboxCap) + `
 ) GROUP BY actor ORDER BY MAX(created) DESC LIMIT ` + strconv.Itoa(inboxFaces)
 
@@ -135,7 +138,7 @@ WITH p AS MATERIALIZED (
 SELECT i.room AS room, i.actor AS actor, MAX(i.created) AS last
 FROM p CROSS JOIN inbox i ON i.user = {:me} AND i.room = p.room AND i.created > p.pos
 JOIN messages m ON m.id = i.message
-WHERE i.kind != 'reaction' AND m.created > p.pos AND m.deleted = FALSE AND m.anonymous = FALSE
+WHERE i.kind IN ('mention', 'reply') AND m.created > p.pos AND m.deleted = FALSE AND m.anonymous = FALSE
 GROUP BY i.room, i.actor
 ORDER BY i.room, last DESC`
 

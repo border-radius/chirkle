@@ -16,6 +16,21 @@
     <string name="rooms_replied_to_you">" replied to you%1$s"</string>
     <string name="rooms_reacted_to_your_message">" reacted %1$s to your message%2$s"</string>
     <string name="rooms_in">" in %1$s"</string>
+    <string name="rooms_in_a_direct_message">" in a direct message"</string>
+    <string name="rooms_reported_a_message_by">" reported a message by %1$s%2$s"</string>
+    <plurals name="rooms_and_others_reported_a_message_by">
+        <item quantity="one">" and %1$d other reported a message by %2$s%3$s"</item>
+        <item quantity="other">" and %1$d others reported a message by %2$s%3$s"</item>
+    </plurals>
+    <plurals name="rooms_people_reported_this_message">
+        <item quantity="one">%1$d person reported this message</item>
+        <item quantity="other">%1$d people reported this message</item>
+    </plurals>
+    <string name="rooms_spam">Spam</string>
+    <string name="rooms_abuse">Abuse</string>
+    <string name="rooms_other">Other</string>
+    <string name="rooms_dismiss">Dismiss</string>
+    <string name="rooms_couldnt_dismiss">Couldn\'t dismiss it. Check your connection.</string>
     <string name="rooms_cancel">Cancel</string>
     <string name="rooms_create">Create</string>
     <string name="rooms_who_can_see_it">Who can see it</string>

@@ -78,11 +78,12 @@ func (c *Client) OpenDM(ctx context.Context, user string) (Room, error) {
 	return out, c.do(ctx, "POST", "/api/chat/dms", nil, map[string]string{"user": user}, &out)
 }
 
-// InboxItem is a mention of me, a reply to me or a reaction to mine (GET /api/chat/inbox).
+// InboxItem is a mention of me, a reply to me or a reaction to mine (GET /api/chat/inbox); a moderator's, also a
+// reported message (DESIGN.md §49), with Report.
 type InboxItem struct {
 	ID      string `json:"id"`
 	Cursor  string `json:"cursor"`
-	Kind    string `json:"kind"` // mention | reply | reaction
+	Kind    string `json:"kind"` // mention | reply | reaction | report
 	Emoji   string `json:"emoji"`
 	Created string `json:"created"`
 	Read    bool   `json:"read"`
@@ -98,6 +99,28 @@ type InboxItem struct {
 		Text string `json:"text"`
 	} `json:"quote"`
 	Actor User `json:"actor"`
+	// Report is a report row's: how many people reported the message, how many for each reason, who wrote it, whether
+	// I can open its room, whether it is a DM. Its Message is what the newest report kept.
+	Report *InboxReport `json:"report"`
+}
+
+// InboxReport is what a moderator's report row says (DESIGN.md §49).
+type InboxReport struct {
+	Count   int            `json:"count"`
+	Reasons map[string]int `json:"reasons"`
+	Author  User           `json:"author"`
+	Open    bool           `json:"open"`
+	DM      bool           `json:"dm"`
+}
+
+// Report reports someone else's message to the moderators, for reason: spam, abuse or other (DESIGN.md §49).
+func (c *Client) Report(ctx context.Context, message, reason string) error {
+	return c.do(ctx, "POST", "/api/chat/reports", nil, map[string]any{"message": message, "reason": reason}, nil)
+}
+
+// DismissReports is a moderator leaving a reported message be: every moderator's row for it goes (DESIGN.md §49).
+func (c *Client) DismissReports(ctx context.Context, message string) error {
+	return c.do(ctx, "POST", "/api/chat/reports/dismiss", nil, map[string]any{"message": message}, nil)
 }
 
 // Inbox is a page of the inbox, newest first; before is the last item's Cursor for the next.

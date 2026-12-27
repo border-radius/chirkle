@@ -403,10 +403,11 @@ func (a *App) composerBar(w int) string {
 	return a.attachBar(w)
 }
 
-// confirmBox is a yes/no question in the status line.
+// confirmBox is a yes/no question in the status line; with keys, a choice of answers by key (any other key: none).
 type confirmBox struct {
 	text string
 	yes  func() tea.Cmd
+	keys map[string]func() tea.Cmd
 }
 
 func (a *App) applyChanged(m changed) tea.Cmd {

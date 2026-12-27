@@ -121,3 +121,59 @@ func TestFilesBanExportDelete(t *testing.T) {
 		t.Errorf("deleted, the session: %v", err)
 	}
 }
+
+// Reporting a message (DESIGN.md §49): anyone reports someone else's; a moderator sees one row for it in the inbox,
+// with how many reported it and why, and dismisses it.
+func TestReports(t *testing.T) {
+	base := server(t)
+	if admin == nil {
+		t.Skip("CHIRKLE_TEST_ADMIN not set: no moderator to make")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	mod, ada, bob := signUp(t, base, "mod"), signUp(t, base, "ada"), signUp(t, base, "bob")
+	if err := admin.do(ctx, "PATCH", "/api/collections/users/records/"+mod.Me().ID, nil, map[string]any{"moderator": true}, nil); err != nil {
+		t.Fatal(err)
+	}
+	room, err := ada.CreateRoom(ctx, "reports-"+ada.Me().ID, "public")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := ada.Send(ctx, NewID(), room.ID, "buy followers", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ada.Report(ctx, m.ID, "spam"); !IsStatus(err, 400) {
+		t.Errorf("ada reported her own: %v", err)
+	}
+	if err := bob.Report(ctx, m.ID, "spam"); err != nil {
+		t.Fatal(err)
+	}
+	page, err := mod.Inbox(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var row *InboxItem
+	for i := range page.Items {
+		if page.Items[i].Kind == "report" && page.Items[i].Message.ID == m.ID {
+			row = &page.Items[i]
+		}
+	}
+	if row == nil || row.Report == nil || row.Report.Count != 1 || row.Report.Reasons["spam"] != 1 || row.Report.Author.ID != ada.Me().ID || !row.Report.Open {
+		t.Fatalf("the moderator's row: %+v", row)
+	}
+	if err := bob.DismissReports(ctx, m.ID); !IsStatus(err, 403) {
+		t.Errorf("bob dismissed: %v", err)
+	}
+	if err := mod.DismissReports(ctx, m.ID); err != nil {
+		t.Fatal(err)
+	}
+	if page, err = mod.Inbox(ctx, ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, it := range page.Items {
+		if it.Kind == "report" && it.Message.ID == m.ID {
+			t.Errorf("dismissed, still there: %+v", it)
+		}
+	}
+}

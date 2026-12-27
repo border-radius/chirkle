@@ -677,6 +677,16 @@ class ChirkleApi(val pb: PbClient) {
         call("/api/chat/ban", "POST", body = Body.Json(buildJsonObject { put("user", user); put("banned", banned) }))
     }
 
+    /** Report someone else's message to the moderators, for [reason]: "spam", "abuse" or "other" (DESIGN.md §49). */
+    suspend fun report(message: String, reason: String) {
+        call("/api/chat/reports", "POST", body = Body.Json(buildJsonObject { put("message", message); put("reason", reason) }))
+    }
+
+    /** A moderator dismisses a message's reports: every moderator's inbox row for it goes (DESIGN.md §49). */
+    suspend fun dismissReports(message: String) {
+        call("/api/chat/reports/dismiss", "POST", body = Body.Json(buildJsonObject { put("message", message) }))
+    }
+
     /** Copy messages into [room] as yours, saying who first wrote them, all or none (§21.3). */
     suspend fun forward(ids: List<String>, room: String): List<Message> = decode(
         call("/api/chat/forward", "POST", MSG_OPTS, Body.Json(JsonObject(mapOf("messages" to JsonArray(ids.map { JsonPrimitive(it) }), "room" to JsonPrimitive(room))))),

@@ -230,7 +230,7 @@ export interface InboxItem {
   id: string;
   /** Where the next page starts (`before`). */
   cursor: string;
-  kind: "mention" | "reply" | "reaction";
+  kind: "mention" | "reply" | "reaction" | "report";
   /** A reaction row's: the actor's emoji on the message, the first five then " +n" (§41.4); "" otherwise. */
   emoji: string;
   /** A reaction row's emoji, all of them. Missing from servers before 2026-11-11. */
@@ -243,8 +243,22 @@ export interface InboxItem {
   message: { id: string; text: string; files: number; created: string };
   /** A reply's: your message it answers ("" text and no files once deleted). */
   quote: { id: string; text: string; files: number } | null;
-  /** Who did it; in an anonymous room (§35), the room for a mention or reply. */
+  /** Who did it; in an anonymous room (§35), the room for a mention or reply. A report's: the latest to report it. */
   actor: User;
+  /**
+   * A report row's (a moderator's, §49): how many people reported the message and for which reasons, who wrote it (the
+   * room in an anonymous one), whether you can open its room, and whether it is a DM. Its `message` is what the newest
+   * report kept of it.
+   */
+  report?: InboxReport;
+}
+
+export interface InboxReport {
+  count: number;
+  reasons: { spam: number; abuse: number; other: number };
+  author: User;
+  open: boolean;
+  dm: boolean;
 }
 
 /** A row of the inbox added or taken away, told live on `chat/inbox` (§41). */

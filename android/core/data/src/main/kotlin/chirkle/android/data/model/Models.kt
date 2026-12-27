@@ -205,7 +205,7 @@ data class InboxItem(
     val id: String,
     /** Where the next page starts (`before`). */
     val cursor: String = "",
-    /** "mention", "reply" or "reaction". */
+    /** "mention", "reply", "reaction" or, a moderator's, "report" (DESIGN.md §49). */
     val kind: String = "",
     /** A reaction row's: the actor's emoji on the message, the first five then " +n" (DESIGN.md §41.4); "" otherwise. */
     val emoji: String = "",
@@ -217,8 +217,24 @@ data class InboxItem(
     val message: InboxMessage = InboxMessage(""),
     /** A reply's: your message it answers. */
     val quote: InboxMessage? = null,
-    /** Who did it; in an anonymous room (§35), the room for a mention or reply. */
+    /** Who did it; in an anonymous room (§35), the room for a mention or reply. A report's: the latest to report it. */
     val actor: User = User(""),
+    /** A report row's (DESIGN.md §49): how many reported the message, why, who wrote it; its [message] is the report's copy. */
+    val report: InboxReport? = null,
+)
+
+/**
+ * What a moderator's report row says (DESIGN.md §49): how many people reported the message, how many for each reason
+ * ("spam", "abuse", "other"), who wrote it (the room in an anonymous one), whether you can open its room, and whether
+ * it is a DM.
+ */
+@Serializable
+data class InboxReport(
+    val count: Int = 0,
+    val reasons: Map<String, Int> = emptyMap(),
+    val author: User = User(""),
+    val open: Boolean = false,
+    val dm: Boolean = false,
 )
 
 /** A message as an inbox row shows it: its text cut short, how many files it has. */

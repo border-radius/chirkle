@@ -205,6 +205,10 @@ export interface Api {
   isBanned(user: string, signal?: AbortSignal): Promise<boolean>;
   /** A moderator bans or unbans someone (§36). */
   setBanned(user: string, banned: boolean): Promise<void>;
+  /** Report someone else's message to the moderators, for a reason (§49). */
+  report(message: string, reason: "spam" | "abuse" | "other"): Promise<void>;
+  /** A moderator dismisses a message's reports (§49). */
+  dismissReports(message: string): Promise<void>;
   /** Copy messages into `room` as yours, saying who first wrote them, all or none (§21.3). Resolves to the copies. */
   forward(ids: readonly string[], room: string): Promise<Message[]>;
 
@@ -681,6 +685,8 @@ export function createApi(client: PbClient): Api {
     deleteMany: (ids) => wrap(pb.send<Message[]>("/api/chat/delete", { method: "POST", body: { messages: ids }, query: MSG_OPTS })),
     isBanned: async (user, signal) => !!(await wrap(users.get<AuthRecord>(user, { fields: "id,banned" }, signal))).banned,
     setBanned: async (user, banned) => void (await wrap(pb.send("/api/chat/ban", { method: "POST", body: { user, banned } }))),
+    report: async (message, reason) => void (await wrap(pb.send("/api/chat/reports", { method: "POST", body: { message, reason } }))),
+    dismissReports: async (message) => void (await wrap(pb.send("/api/chat/reports/dismiss", { method: "POST", body: { message } }))),
     forward: (ids, room) =>
       wrap(pb.send<Message[]>("/api/chat/forward", { method: "POST", body: { messages: ids, room }, query: MSG_OPTS })),
     // A forward's attachments are its original's (§21.3).

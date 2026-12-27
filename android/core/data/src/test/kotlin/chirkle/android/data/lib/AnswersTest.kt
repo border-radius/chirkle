@@ -83,6 +83,8 @@ class AnswersTest {
         "POST /api/chat/password" to "auth() takes token and record apart, the record as a User (below)",
         "POST /api/chat/ban" to "the answer is ignored",
         "POST /api/chat/inbox/seen" to "the answer is ignored",
+        "POST /api/chat/reports" to "the answer is ignored",
+        "POST /api/chat/reports/dismiss" to "the answer is ignored",
         "POST /api/chat/subs" to "the answer is ignored",
         "POST /api/chat/subs/seen" to "the answer is ignored",
         "GET /api/chat/stats" to "the web's /stats page only",
@@ -118,7 +120,9 @@ class AnswersTest {
         assertEquals(listOf(640, 480), page[0].fileDims["cat_cani1ag7yw.png"])
         assertEquals("Bob", page[0].expand?.replyTo?.expand?.author?.name)
         val inbox = PbJson.decodeFromJsonElement(InboxPage.serializer(), examples("GET /api/chat/inbox")[0])
-        assertEquals(listOf("m00000000000000", null), inbox.items.map { it.quote?.id })
+        assertEquals(listOf("m00000000000000", null, null), inbox.items.map { it.quote?.id })
+        assertEquals(14, inbox.items[2].report?.count)
+        assertEquals(12, inbox.items[2].report?.reasons?.get("spam"))
         val badges = PbJson.decodeFromJsonElement(MapSerializer(String.serializer(), Badge.serializer().nullable), examples("GET /api/chat/badges")[0])
         assertEquals(true, badges["c00000000000003"]?.private)
         assertEquals(null, badges["c00000000000004"])

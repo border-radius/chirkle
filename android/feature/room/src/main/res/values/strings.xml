@@ -219,6 +219,14 @@
     <string name="room_couldnt_search_check_your_connection">Couldn\'t search. Check your connection.</string>
     <string name="room_searching">Searching…</string>
     <string name="room_unbanned">Unbanned.</string>
+    <string name="room_report">Report…</string>
+    <string name="room_report_message">Report message</string>
+    <string name="room_report_this_message_to_the_moderators">Report this message to the moderators? Why:</string>
+    <string name="room_spam">Spam</string>
+    <string name="room_abuse">Abuse</string>
+    <string name="room_other">Other</string>
+    <string name="room_reported_the_moderators_will_look">Reported. The moderators will take a look.</string>
+    <string name="room_couldnt_report">Couldn\'t report it. %1$s</string>
     <string name="room_banned_they_cant_sign_in">Banned. They can\'t sign in until unbanned.</string>
     <string name="room_couldnt_delete_this_message">Couldn\'t delete this message.</string>
     <string name="room_couldnt_add_your_reaction">Couldn\'t add your %1$s reaction.</string>

@@ -1,7 +1,8 @@
 /// <reference path="../../types/pocketbase.d.ts" />
 // The "Mentions & replies" inbox (DESIGN.md §41): a row (`inbox`) for each thing to tell someone of: a message that
 // mentions them, a reply to one of their messages, someone's reactions to one (one row however many emoji they add:
-// its `emoji` is "", the list shows the ones they have on the message now). The messages hooks keep the rows as messages are
+// its `emoji` is "", the list shows the ones they have on the message now), and for a moderator, a reported message
+// (one row however many report it, lib/reports.js, §49). The messages hooks keep the rows as messages are
 // made, edited, deleted and reacted to, whichever way (the apps, a linked instance, the Telegram bridge); they go with a
 // deleted message, and a room you can't see any more keeps its rows out of the list. Each new or removed row is told
 // live to its person's apps (TOPIC). GET /api/chat/inbox lists them, newest first; POST /api/chat/inbox/seen notes how
@@ -207,18 +208,22 @@ function seenAt(app, user) {
   }
 }
 
-/** The rows a person is shown: their room still visible to them, the message not deleted. server/unread.go counts by the same. */
+/**
+ * The rows a person is shown: the message not deleted, and their room still visible to them; a report's (§49) whatever
+ * the room, while they are a moderator. server/unread.go counts by the same.
+ */
 const VISIBLE_SQL = `FROM inbox i JOIN messages m ON m.id = i.message JOIN rooms r ON r.id = i.room
-WHERE i.user = {:me} AND m.deleted = FALSE AND ${SEES_SQL}`;
+WHERE i.user = {:me} AND m.deleted = FALSE AND ((i.kind != 'report' AND ${SEES_SQL})
+  OR (i.kind = 'report' AND EXISTS (SELECT 1 FROM users u WHERE u.id = {:me} AND u.moderator = TRUE AND u.banned = FALSE)))`;
 
 /**
  * A mention or reply whose message you have read in its room: seen there, so not new in the inbox either (2026-11-10,
  * user: no reading it twice). A reaction comes after the message it is on: it is seen there if it came before you last
  * read the room (room_reads.reactions_seen_at, 2026-11-22, user: "when reading room, new reactions should be marked as
- * seen"). server/unread.go counts by the same.
+ * seen"). A report (§49) is never read there. server/unread.go counts by the same.
  */
-const READ_IN_ROOM_SQL = `EXISTS (SELECT 1 FROM room_reads rr WHERE rr.user = {:me} AND rr.room = i.room
-  AND m.created <= rr.last_read_at AND (i.kind != 'reaction' OR i.created <= rr.reactions_seen_at))`;
+const READ_IN_ROOM_SQL = `(i.kind != 'report' AND EXISTS (SELECT 1 FROM room_reads rr WHERE rr.user = {:me} AND rr.room = i.room
+  AND m.created <= rr.last_read_at AND (i.kind != 'reaction' OR i.created <= rr.reactions_seen_at)))`;
 
 /** @param {string} s */
 const snippet = (s) => {
@@ -250,7 +255,10 @@ function shown(app, msg) {
  * the message now, at most EMOJI_SHOWN then " +n"; "" otherwise), emojis (all of them, in the message's order), created, read (a mention or reply read in
  * its room, or a reaction seen there: not new, whatever seen_at says), room, message: { id, text, files,
  * created }, quote (a reply's: the caller's message it answers, { id, text, files }), actor: { id, name, avatar,
- * instance } }. In an anonymous room (§35) a mention or reply shows the room, not who wrote it.
+ * instance } }. In an anonymous room (§35) a mention or reply shows the room, not who wrote it. A report row (§49) has
+ * `report`: { count (people), reasons ({ spam, abuse, other }: how many each), author (who wrote the message: the room
+ * in an anonymous one), open (the caller can see its room), dm }, its actor the latest to report it, its message the
+ * newest report's copy of it; other rows have no `report`.
  * @param {core.RequestEvent} e
  */
 function list(e) {
@@ -286,10 +294,12 @@ function list(e) {
             .map((/** @type {{ emoji: string }} */ r) => r.emoji)
         : [];
     if (row.kind === "reaction" && !emojis.length) return []; // taken back meanwhile: its row goes in the same save
+    const reported = row.kind === "report" ? require(`${__hooks}/lib/reports.js`).summary(e.app, msg.id) : null;
+    if (row.kind === "report" && !reported) return []; // dismissed meanwhile: its row goes in the same save
     const extra = emojis.length - EMOJI_SHOWN;
     const emoji = row.kind === "reaction" ? `${emojis.slice(0, EMOJI_SHOWN).join("")}${extra > 0 ? ` +${extra}` : ""}` : row.emoji;
     const u = actors.get(row.actor);
-    const hidden = row.kind !== "reaction" && msg.getBool("anonymous") && !e.hasSuperuserAuth();
+    const hidden = (row.kind === "mention" || row.kind === "reply") && msg.getBool("anonymous") && !e.hasSuperuserAuth();
     const actor = hidden
       ? { id: row.room, name: roomName(e.app, row.room), avatar: "", instance: "" }
       : { id: row.actor, name: u?.getString("name") ?? "", avatar: u?.getString("avatar") ?? "", instance: u?.getString("instance") ?? "" };
@@ -313,13 +323,51 @@ function list(e) {
         created: row.created,
         read: !!row.read,
         room: row.room,
-        message: { id: msg.id, created: msg.getString("created"), ...shown(e.app, msg) },
+        message: {
+          id: msg.id,
+          created: msg.getString("created"),
+          ...(reported ? { text: snippet(reported.text), files: reported.files } : shown(e.app, msg)),
+        },
         quote,
         actor,
+        ...(reported ? { report: reportOf(e, msg, reported) } : {}),
       },
     ];
   });
   return e.json(200, { items, more, seen_at: seenAt(e.app, me.id) });
+}
+
+/**
+ * A report row's `report` (list).
+ * @param {core.RequestEvent} e
+ * @param {core.Record} msg
+ * @param {{ count: number, reasons: Record<string, number> }} reported
+ */
+function reportOf(e, msg, reported) {
+  const { roomName } = require(`${__hooks}/lib/anonymous.js`);
+  const { accessOf, sees, viewerOf } = require(`${__hooks}/lib/access.js`);
+  const roomId = msg.getString("room");
+  let open = false;
+  let dm = false;
+  try {
+    const room = e.app.findRecordById("rooms", roomId);
+    open = sees(viewerOf(e.auth), accessOf(room));
+    dm = require(`${__hooks}/lib/rooms.js`).isDm(room);
+  } catch {
+    open = false;
+  }
+  let author = { id: "", name: "", avatar: "", instance: "" };
+  if (msg.getBool("anonymous") && !e.hasSuperuserAuth()) {
+    author = { id: roomId, name: roomName(e.app, roomId), avatar: "", instance: "" };
+  } else {
+    try {
+      const u = e.app.findRecordById("users", msg.getString("author"));
+      author = { id: u.id, name: u.getString("name"), avatar: u.getString("avatar"), instance: u.getString("instance") };
+    } catch {
+      // gone for good
+    }
+  }
+  return { count: reported.count, reasons: reported.reasons, author, open, dm };
 }
 
 /**
@@ -367,4 +415,4 @@ function markSeen(e) {
   return e.json(200, { seen_at: row.getString("seen_at") });
 }
 
-module.exports = { TOPIC, before, messageCreated, messageChanged, tell, list, markSeen };
+module.exports = { TOPIC, add, before, messageCreated, messageChanged, tell, list, markSeen };

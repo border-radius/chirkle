@@ -1,0 +1,1 @@
+Report a message: Report… at the end of a message's menu asks why (spam, abuse or other) and tells the moderators, also for a message in a direct message. Moderators see each reported message once in Mentions & replies, with how many people reported it and why, open it in its room, and Dismiss it.

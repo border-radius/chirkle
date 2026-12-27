@@ -184,6 +184,8 @@ fun RoomScreen(roomId: String, msgId: String?, nav: RoomNav, incoming: Pair<Stri
     var forwarding by remember { mutableStateOf<List<String>?>(null) }
     /** A moderator's Ban, asked first (DESIGN.md §36): the author's id and name. */
     var banning by remember { mutableStateOf<Pair<String, String>?>(null) }
+    /** The message whose Report asks why (DESIGN.md §49). */
+    var reporting by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf<chirkle.android.data.model.SaveFrom?>(null) }
     var pickingItems by remember { mutableStateOf(false) }
     val badges by vm.badges.state.collectAsStateWithLifecycle()
@@ -560,6 +562,10 @@ fun RoomScreen(roomId: String, msgId: String?, nav: RoomNav, incoming: Pair<Stri
                 true -> add(MenuItem(stringResource(R.string.room_unban, name), ChirkleIcons.Lock) { sheetFor = null; vm.setBanned(m.author, false) })
                 null -> {}
             }
+            // Report (DESIGN.md §49): someone else's message, sent and not deleted; it asks why. Last, after a moderator's Ban.
+            if (me != null && m.author.isNotEmpty() && m.author != me.id && !m.deleted && !m.isService && m.status == null) {
+                add(MenuItem(stringResource(R.string.room_report), ChirkleIcons.Flag) { sheetFor = null; reporting = m.id })
+            }
         }
         MessageSheet(m, c.reactable(m), recent, items, onReact = { e -> sheetFor = null; vm.react(m, e) }, onMoreEmoji = { sheetFor = null; emojiFor = m }, onDismiss = { sheetFor = null })
     }
@@ -577,6 +583,22 @@ fun RoomScreen(roomId: String, msgId: String?, nav: RoomNav, incoming: Pair<Stri
                 }) { Text(stringResource(R.string.room_delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.room_cancel)) } },
+        )
+    }
+    reporting?.let { id ->
+        AlertDialog(
+            onDismissRequest = { reporting = null },
+            title = { Text(stringResource(R.string.room_report_message)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.room_report_this_message_to_the_moderators))
+                    for ((reason, label) in listOf("spam" to R.string.room_spam, "abuse" to R.string.room_abuse, "other" to R.string.room_other)) {
+                        TextButton(onClick = { reporting = null; vm.report(id, reason) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(label)) }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { reporting = null }) { Text(stringResource(R.string.room_cancel)) } },
         )
     }
     banning?.let { (id, name) ->

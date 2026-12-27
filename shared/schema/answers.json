@@ -1356,7 +1356,8 @@
                   "enum": [
                     "mention",
                     "reply",
-                    "reaction"
+                    "reaction",
+                    "report"
                   ]
                 },
                 "emoji": {
@@ -1392,6 +1393,52 @@
                 },
                 "actor": {
                   "$ref": "#/$defs/profile"
+                },
+                "report": {
+                  "$comment": "A report row's (§49): how many people reported the message, how many for each reason, who wrote it (the room in an anonymous one), whether the caller can open its room, and whether it is a DM.",
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "$ref": "#/$defs/count"
+                    },
+                    "reasons": {
+                      "type": "object",
+                      "properties": {
+                        "spam": {
+                          "$ref": "#/$defs/count"
+                        },
+                        "abuse": {
+                          "$ref": "#/$defs/count"
+                        },
+                        "other": {
+                          "$ref": "#/$defs/count"
+                        }
+                      },
+                      "required": [
+                        "spam",
+                        "abuse",
+                        "other"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "author": {
+                      "$ref": "#/$defs/profile"
+                    },
+                    "open": {
+                      "type": "boolean"
+                    },
+                    "dm": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "reasons",
+                    "author",
+                    "open",
+                    "dm"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -1478,6 +1525,45 @@
                 "avatar": "",
                 "instance": ""
               }
+            },
+            {
+              "id": "i00000000000003",
+              "cursor": "2026-11-15 10:38:00.000Z|i00000000000003",
+              "kind": "report",
+              "emoji": "",
+              "emojis": [],
+              "created": "2026-11-15 10:38:00.000Z",
+              "read": false,
+              "room": "r00000000000001",
+              "message": {
+                "id": "m00000000000002",
+                "created": "2026-11-15 10:30:00.000Z",
+                "text": "buy cheap followers",
+                "files": 0
+              },
+              "quote": null,
+              "actor": {
+                "id": "u00000000000002",
+                "name": "Cleo",
+                "avatar": "",
+                "instance": ""
+              },
+              "report": {
+                "count": 14,
+                "reasons": {
+                  "spam": 12,
+                  "abuse": 1,
+                  "other": 1
+                },
+                "author": {
+                  "id": "u00000000000003",
+                  "name": "Spammer",
+                  "avatar": "",
+                  "instance": ""
+                },
+                "open": true,
+                "dm": false
+              }
             }
           ],
           "more": false,
@@ -1532,6 +1618,60 @@
           "forwarded_from": "",
           "forward_of": "",
           "mentions": []
+        }
+      ]
+    },
+    "POST /api/chat/reports": {
+      "$comment": "The caller reported the message to the moderators (pb_hooks/lib/reports.js, §49).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "$ref": "#/$defs/id"
+          },
+          "reason": {
+            "enum": [
+              "spam",
+              "abuse",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "message",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "message": "m00000000000002",
+          "reason": "spam"
+        }
+      ]
+    },
+    "POST /api/chat/reports/dismiss": {
+      "$comment": "A moderator dismissed the message's reports: how many (pb_hooks/lib/reports.js, §49).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "$ref": "#/$defs/id"
+          },
+          "dismissed": {
+            "$ref": "#/$defs/count"
+          }
+        },
+        "required": [
+          "message",
+          "dismissed"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "message": "m00000000000002",
+          "dismissed": 14
         }
       ]
     },

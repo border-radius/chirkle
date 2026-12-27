@@ -132,6 +132,12 @@ object ChirkleIcons {
     val Pin by lazy {
         icon("pin", "M16,9V4h1c0.55,0 1,-0.45 1,-1s-0.45,-1 -1,-1H7C6.45,2 6,2.45 6,3s0.45,1 1,1h1v5c0,1.66 -1.34,3 -3,3v2h5.97v7l1,1 1,-1v-7H19v-2c-1.66,0 -3,-1.34 -3,-3z")
     }
+    /** A flag: Report a message (DESIGN.md §49), the web's .i-flag. */
+    val Flag by lazy {
+        ImageVector.Builder("flag", 24.dp, 24.dp, 24f, 24f).apply {
+            addPath(addPathNodes("M5,21V4M5,4h11l-2,4 2,4H5"), stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+        }.build()
+    }
     /** A compass: Discover collections (DESIGN.md §46), the web's button in the Collections heading. */
     val Compass by lazy {
         icon("explore", "M12,10.9c-0.61,0 -1.1,0.49 -1.1,1.1s0.49,1.1 1.1,1.1c0.61,0 1.1,-0.49 1.1,-1.1s-0.49,-1.1 -1.1,-1.1zM12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM14.19,14.19L6,18l3.81,-8.19L18,6l-3.81,8.19z")

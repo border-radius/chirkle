@@ -382,7 +382,7 @@ function deleteAccount(e) {
  * Make `userId` a deleted account (§43.3), in one transaction, and queue the rest. Its name becomes "Deleted account"
  * (lib/users.js beforeUserSave), its handle, picture and e-mail go, it takes no DMs, it is no moderator. Every session
  * ends and no sign-in works again: a random password, its OAuth2 links, one-time codes and sign-in origins gone. What
- * only it had and is small goes now: whom and what it follows, hid and read, its inbox, its exports, the invite links it
+ * only it had and is small goes now: whom and what it follows, hid and read, its inbox, its reports, its exports, the invite links it
  * made. Its collections
  * stop being public, and go with their items by the erase job. It leaves the private rooms it was in and the lists of
  * who may post. The row stays, so the messages (kept, or deleted) and rooms that name it still have an author; a room
@@ -416,6 +416,8 @@ function erase(app, userId, messages) {
       ["room_reads", "user"],
       ["inbox", "user"],
       ["inbox_reads", "user"],
+      // The messages it reported (§49).
+      ["reports", "reporter"],
       ["stats_activity", "user"],
       ["account_jobs", "user"],
       // The invite links it made (§44): a room it no longer manages takes no one in by its hand (QA BUG-281).

@@ -568,6 +568,16 @@ class RoomViewModel(
         viewModelScope.launch { if (!done.await()) toast = app.getString(R.string.room_couldnt_delete_this_message) }
     }
 
+    /** Report a message to the moderators, for [reason] (DESIGN.md §49). */
+    fun report(id: String, reason: String) {
+        viewModelScope.launch {
+            toast = runCatching { services.api.report(id, reason) }.fold(
+                { app.getString(R.string.room_reported_the_moderators_will_look) },
+                { app.getString(R.string.room_couldnt_report, errorMessage(it)) },
+            )
+        }
+    }
+
     /** A moderator's Ban or Unban (DESIGN.md §36). */
     fun setBanned(user: String, banned: Boolean) {
         viewModelScope.launch {
