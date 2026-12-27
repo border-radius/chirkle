@@ -4,6 +4,20 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.17.4 (2026-12-26)
+
+A web app fix: no more silent waits when a feature loads for the first time.
+
+- **You can see when a feature is loading.** Parts of the web app load the first time you use them: the emoji
+  picker, message search, the media grid and image viewer, the voice recorder, Forward, Jump to, collections,
+  Discover, Room groups, the profile page and others. On a slow connection, clicking their button seemed to do
+  nothing until they had loaded. Now, if you've been waiting for more than about 0.3 seconds, a thin moving line runs
+  across the top of the window and the mouse pointer shows that something is in progress, until the feature opens.
+  Features that already loaded in the background (when you pointed at their button) show nothing.
+
+For admins and the apps: nothing changes on the server, in the API, in the Android app (it has no such loading) or in
+the console client. The web app's critical path grows from 75.0 KB to 75.3 KB; its budget is raised to 76 KB.
+
 ## 0.17.3 (2026-12-26)
 
 Fixes in the web app, found by a round of heavy testing of saved messages, voice messages and kept attachments.

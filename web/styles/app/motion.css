@@ -34,7 +34,8 @@
 
 /* Without the motion, the loading line (§7.9) stands still across the whole width. */
 @media (prefers-reduced-motion: reduce) {
-  .loadbar.on::before {
+  .loadbar.on::before,
+  .waiting .wait-line::before {
     background: var(--tint);
   }
 }

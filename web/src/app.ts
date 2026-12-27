@@ -26,6 +26,7 @@ import { type AppState, createStore, initialState, type Store } from "./store.ts
 import * as S from "./strings/app.ts";
 import { createSync } from "./sync.ts";
 import { avatar } from "./ui/avatar.ts";
+import { startWaitLine } from "./ui/wait.ts";
 import { createUnread } from "./unread.ts";
 import { startUpdates } from "./update.ts";
 import { createCollectionView } from "./views/collection.ts";
@@ -493,6 +494,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
   const stopSite = startSite(api, store);
   const stopFavicon = startFavicon(store);
   const stopUpdates = startUpdates(api, root);
+  const stopWaitLine = startWaitLine();
   startSession();
   router.start();
 
@@ -519,6 +521,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
       header.stop();
       stopFavicon();
       stopUpdates();
+      stopWaitLine();
       stopSite();
       offGone();
       router.stop();

@@ -8,6 +8,12 @@
 // loading dynamically imported module: <url>" in Firefox); without one (Safari says none) the failure stands, as
 // before. What a retry loads is kept, so the chunk runs once however many callers ask.
 
+/** Told as a chunk starts loading (+1) and as it is in or has failed (−1): the waiting line (ui/wait.ts, §7.9). */
+let counted: (delta: 1 | -1) => void = () => {};
+export function countChunks(count: typeof counted): void {
+  counted = count;
+}
+
 /** The chunks loaded by a retry, by their URL. */
 const retried = new Map<string, Promise<unknown>>();
 let tries = 0;
@@ -17,7 +23,8 @@ let tries = 0;
  * is for tests.
  */
 export function lazyChunk<T>(load: () => Promise<T>, importAgain: (url: string) => Promise<unknown> = (url) => import(url)): Promise<T> {
-  return load().catch((e: unknown) => {
+  counted(1);
+  const loaded = load().catch((e: unknown) => {
     const url = /https?:\/\/[^\s"']+?\.js\b/.exec(e instanceof Error ? e.message : String(e))?.[0];
     if (!url) throw e;
     let again = retried.get(url);
@@ -29,4 +36,7 @@ export function lazyChunk<T>(load: () => Promise<T>, importAgain: (url: string) 
     }
     return again as Promise<T>;
   });
+  const done = () => counted(-1);
+  loaded.then(done, done);
+  return loaded;
 }

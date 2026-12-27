@@ -1,0 +1,1 @@
+No changes to the app in this version. Web app: when a feature loads for the first time (emoji picker, search, viewer and others) on a slow connection, a thin moving line across the top of the window and a busy pointer now show it is on its way, instead of a silent wait.

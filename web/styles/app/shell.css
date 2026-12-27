@@ -671,13 +671,28 @@ a.button.primary,
   height: 0;
 }
 
-.loadbar.on::before {
+.loadbar.on::before,
+.waiting .wait-line::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--accent), transparent) -70% 0 / 40% 100% no-repeat;
   animation: loadbar 1.2s ease-in-out infinite;
+}
+
+/* Waiting for something clicked to load (the emoji picker, search, …, ui/wait.ts): the same line across the window. */
+.wait-line {
+  position: fixed;
+  inset: env(safe-area-inset-top, 0) 0 auto;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.waiting,
+.waiting * {
+  /* biome-ignore lint/complexity/noImportantStyles: the wait must show over every button's pointer */
+  cursor: progress !important;
 }
 
 @keyframes loadbar {
