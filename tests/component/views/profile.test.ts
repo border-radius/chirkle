@@ -87,6 +87,17 @@ describe("profile view (§15.5)", () => {
       expect(user).toMatchObject({ name, moderator: true, no_dms: true });
   });
 
+  it("links an admin to the site settings and the statistics, not a moderator (§50)", () => {
+    const links = () => [...root.querySelectorAll('a[href="/site"], a[href="/stats"]')].map((a) => a.textContent);
+    store.set({ user: { ...me.user, moderator: true } });
+    mount();
+    expect(links()).toEqual([]);
+    view!.unmount();
+    store.set({ user: { ...me.user, moderator: true, admin: true } });
+    mount();
+    expect(links()).toEqual(["Site settings", "Usage statistics"]);
+  });
+
   it("shows initials without an avatar, and no Remove", () => {
     mount();
     expect(picture().textContent).toBe("AL");

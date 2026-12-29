@@ -82,6 +82,8 @@ export const MENTION = Object.freeze({ js: "web/src/ui/mention-suggest.ts" });
  * for a stylesheet of its own with all its styles (`ACCOUNT_CSS`, 2026-12-07: they were in app.css but the §43 cards').
  */
 export const PROFILE = Object.freeze({ js: "web/src/views/profile.ts", css: "web/styles/account.css" });
+/** Site settings (§50), an admin's: with Settings' stylesheet. */
+export const SITE = Object.freeze({ js: "web/src/views/site.ts", css: "web/styles/account.css" });
 export const LOGIN = Object.freeze({ js: "web/src/views/login.ts" });
 export const FORWARD = Object.freeze({ js: "web/src/views/room/forward.ts" });
 export const PEOPLE = Object.freeze({ js: "web/src/ui/user-search.ts" });
@@ -118,6 +120,7 @@ export const FEATURES = Object.freeze({
   voice: VOICE,
   discover: DISCOVER,
   groups: GROUPS,
+  site: SITE,
 });
 
 /**

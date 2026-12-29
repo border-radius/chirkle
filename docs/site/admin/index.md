@@ -32,14 +32,14 @@ Use a strong password: a superuser can read and change everything. To chat, sign
 3. **Decide who can sign up:** open to anyone, or [invite-only](branding-and-signups.md#invite-only-signups).
 4. **Set up email,** so people can reset forgotten passwords: [Email](email.md).
 5. **Schedule backups:** [Storage and backups](storage-and-backups.md).
-6. **Choose moderators,** if you want help: [Moderators and statistics](moderators-and-statistics.md).
+6. **Choose moderators and admins,** if you want help: [Moderators, admins and statistics](moderators-and-statistics.md).
 
 ## Where things are in the admin UI
 
 | What | Where |
 |---|---|
-| Title, logo, invite-only signups, statistics, linking, minimum Android version | *Collections → site* (one record) |
-| People: moderators, bans, creating accounts, resetting passwords | *Collections → users* |
+| Title, logo, invite-only signups, statistics, linking, minimum Android version | *Collections → site* (one record), or [Site settings in the app](moderators-and-statistics.md#admins) |
+| People: admins, moderators, bans, creating accounts, resetting passwords | *Collections → users* |
 | Rooms: anonymous rooms, deleting a room | *Collections → rooms* |
 | Telegram groups | *Collections → tg_links* ([Telegram bridge](../telegram.md)) |
 | Linked servers and shared rooms | *Collections → fed_peers*, *fed_shares* ([Linked servers](../linking.md)) |
@@ -55,7 +55,7 @@ Change the other collections only if you know what they do: the app keeps them c
 ## Pages in this section
 
 - [Branding and signups](branding-and-signups.md)
-- [Moderators and statistics](moderators-and-statistics.md)
+- [Moderators, admins and statistics](moderators-and-statistics.md)
 - [Anonymous rooms](anonymous-rooms.md)
 - [Email and password resets](email.md)
 - [Storage and backups](storage-and-backups.md)

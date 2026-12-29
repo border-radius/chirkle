@@ -4,6 +4,46 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.20.0 (2026-12-29)
+
+**Pairing with other servers, in the app.** Admins can pair and unpair Chirkle servers on the Site settings page, under
+Linked servers, without the PocketBase admin UI.
+
+- **Pair with a server:** enter its address and a short label for its people, and choose whether direct messages go
+  across. Its admin finds the request in the same place on their server, and accepts or declines it.
+- **The list** shows every paired server and every request sent or received, with what is wrong if one can't be reached
+  or declined. A request you sent can be withdrawn, and direct messages turned on or off for each server.
+- **Unpair…** asks first: the copies of shared rooms are archived, and direct messages between the two servers become
+  read-only. It also works while linking is turned off.
+
+For the server's owner: the Application URL (*Settings → Application*), sharing rooms (`fed_shares`) and pausing a server
+stay in the admin UI, where pairing works as before. A label another paired server already has is now refused before the
+other server is asked.
+
+For the apps: new routes for admins, `GET` and `POST /api/chat/peers`, `PATCH` and `DELETE /api/chat/peers/{id}`. Nothing
+changes in the Android app or the console client. Design: DESIGN.md §50.4.
+
+## 0.19.0 (2026-12-29)
+
+**Admins.** A new role above moderator, with a page in the web app to change the site's settings.
+
+- **An admin can do everything a moderator can,** and also sees the usage statistics and changes the site settings.
+- **Site settings** is a new page in the web app: the site's name and logo, whether signing up needs an invite code and
+  which, whether statistics are recorded, whether linking with other servers is on, and the oldest Android app allowed.
+  A new name or logo shows in the admin's own sidebar at once, and for others when they next load the app.
+- Admins open **Site settings** and **Usage statistics** from the ⋯ menu of their saved messages, or from Settings, under
+  Administration.
+- **Moderators no longer see the usage statistics.** `/stats` is for admins and superusers now. A moderator who should
+  keep seeing them needs to be made an admin.
+
+For the server's owner: tick **`admin`** on a person's record under *Collections → users* to make them an admin; it ticks
+`moderator` too. Only a superuser can: an admin can't make other admins or moderators, and doesn't get into the admin UI.
+Nobody is an admin after the update until you tick it. The admin UI's site record works as before.
+
+For the apps: `users` has `admin` (migration `1760000065_admins.js`), and there are two new routes for admins, `GET` and
+`PATCH /api/chat/site`. `GET /api/chat/stats` answers a moderator with 403. The Android app and the console client
+don't change: they treat an admin as a moderator. Design: DESIGN.md §50.
+
 ## 0.18.0 (2026-12-27)
 
 **Reporting messages.** Anyone can now report a message to the moderators, and every moderator hears of it in

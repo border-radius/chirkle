@@ -38,6 +38,9 @@ export function createRoomHeader(opts: {
   onClosed: () => void;
   /** "Profile settings" in your saved messages' menu (§16.8): open your profile. */
   onProfile: () => void;
+  /** An admin's, from their saved messages too (§50): the site settings, and the statistics page. */
+  onSite: () => void;
+  onStats: () => void;
   /** The notification choices changed (§34.5): app.ts follows them, if it doesn't yet. */
   onNotify: () => void;
   /** A moderator's Ban or Unban in a DM's menu (§36): whether the other member is banned, asked each time it opens. */
@@ -162,6 +165,12 @@ export function createRoomHeader(opts: {
     // Your saved messages (§16.8) are what your name in the sidebar opens: your profile is one step further.
     const saved = isSaved(room, me);
     const profile: MenuItem[] = saved ? [{ label: S.PROFILE_SETTINGS, run: opts.onProfile, icon: "i-user" }] : [];
+    if (saved && me?.admin) {
+      profile.push(
+        { label: S.SITE_SETTINGS, run: opts.onSite, icon: "i-globe" },
+        { label: S.USAGE_STATISTICS, run: opts.onStats, icon: "i-eye" },
+      );
+    }
     // They are never closed either: your name always leads to them. (Ones closed before can still be reopened.)
     const close: MenuItem[] = hidden
       ? [{ label: S.REOPEN_CONVERSATION, run: () => void act(() => actions.unhide(room.id)), sep: saved }]

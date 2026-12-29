@@ -2,6 +2,8 @@
 
 Part of the design document: [index](../DESIGN.md).
 
+Since 2026-12-29 moderators no longer see them: admins (§50) and superusers do.
+
 The user: "a separate web page accessible only to superadmin or moderators where you can see how much people online
 currently (no names, just count), how much they are using app, etc." and "make a switch for superadmin in db to disable
 statistic (so it will not take space over time)". No Android screen (the user's choice): the app is counted, nothing
@@ -15,9 +17,10 @@ bundle doesn't carry it. `GET /stats` (`lib/http.js statsPage`) serves the built
 headers but not its preloads; 404 before a build. The service worker leaves it alone (it would keep it as the app's
 offline shell).
 
-It asks `GET /api/chat/stats` with the session the browser has: the app's (`pocketbase_auth`, a moderator), else the
+It asks `GET /api/chat/stats` with the session the browser has: the app's (`pocketbase_auth`, an admin), else the
 admin UI's (`__pb_superusers__/_`, PocketBase 0.40, a superuser signed in at `/_/` on the same server). Anyone else gets
-"Page not found". Moderators find it on Settings (a Moderation card); superusers open `/stats` themselves. Refreshed
+"Page not found". Admins find it in their saved messages' menu and on
+Settings (§50); superusers open `/stats` themselves. Refreshed
 every 30 s while the tab is visible.
 
 - **Now**: people online (distinct accounts), on the web, on Android (someone on both counts in each), guests (open

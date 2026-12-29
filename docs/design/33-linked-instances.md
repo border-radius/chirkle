@@ -80,7 +80,7 @@ itself: it sends it only to the origin typed in, over HTTPS.
 6. **Unpairing:** either admin deletes or suspends the row (§33.7). Pairing again makes a new secret, which is how
    the secret is rotated.
 
-Nobody but a superuser can pair, and an instance answers server requests only from active peers.
+Since 2026-12-29 an admin (§50.4) does all of this but suspending from the app's Site settings. Nobody else can pair, and an instance answers server requests only from active peers.
 
 ## 33.4 People from other instances
 

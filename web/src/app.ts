@@ -415,6 +415,16 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
         }),
       S.COULDNT_OPEN_SETTINGS_CHECK_YOUR_CONNECTION,
     );
+  /** Site settings, an admin's (§50): a lazy chunk, with Settings' stylesheet. */
+  const sitePage = () =>
+    lazyView(
+      () =>
+        lazyChunk(() => import("./views/site.ts")).then(async (m) => {
+          await m.loadStylesheet();
+          return m.createSiteView(ctx);
+        }),
+      S.COULDNT_OPEN_SETTINGS_CHECK_YOUR_CONNECTION,
+    );
   /** An invite link's page (§44, a lazy chunk). */
   const invitePage = () =>
     lazyView(() => lazyChunk(() => import("./views/invite.ts")).then((m) => m.createInviteView(ctx)), S.COULDNT_OPEN_THIS_PAGE_CHECK_YOUR);
@@ -464,6 +474,7 @@ export function startApp(deps: { api: Api; root: HTMLElement }): App {
       // A private room's invite link (§44): guests are asked to log in or sign up, and come back to it.
       { pattern: "/invite/:token", public: true, view: withSidebar(panes, rooms, invitePage) },
       { pattern: "/me", view: withSidebar(panes, rooms, profilePage) },
+      { pattern: "/site", view: withSidebar(panes, rooms, sitePage) },
       { pattern: "/inbox", view: withSidebar(panes, rooms, inboxPage) },
       { pattern: "/discover", view: withSidebar(panes, rooms, discoverPage) },
       { pattern: "/groups", view: withSidebar(panes, rooms, groupsPage) },

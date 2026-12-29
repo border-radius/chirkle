@@ -103,6 +103,9 @@
         "moderator": {
           "type": "boolean"
         },
+        "admin": {
+          "type": "boolean"
+        },
         "banned": {
           "type": "boolean"
         },
@@ -1816,6 +1819,7 @@
             "instance": "",
             "no_dms": false,
             "moderator": false,
+            "admin": false,
             "banned": false,
             "email": "ada@example.org",
             "emailVisibility": false,
@@ -2843,8 +2847,304 @@
         }
       ]
     },
+    "GET /api/chat/peers": {
+      "$comment": "The linked servers, for admins (pb_hooks/federation/admin.js, DESIGN.md §50.4); the web's /site page only.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "peers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "origin": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "invited",
+                    "requested",
+                    "active",
+                    "suspended"
+                  ]
+                },
+                "dms": {
+                  "type": "boolean"
+                },
+                "last_ok": {
+                  "$ref": "#/$defs/time"
+                },
+                "last_error": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "origin",
+                "name",
+                "label",
+                "status",
+                "dms",
+                "last_ok",
+                "last_error"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "peers"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "peers": [
+            {
+              "id": "p00000000000001",
+              "origin": "https://b.example",
+              "name": "B chat",
+              "label": "B",
+              "status": "active",
+              "dms": true,
+              "last_ok": "2026-12-29 10:00:00.000Z",
+              "last_error": ""
+            }
+          ]
+        }
+      ]
+    },
+    "POST /api/chat/peers": {
+      "$comment": "The server asked to pair.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "requested",
+              "active",
+              "suspended"
+            ]
+          },
+          "dms": {
+            "type": "boolean"
+          },
+          "last_ok": {
+            "$ref": "#/$defs/time"
+          },
+          "last_error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "origin",
+          "name",
+          "label",
+          "status",
+          "dms",
+          "last_ok",
+          "last_error"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "id": "p00000000000001",
+          "origin": "https://b.example",
+          "name": "",
+          "label": "B",
+          "status": "invited",
+          "dms": true,
+          "last_ok": "2026-12-29 10:00:00.000Z",
+          "last_error": ""
+        }
+      ]
+    },
+    "PATCH /api/chat/peers/{id}": {
+      "$comment": "The linked server as saved.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "requested",
+              "active",
+              "suspended"
+            ]
+          },
+          "dms": {
+            "type": "boolean"
+          },
+          "last_ok": {
+            "$ref": "#/$defs/time"
+          },
+          "last_error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "origin",
+          "name",
+          "label",
+          "status",
+          "dms",
+          "last_ok",
+          "last_error"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "id": "p00000000000001",
+          "origin": "https://b.example",
+          "name": "B chat",
+          "label": "B",
+          "status": "active",
+          "dms": true,
+          "last_ok": "2026-12-29 10:00:00.000Z",
+          "last_error": ""
+        }
+      ]
+    },
+    "GET /api/chat/site": {
+      "$comment": "The site settings, for admins (pb_hooks/lib/site.js, DESIGN.md §50); the web's /site page only. logo: its path, or empty.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "logo": {
+            "type": "string"
+          },
+          "invite_only": {
+            "type": "boolean"
+          },
+          "invite_code": {
+            "type": "string"
+          },
+          "no_stats": {
+            "type": "boolean"
+          },
+          "federation": {
+            "type": "boolean"
+          },
+          "min_android_version": {
+            "$ref": "#/$defs/count"
+          }
+        },
+        "required": [
+          "title",
+          "logo",
+          "invite_only",
+          "invite_code",
+          "no_stats",
+          "federation",
+          "min_android_version"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "title": "Acme chat",
+          "logo": "/api/files/site/s00000000000001/logo_abc.png",
+          "invite_only": true,
+          "invite_code": "open-sesame",
+          "no_stats": false,
+          "federation": false,
+          "min_android_version": 0
+        }
+      ]
+    },
+    "PATCH /api/chat/site": {
+      "$comment": "The settings as saved.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "logo": {
+            "type": "string"
+          },
+          "invite_only": {
+            "type": "boolean"
+          },
+          "invite_code": {
+            "type": "string"
+          },
+          "no_stats": {
+            "type": "boolean"
+          },
+          "federation": {
+            "type": "boolean"
+          },
+          "min_android_version": {
+            "$ref": "#/$defs/count"
+          }
+        },
+        "required": [
+          "title",
+          "logo",
+          "invite_only",
+          "invite_code",
+          "no_stats",
+          "federation",
+          "min_android_version"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "title": "Acme chat",
+          "logo": "/api/files/site/s00000000000001/logo_abc.png",
+          "invite_only": true,
+          "invite_code": "open-sesame",
+          "no_stats": false,
+          "federation": false,
+          "min_android_version": 0
+        }
+      ]
+    },
     "GET /api/chat/stats": {
-      "$comment": "Usage counts for moderators and superusers (pb_hooks/lib/stats.js); the web's /stats page only. samples: [ms, online, guests, web, android].",
+      "$comment": "Usage counts for admins and superusers (pb_hooks/lib/stats.js); the web's /stats page only. samples: [ms, online, guests, web, android].",
       "schema": {
         "type": "object",
         "properties": {

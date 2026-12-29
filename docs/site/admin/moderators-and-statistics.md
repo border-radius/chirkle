@@ -1,6 +1,6 @@
 ---
-title: Moderators and statistics
-description: Make people moderators of your Chirkle server, ban and unban accounts, and see anonymous usage statistics on the /stats page.
+title: Moderators, admins and statistics
+description: Make people moderators or admins of your Chirkle server, ban and unban accounts, and see anonymous usage statistics on the /stats page.
 section: Administration
 order: 3
 ---
@@ -22,6 +22,26 @@ Moderators can't edit other people's messages, rename rooms or read anything the
 private rooms they aren't in stay out of their reach, and anonymous rooms still hide their authors from them. In an
 archived room, they unarchive it first.
 
+## Admins
+
+An admin can do everything a moderator can, and also:
+
+- **see the [usage statistics](#usage-statistics);**
+- **change the site settings:** the name and logo, [who can sign up](branding-and-signups.md#invite-only-signups) and the
+  invite code, whether statistics are recorded, whether [linking with other servers](../linking.md) is on, and the
+  oldest Android app allowed;
+- **[pair with other servers](../linking.md#pair-two-servers),** and unpair.
+
+To make someone an admin, tick **`admin`** on their record under *Collections → users*. That ticks `moderator` too. Only
+superusers can do this: an admin can't make other admins or moderators, and can't open the admin UI. If they have the app
+open, they reload it to see the new links.
+
+Admins find **Site settings** and **Usage statistics** in the **⋯** menu of their saved messages (click your name at the
+foot of the sidebar), and in Settings under **Administration**. The page is in the web app; the Android app and the console
+client don't have it.
+
+To take the role away, untick `admin`. They stay a moderator until you untick `moderator` as well.
+
 ## Bans
 
 To ban someone, a moderator clicks their name on one of their messages and chooses **Ban…**. A banned account is signed
@@ -40,13 +60,15 @@ The `/stats` page shows how the server is used, as counts, never names:
 - **Server** (superusers only): uptime, versions, connections, database size, memory, and the background workers'
   state. See [Data retention and server metrics](retention-and-metrics.md).
 
-Moderators find it in Settings, under **Moderation** → **Usage statistics**. Superusers sign in to the admin UI, then open
-`/stats` on the same server. Anyone else gets "Page not found".
+[Admins](#admins) open it from their saved messages' menu or Settings. Superusers sign in to the admin UI, then open
+`/stats` on the same server. Anyone else, moderators
+included, gets "Page not found".
 
 Counts are of your server's own accounts: not people from [linked servers](../linking.md), and not
 [Telegram](../telegram.md) users.
 
 ### Turn statistics off
 
-Tick **`no_stats`** on the site record (*Collections → site*). The server then stops recording them, so they take no
+Turn **Record statistics** off in the app's Site settings, or tick **`no_stats`** on the site record (*Collections →
+site*). The server then stops recording them, so they take no
 space over time.

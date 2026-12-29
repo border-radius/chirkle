@@ -62,9 +62,15 @@ Since 2026-11-22 `room_reads` has `reactions_seen_at` (DESIGN.md §41.4): when y
 
 Since 2026-11-09 (usage statistics, DESIGN.md §40) `site` has `no_stats` (hidden), and the realtime subscribe
 request's User-Agent says which app a connection is (the app's OkHttp default, `okhttp/…`: keep it, or the app is
-counted as neither). `GET /api/chat/stats?tz=<minutes east of UTC>` answers moderators and superusers (403 otherwise)
+counted as neither). `GET /api/chat/stats?tz=<minutes east of UTC>` answers admins (moderators, until 2026-12-29) and superusers (403 otherwise)
 with counts only; the web's `/stats` page uses it, the app doesn't. `stats_samples` and `stats_activity` have no
 API rules.
+
+Since 2026-12-29 (admins, DESIGN.md §50) `users` has `admin`, which no client sets; an admin always has `moderator` too, so
+a client that knows only that one needs no change. `GET /api/chat/site` answers admins (403 otherwise) with the site
+settings, `{ title, logo, invite_only, invite_code, no_stats, federation, min_android_version }`, and `PATCH
+/api/chat/site` changes the ones sent (`logo`: an upload, or null) and answers the same. The web's `/site` page only. So are `GET` and `POST /api/chat/peers` and
+`PATCH` and `DELETE /api/chat/peers/{id}`, the linked servers (DESIGN.md §50.4).
 
 Since 2026-11-15 (DESIGN.md §43): `POST /api/chat/export` asks for the caller's data as a file, which a worker makes;
 `GET /api/chat/export` says where it is (`{ id, state: none|queued|done|failed, created, finished, expires, size }`,

@@ -67,6 +67,23 @@ describe("room view", () => {
       expect(navigate).toHaveBeenCalledWith("/me");
     });
 
+    it("an admin's saved messages link to the site settings and the statistics; a moderator's, and an admin's other DMs, don't (§50)", async () => {
+      const saved = await me.api.openDm(me.user.id);
+      store.set({ user: { ...me.user, moderator: true } });
+      await mount(saved);
+      expect(menuLabels()).toEqual(["Profile settings", "Jump to beginning"]);
+      store.set({ user: { ...me.user, moderator: true, admin: true } });
+      await vi.waitFor(() => expect(menuLabels()).toEqual(["Profile settings", "Site settings", "Usage statistics", "Jump to beginning"]));
+      button(headerMenu(), "Site settings")!.click();
+      expect(navigate).toHaveBeenCalledWith("/site");
+      const assign = vi.spyOn(location, "assign").mockImplementation(() => {});
+      button(headerMenu(), "Usage statistics")!.click();
+      expect(assign).toHaveBeenCalledWith("/stats");
+      const bob = await signedUp("Bob");
+      await mount(await me.api.openDm(bob.user.id));
+      expect(menuLabels()).not.toContain("Site settings");
+    });
+
     it("a closed DM opened by URL can be reopened", async () => {
       const bob = await signedUp("Bob");
       const dm = await me.api.openDm(bob.user.id);

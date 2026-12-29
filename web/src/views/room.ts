@@ -124,6 +124,8 @@ export function createRoomView({
     onAccess: () => void openAccess(),
     onClosed: () => navigate("/"),
     onProfile: () => navigate("/me"),
+    onSite: () => navigate("/site"),
+    onStats: () => location.assign("/stats"), // a page of its own (§40)
     onNotify: notify,
     isBanned: (userId) => api.isBanned(userId),
     onBan: (userId, banned) => void setBanned(userId, banned),

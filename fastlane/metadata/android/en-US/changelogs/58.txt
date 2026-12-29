@@ -1,0 +1,1 @@
+Works with servers that have admins, a new role above moderator: in the app an admin can do everything a moderator can. The site settings and the usage statistics are pages of the web app.

@@ -56,6 +56,12 @@ routerAdd(
   $apis.requireAuth("users"),
 );
 
+// Pairing from the app's Site settings, by admins (§50.4). Also while linking is off: a peer can still be removed.
+routerAdd("GET", "/api/chat/peers", (e) => require(`${__hooks}/federation/admin.js`).list(e), $apis.requireAuth("users"));
+routerAdd("POST", "/api/chat/peers", (e) => require(`${__hooks}/federation/admin.js`).ask(e), $apis.requireAuth("users"));
+routerAdd("PATCH", "/api/chat/peers/{id}", (e) => require(`${__hooks}/federation/admin.js`).change(e), $apis.requireAuth("users"));
+routerAdd("DELETE", "/api/chat/peers/{id}", (e) => require(`${__hooks}/federation/admin.js`).remove(e), $apis.requireAuth("users"));
+
 // FEDERATION_CRON=off leaves the worker to POST /api/fed/tick (tests): while a run goes on it holds the lock, so a
 // tick would only wait for the run's next pass.
 if ($os.getenv("FEDERATION_CRON").trim().toLowerCase() !== "off") {

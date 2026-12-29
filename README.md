@@ -45,10 +45,12 @@ Mentions & replies, which load on first use).
   creator and moderators pin in rooms, either person in a DM; edits show in the pin, a deleted message is unpinned (web and the console client)
 - Moderators, chosen by the admin: they delete anyone's messages, change any room's access, archive rooms, and ban or
   unban people (a banned account can't log in); DMs and private rooms they aren't in stay out of their reach
-- Usage statistics at `/stats` for moderators and the admin: people online now, messages and active people over
-  time, no names (the admin can turn collecting them off)
+- Admins, chosen by the server's owner: moderators who also see the statistics and change the site's name, logo, signups
+  and other settings on a page in the app (web)
+- Usage statistics at `/stats` for admins: people online now, messages and active people over
+  time, no names (an admin can turn collecting them off)
 - Anonymous rooms, set by the admin: messages show the room's name instead of their authors
-- Your own branding (title and logo) and, if you like, invite-only signups: set by the admin in PocketBase
+- Your own branding (title and logo) and, if you like, invite-only signups: set by an admin in the app, or in PocketBase
 - Forgot password: once the admin sets up email, "Forgot password?" on the login page (web and Android) emails a link
   that sets a new password and logs out every device
 - Telegram bridge (optional): link rooms to Telegram groups through a bot; messages, replies, edits, files and (with the bot an admin) reactions go both ways (deletes from Chirkle to Telegram), Telegram people show under stand-in accounts with their names and pictures — see [the Telegram bridge](https://chirkle.com/docs/telegram/)

@@ -2,6 +2,8 @@
 
 Part of the design document: [index](../DESIGN.md).
 
+Since 2026-12-29 an admin (§50) is a moderator too, with more.
+
 The user asked: "admin should be able to mark any user as a moderator (from admin ui). moderator can delete any
 messages, change any room access settings, archive rooms, ban/unban users."
 

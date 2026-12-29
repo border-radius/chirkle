@@ -5,7 +5,8 @@ section: Administration
 order: 2
 ---
 
-Both are on the one record under *Collections → site* in the admin UI.
+An [admin](moderators-and-statistics.md#admins) changes both in the web app, on the **Site settings** page. A superuser can
+also do it in the admin UI, on the one record under *Collections → site*, as described here.
 
 ## Your name and logo
 
@@ -28,7 +29,7 @@ The installed app's icon stays Chirkle's, since it needs square images in fixed 
 - **To close signups entirely,** clear `invite_code` while `invite_only` stays ticked.
 - **You can always create accounts yourself** under *Collections → users*.
 
-Only superusers can see the code. Wrong guesses are slowed by the signup [rate limit](rate-limits.md).
+Only admins and superusers can see the code. Wrong guesses are slowed by the signup [rate limit](rate-limits.md).
 
 For a private room rather than the whole server, a room's creator can share an
 [invite link](../guide/rooms.md#invite-links) instead. It only lets in people who already have an account.

@@ -1,5 +1,6 @@
 /// <reference path="../../types/pocketbase.d.ts" />
-// Pairing (DESIGN.md §33.3) and unpairing (§33.7), by superusers in the admin UI (Collections → fed_peers).
+// Pairing (DESIGN.md §33.3) and unpairing (§33.7), by superusers in the admin UI (Collections → fed_peers) and by
+// admins in the app (federation/admin.js, §50.4).
 // - Asking: a row with the other instance's origin and a label. It is saved `invited` with a one-time code, and the
 //   code goes to that origin (POST /api/fed/request), so only the instance the admin named learns it.
 // - Being asked: the other side checks the request by asking back (POST /api/fed/verify on the asking origin), so a
@@ -20,7 +21,7 @@ const { refreshDms } = require(`${__hooks}/federation/people.js`);
 const { endShare, setDown } = require(`${__hooks}/federation/rooms.js`);
 
 /** How an invited row's `last_error` starts while its request is to be sent again. */
-const EXPIRED = "Expired: no answer in 7 days. Delete the row and add it again to ask again.";
+const EXPIRED = "Expired: no answer in 7 days. Remove it and add it again to ask again.";
 const UNREACHED = "Can't be reached yet: ";
 /** How long a request may wait for the other side's admin. */
 const INVITE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -39,7 +40,8 @@ function siteName(app) {
 
 /** Why this instance can't pair now, or "". */
 const offProblem = (/** @type {core.App} */ app) =>
-  originProblem() || (enabled(app) ? "" : "Linking is off here: tick `federation` in Collections → site first.");
+  originProblem() ||
+  (enabled(app) ? "" : "Linking is off here: turn it on first (`federation` in Collections → site, or Site settings in the app).");
 
 /**
  * fed_peers create and update requests: a clean origin (not this server's), a label as names show it ("Ann (B)").
@@ -56,6 +58,10 @@ function checkPeer(e) {
   if (!/^[^\s()@]{1,8}$/u.test(label))
     throw fieldError("label", '1 to 8 characters, no spaces or brackets: its people show as "Ann (label)".');
   rec.set("label", label);
+  // Said before the other side is asked, not by the unique index once it was.
+  const same = e.app.findRecordsByFilter("fed_peers", "id != {:id}", "", 0, 0, { id: rec.id });
+  if (same.some((p) => p?.getString("label").toLowerCase() === label.toLowerCase()))
+    throw fieldError("label", "Another instance has this label.", "validation_not_unique");
 }
 
 /**
@@ -89,7 +95,10 @@ function beforePeerCreate(e) {
   const rec = /** @type {core.Record} */ (e.record);
   const there = peerByOrigin(e.app, rec.getString("origin"));
   if (there?.getString("status") === "requested")
-    throw fieldError("origin", "This instance asked to link already: set its row's status to active to accept.");
+    throw fieldError(
+      "origin",
+      "This instance asked to link already: accept its request (in the admin UI, set its row's status to active).",
+    );
   if (there) throw fieldError("origin", "This instance is listed already.");
   rec.set("secret", "");
   rec.set("status", "invited");

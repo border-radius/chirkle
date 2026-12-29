@@ -1,4 +1,4 @@
-// Usage statistics (§40): GET /api/chat/stats for moderators and superusers, counts only; the 5-minute samples and the
+// Usage statistics (§40): GET /api/chat/stats for admins and superusers, counts only; the 5-minute samples and the
 // daily activity rows (POST /api/stats/tick runs both, with the prune); site.no_stats stops recording.
 
 import { mkdir, rm, writeFile } from "node:fs/promises";
@@ -28,9 +28,9 @@ interface Stats {
 const stats = (pb: PocketBase, tz = 0) => pb.send<Stats>(`/api/chat/stats?tz=${tz}`, {});
 const tick = async () => (await adminClient()).send("/api/stats/tick", { method: "POST" });
 
-async function newModerator(): Promise<TestUser> {
+async function newAdmin(): Promise<TestUser> {
   const m = await newUser();
-  await (await adminClient()).collection("users").update(m.user.id, { moderator: true });
+  await (await adminClient()).collection("users").update(m.user.id, { admin: true });
   const { record } = await m.pb.collection("users").authRefresh();
   return { ...m, user: record };
 }
@@ -43,23 +43,26 @@ function as(pb: PocketBase, ua: string) {
 const today = () => new Date().toISOString().slice(0, 10);
 
 describe("who sees the statistics (§40)", () => {
-  it("moderators and superusers; not guests, not other people", async () => {
+  it("admins and superusers; not guests, other people or moderators", async () => {
     const a = await newUser();
-    const m = await newModerator();
+    const m = await newAdmin();
     expect(await status(stats(client()))).toBe(403);
     expect(await status(stats(a.pb))).toBe(403);
     expect(await status(stats(m.pb))).toBe(200);
+    const mod = await newUser();
+    await (await adminClient()).collection("users").update(mod.user.id, { moderator: true });
+    expect(await status(stats(mod.pb))).toBe(403);
     expect(await status(stats(await adminClient()))).toBe(200);
   });
 
   it("the rows themselves never: no API rules", async () => {
-    const m = await newModerator();
+    const m = await newAdmin();
     for (const c of ["stats_samples", "stats_activity"]) expect(await status(m.pb.collection(c).getList(1, 1))).toBe(403);
     expect(await m.pb.collection("site").getFirstListItem("")).not.toHaveProperty("no_stats");
   });
 
   it("names no one", async () => {
-    const m = await newModerator();
+    const m = await newAdmin();
     const a = await newUser();
     await post(a, (await newRoom(a)).id, "hello");
     const text = JSON.stringify(await stats(m.pb));
@@ -87,7 +90,7 @@ describe("who sees the statistics (§40)", () => {
 
 describe("online now (§40)", () => {
   it("counts people with a live connection once each, by app, and guests' connections; not superusers", async () => {
-    const m = await newModerator();
+    const m = await newAdmin();
     const before = (await stats(m.pb)).now;
     const a = await newUser();
     const b = await newUser();
@@ -131,7 +134,7 @@ describe("recording (§40)", () => {
   });
 
   it("a subscription marks its account active today; a tick samples who is online and marks them too", async () => {
-    const m = await newModerator();
+    const m = await newAdmin();
     const a = await newUser();
     const db = rawDb();
     const sub = await collect(a.pb, "rooms");
@@ -156,7 +159,7 @@ describe("recording (§40)", () => {
   });
 
   it("site.no_stats: nothing more is recorded, and the page is told", async () => {
-    const m = await newModerator();
+    const m = await newAdmin();
     await (await adminClient()).collection("site").update(siteId, { no_stats: true });
     const a = await newUser();
     const db = rawDb();
@@ -203,7 +206,7 @@ describe("recording (§40)", () => {
 
 describe("messages and accounts (§40)", () => {
   it("counts the day's messages and posters, DMs, files and reactions", async () => {
-    const m = await newModerator();
+    const m = await newAdmin();
     const before = await stats(m.pb);
     const a = await newUser();
     const b = await newUser();
@@ -226,7 +229,7 @@ describe("messages and accounts (§40)", () => {
   });
 
   it("days are the viewer's (tz, minutes east of UTC)", async () => {
-    const m = await newModerator();
+    const m = await newAdmin();
     const a = await newUser();
     await post(a, (await newRoom(a)).id, "now");
     const shifted = (min: number) => new Date(Date.now() + min * 60_000).toISOString().slice(0, 10);

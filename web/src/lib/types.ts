@@ -11,6 +11,8 @@ export interface User {
   instance?: string;
   /** You are a moderator (§36): only said of the signed-in user. */
   moderator?: boolean;
+  /** You are an admin (§50), and so a moderator too: only said of the signed-in user. */
+  admin?: boolean;
   /** What "@handle" names (§41), without the "@"; absent where the server doesn't say. */
   handle?: string;
   /**

@@ -5,7 +5,7 @@
 import { resolve } from "node:path";
 import { expect } from "@playwright/test";
 import { disableRateLimits, enableFederation, freePort, type PocketBaseServer, SUPERUSER, startPocketBase } from "../support/pocketbase.ts";
-import { apiRoom, apiUser, message, openRoom, send, test, uniq } from "./fixtures.ts";
+import { apiRoom, apiUser, login, message, openRoom, send, test, uniq } from "./fixtures.ts";
 
 interface Instance {
   server: PocketBaseServer;
@@ -147,4 +147,43 @@ test("a DM by address: name@host in New message (§33.5)", async ({ browser }) =
   await send(bobPage, "hi Ann");
   await expect(message(annPage, "hi Ann")).toBeVisible({ timeout: 15_000 });
   await annPage.screenshot({ path: "test-results/linked-dm.png" });
+});
+
+test("admins pair and unpair two servers from Site settings (§50.4)", async ({ browser }) => {
+  const [C, D] = await Promise.all([start(), start()]);
+  try {
+    const open = async (i: Instance, name: string) => {
+      const u = await apiUser(`${name} ${uniq()}`, i.url);
+      await admin(i, "PATCH", `${records("users")}/${u.id}`, { admin: true });
+      const page = await (await browser.newContext()).newPage();
+      await login(page, u, i.url);
+      await page.goto(`${i.url}/site`);
+      return { page, card: page.getByRole("region", { name: "Linked servers" }) };
+    };
+    const c = await open(C, "Cleo");
+    const d = await open(D, "Dan");
+    await expect(c.card.getByRole("button", { name: "Ask to pair" })).toBeVisible();
+    const ask = async () => {
+      await c.card.getByLabel("Address").fill(D.url);
+      await c.card.getByLabel("Label").fill("D");
+      await c.card.getByRole("button", { name: "Ask to pair" }).click();
+      await expect(c.card.getByText("Waiting for its admin to accept")).toBeVisible();
+    };
+    await ask();
+    // The other side's open page hears of it by itself.
+    await expect(d.card.getByText("Asks to pair with this server")).toBeVisible({ timeout: 15_000 });
+    await d.card.getByRole("listitem").getByLabel("Label").fill("C");
+    await d.card.getByRole("button", { name: "Accept" }).click();
+    await expect(d.card.getByText("Paired", { exact: true })).toBeVisible();
+    await expect(c.card.getByText("Paired", { exact: true })).toBeVisible({ timeout: 15_000 });
+
+    await c.card.getByRole("button", { name: "Unpair…" }).click();
+    await c.card.getByRole("button", { name: "Cancel" }).click();
+    await c.card.getByRole("button", { name: "Unpair…" }).click();
+    await c.card.getByRole("button", { name: "Unpair", exact: true }).click();
+    await expect(c.card.getByRole("listitem")).toHaveCount(0);
+    await expect(d.card.getByRole("listitem")).toHaveCount(0, { timeout: 15_000 });
+  } finally {
+    await Promise.all([C.server.stop(), D.server.stop()]);
+  }
 });

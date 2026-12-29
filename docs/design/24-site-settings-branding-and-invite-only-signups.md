@@ -2,8 +2,8 @@
 
 Part of the design document: [index](../DESIGN.md).
 
-An admin (a PocketBase superuser) sets the site's title and logo, and can make signing up need an invite code. There
-is no admin page in the app: it is all in the PocketBase admin UI (`/_/`, *Collections → site*).
+A superuser sets the site's title and logo, and can make signing up need an invite code, in the PocketBase admin UI
+(`/_/`, *Collections → site*). Since 2026-12-29 an admin can too, on the app's Site settings page (§50).
 
 ## 24.1 Data model and rules
 

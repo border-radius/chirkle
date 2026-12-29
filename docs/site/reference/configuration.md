@@ -8,7 +8,8 @@ order: 1
 Chirkle is configured in three places:
 
 - **Environment variables**, read when the server starts. Change them and restart.
-- **The site record**, under *Collections → site* in the admin UI. Changes apply at once.
+- **The site record**, under *Collections → site* in the admin UI, or on the app's Site settings page for
+  [admins](../admin/moderators-and-statistics.md#admins). Changes apply at once.
 - **The admin UI's settings**, under *Settings*. Changes apply at once.
 
 How to set environment variables depends on how you run Chirkle: before the command with
@@ -95,6 +96,7 @@ the others are PocketBase's own (`--help` lists them).
 | Where | Field | What it does |
 |---|---|---|
 | *Collections → users* | `moderator` | Makes the person a [moderator](../admin/moderators-and-statistics.md). |
+| *Collections → users* | `admin` | Makes the person an [admin](../admin/moderators-and-statistics.md#admins), and a moderator. |
 | *Collections → users* | `banned` | Bans them: they're signed out and can't sign in. |
 | *Collections → rooms* | `anonymous` | Makes the room [anonymous](../admin/anonymous-rooms.md). |
 

@@ -15,6 +15,14 @@ function isModerator(user) {
 }
 
 /**
+ * Is `user` (e.auth) an admin (§50)? They see the statistics and change the site settings, and are moderators too.
+ * @param {core.Record | null | undefined} user
+ */
+function isAdmin(user) {
+  return !!user && user.collection().name === "users" && user.getBool("admin") && !user.getBool("banned");
+}
+
+/**
  * May `user` change the room's access and archive it? Its creator, or a moderator; never a DM.
  * @param {core.Record} room
  * @param {core.Record | null | undefined} user
@@ -111,4 +119,4 @@ function ban(e) {
   });
 }
 
-module.exports = { isModerator, canManage, canModerate, beforeBan, afterBan, refuseBanned, ban };
+module.exports = { isModerator, isAdmin, canManage, canModerate, beforeBan, afterBan, refuseBanned, ban };

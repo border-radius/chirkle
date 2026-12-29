@@ -37,6 +37,7 @@ describe("checkBudget (DESIGN.md §7.7)", () => {
       "voice",
       "discover",
       "groups",
+      "site",
     ]);
   });
 

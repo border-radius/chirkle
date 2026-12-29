@@ -1,5 +1,5 @@
 /// <reference path="../../types/pocketbase.d.ts" />
-// Usage statistics (DESIGN.md §40): GET /api/chat/stats, for moderators and superusers, and what feeds it. Counts only:
+// Usage statistics (DESIGN.md §40): GET /api/chat/stats, for admins (§50) and superusers, and what feeds it. Counts only:
 // no response names anyone, and the per-account rows (stats_activity) never leave the server.
 //
 // Online is who has a realtime connection now: every open web tab and the Android app while it is in front hold one,
@@ -156,14 +156,14 @@ SELECT COUNT(DISTINCT CASE WHEN last_at >= {:day} THEN user END) AS day,
 FROM stats_activity WHERE last_at >= {:month}`;
 
 /**
- * GET /api/chat/stats?tz=<minutes east of UTC>: for moderators and superusers. Days (the messages per day) are the
+ * GET /api/chat/stats?tz=<minutes east of UTC>: for admins and superusers. Days (the messages per day) are the
  * viewer's, from `tz`; "today" on the page is theirs too.
  * @param {core.RequestEvent} e
  */
 function get(e) {
   const auth = e.auth;
-  if (!auth || !(auth.isSuperuser() || require(`${__hooks}/lib/moderation.js`).isModerator(auth))) {
-    throw new ForbiddenError("Only moderators can see the statistics.");
+  if (!auth || !(auth.isSuperuser() || require(`${__hooks}/lib/moderation.js`).isAdmin(auth))) {
+    throw new ForbiddenError("Only admins can see the statistics.");
   }
   const tzRaw = Math.round(Number(e.request?.url?.query().get("tz") || 0));
   const tz = Number.isFinite(tzRaw) ? Math.max(-840, Math.min(840, tzRaw)) : 0;

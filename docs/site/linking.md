@@ -8,7 +8,8 @@ order: 1
 Two or more Chirkle servers can share rooms and let their people write DMs to each other, once their admins pair them.
 Ann on `a.example` and Bob on `b.example` talk in the same room, each signed in on their own server.
 
-It's off by default, and only superusers (admins) set it up, in the admin UI. A room's creator can't share it outside
+It's off by default. An [admin](admin/moderators-and-statistics.md#admins) pairs servers in the app; a superuser can do it
+in the admin UI, and shares the rooms there. A room's creator can't share it outside
 the server themselves.
 
 ## How it works
@@ -36,10 +37,20 @@ On each server:
    The address becomes part of the IDs the other servers store, so it can't be changed while any peer is listed.
    Settle on the final domain first.
 
-2. **Tick `federation`** on the record under *Collections → site*. Until it's ticked, the linking routes answer 404 and
+2. **Turn on Allow linking** in the app's Site settings, under **Linked servers**, or tick `federation` on the record
+   under *Collections → site*. Until it's ticked, the linking routes answer 404 and
    nothing is sent.
 
 ## Pair two servers
+
+In the app, both admins open **Site settings → Linked servers**:
+
+1. **On server A,** enter B's address and a short **label** for B's people, up to 8 characters (for example `B`), choose
+   whether direct messages go across, and click **Ask to pair**.
+2. **On server B,** the request shows in the same place. B's admin picks a label for A's people and clicks **Accept**, or
+   **Decline**.
+
+### In the admin UI
 
 1. **Send a request from server A.** On A, open *Collections → fed_peers* and add a row: B's address as `origin`
    (`https://b.example`) and a short `label` for B's people, up to 8 characters (for example `B`). Tick `dms` to let
@@ -83,7 +94,7 @@ home's moderators can, and their deletes reach every copy.
 - **Stop sharing one room:** delete its row under *fed_shares* on either side. The copy is archived: it keeps its
   history and becomes read-only.
 - **Pause a peer:** set its `status` to `suspended`.
-- **Unpair:** delete the peer's row under *fed_peers*. Shared copies are archived and DMs across become read-only.
+- **Unpair:** click **Unpair…** in Site settings, or delete the peer's row under *fed_peers*. Shared copies are archived and DMs across become read-only.
   Pairing again starts afresh.
 
 ## Remove the feature

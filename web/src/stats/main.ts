@@ -1,5 +1,5 @@
 // The usage statistics page (DESIGN.md §40), /stats: a page of its own (stats.html), not the app's. It asks
-// GET /api/chat/stats with the session this browser has: the app's (a moderator), else the admin UI's (a superuser,
+// GET /api/chat/stats with the session this browser has: the app's (an admin, §50), else the admin UI's (a superuser,
 // signed in at /_/ on this server). Anyone else is told there is no such page. Counts only; refreshed every 30 s
 // while the tab is visible. A superuser also sees the server's state (GET /api/chat/metrics, REFACTOR item 51).
 
@@ -42,7 +42,7 @@ let last: Stats | null = null;
 let metrics: Metrics | null = null;
 let refocus = false;
 
-/** The stored sessions' tokens; `superusers`: only superusers' (QA BUG-275: a moderator was refused the metrics every 30 s). */
+/** The stored sessions' tokens; `superusers`: only superusers' (QA BUG-275: a moderator, who saw this page then, was refused the metrics every 30 s). */
 function tokens(superusers = false): string[] {
   const out: string[] = [];
   for (const key of SESSIONS) {

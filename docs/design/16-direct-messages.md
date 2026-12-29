@@ -151,7 +151,7 @@ Everyone has a place to keep notes and messages for later: a DM whose only membe
   avatar), the composer says "Write a note to yourself", and the beginning "Beginning of your saved messages".
   `otherMember` returns you, so code that wants a DM's person still has one. It is listed with the DMs.
 - **Your name in the sidebar** (the row at its foot) opens your saved messages, creating them on the first click; it is
-  lit while they are open. Their **⋯** menu has **Profile settings** (to `/me`) and Jump to beginning; they can't be
+  lit while they are open. Their **⋯** menu has **Profile settings** (to `/me`), an admin's Site settings and Usage statistics (§50), and Jump to beginning; they can't be
   closed: no Close conversation (nor the app's Hide room or the list's long press); ones closed before can be reopened.
   The app bar's avatar (narrow screens) still goes to `/me`. In the Android app your avatar in the
   room list's search pill opens them, and their menu has Profile settings the same way (ANDROID.md §108).

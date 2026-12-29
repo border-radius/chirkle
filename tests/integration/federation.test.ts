@@ -258,6 +258,82 @@ describe("pairing (§33.3)", () => {
     }
   }, 90_000);
 
+  it("an admin pairs and unpairs from the app (§50.4), by the same rules; nobody else, and no secrets", async () => {
+    interface Peer {
+      id: string;
+      origin: string;
+      label: string;
+      status: string;
+      dms: boolean;
+      last_error: string;
+    }
+    const D = await start();
+    const E = await start();
+    try {
+      const adminOf = async (i: Instance) => {
+        const u = await signUp(i);
+        await i.admin.collection("users").update(u.user.id, { admin: true });
+        const call = <T>(method: string, path = "", body?: unknown) =>
+          u.pb.send<T>(`/api/chat/peers${path}`, { method, ...(body ? { body } : {}) });
+        return { ...u, call, list: async () => (await call<{ peers: Peer[] }>("GET")).peers };
+      };
+      const d = await adminOf(D);
+      const e = await adminOf(E);
+      const ask = { origin: E.url, label: "E", dms: true };
+
+      const mod = await signUp(D);
+      await D.admin.collection("users").update(mod.user.id, { moderator: true });
+      const asMod = (method: string, path = "", body?: unknown) =>
+        status(mod.pb.send(`/api/chat/peers${path}`, { method, ...(body ? { body } : {}) }));
+      expect(await asMod("GET")).toBe(403);
+      expect(await asMod("POST", "", ask)).toBe(403);
+
+      // Asked and declined.
+      const first = await d.call<Peer>("POST", "", ask);
+      expect(first).toMatchObject({ origin: E.url, label: "E", dms: true, status: "invited", last_error: "" });
+      expect(await asMod("PATCH", `/${first.id}`, { dms: false })).toBe(403);
+      expect(await asMod("DELETE", `/${first.id}`)).toBe(403);
+      // Only the other side accepts it.
+      expect(await status(d.call("PATCH", `/${first.id}`, { status: "active" }))).toBe(400);
+      const [declined] = await e.list();
+      expect(declined).toMatchObject({ origin: D.url, status: "requested" });
+      await e.call("DELETE", `/${declined!.id}`);
+      expect((await d.list())[0]!.last_error).toMatch(/declined/);
+      await d.call("DELETE", `/${first.id}`);
+      expect(await d.list()).toEqual([]);
+
+      // Asked and accepted; a label in use is refused before the other side hears of it.
+      const asked = await d.call<Peer>("POST", "", ask);
+      await expect(d.call("POST", "", { origin: A.url, label: "e" })).rejects.toMatchObject({
+        response: { data: { label: { code: "validation_not_unique" } } },
+      });
+      expect((await A.admin.collection("fed_peers").getFullList()).some((p) => p.origin === D.url)).toBe(false);
+      const [request] = await e.list();
+      expect(await e.call("PATCH", `/${request!.id}`, { status: "active", label: "D", dms: true })).toMatchObject({
+        status: "active",
+        label: "D",
+      });
+      expect(await d.list()).toMatchObject([{ id: asked.id, status: "active" }]);
+      const row = await D.admin.collection("fed_peers").getOne(asked.id);
+      expect(JSON.stringify(await d.list())).not.toContain(row.secret);
+      expect(await d.call("PATCH", `/${asked.id}`, { dms: false })).toMatchObject({ dms: false, status: "active" });
+
+      // Unpaired on both sides; and a peer can be removed with linking off.
+      await d.call("DELETE", `/${asked.id}`);
+      expect(await d.list()).toEqual([]);
+      expect(await e.list()).toEqual([]);
+      const last = await d.call<Peer>("POST", "", ask);
+      const site = await D.admin.collection("site").getFirstListItem("");
+      await D.admin.collection("site").update(site.id, { federation: false });
+      expect(await status(d.call("POST", "", { origin: A.url, label: "A" }))).toBe(400);
+      await d.call("DELETE", `/${last.id}`);
+      expect(await d.list()).toEqual([]);
+      expect(await status(d.call("DELETE", `/${last.id}`))).toBe(404);
+    } finally {
+      await Promise.all([D.server.stop(), E.server.stop()]);
+    }
+  }, 60_000);
+
   it("refuses unsigned, wrongly signed and old requests", async () => {
     const body = JSON.stringify({ events: [] });
     const post = (headers: Record<string, string>) =>

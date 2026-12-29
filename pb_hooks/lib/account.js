@@ -380,7 +380,7 @@ function deleteAccount(e) {
 
 /**
  * Make `userId` a deleted account (§43.3), in one transaction, and queue the rest. Its name becomes "Deleted account"
- * (lib/users.js beforeUserSave), its handle, picture and e-mail go, it takes no DMs, it is no moderator. Every session
+ * (lib/users.js beforeUserSave), its handle, picture and e-mail go, it takes no DMs, it is no moderator or admin. Every session
  * ends and no sign-in works again: a random password, its OAuth2 links, one-time codes and sign-in origins gone. What
  * only it had and is small goes now: whom and what it follows, hid and read, its inbox, its reports, its exports, the invite links it
  * made. Its collections
@@ -400,6 +400,7 @@ function erase(app, userId, messages) {
     user.set("verified", false);
     user.set("avatar", null);
     user.set("no_dms", true);
+    user.set("admin", false);
     user.set("moderator", false);
     user.set("banned", false);
     user.setPassword($security.randomString(48));

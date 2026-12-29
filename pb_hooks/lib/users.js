@@ -122,6 +122,8 @@ function beforeUserSave(e) {
     rec.set("handle", "");
     return;
   }
+  // An admin is a moderator too (§50), so all that goes by `moderator`, older apps included, holds for them.
+  if (rec.getBool("admin")) rec.set("moderator", true);
   cleanName(rec);
   // "Deleted account" is what deleted accounts are called (§43): taken, by them.
   const renamed = rec.isNew() || rec.getString("name") !== rec.original().getString("name");

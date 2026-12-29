@@ -531,14 +531,14 @@ export function createProfileView({ api, store, logOut, notify }: Pick<Ctx, "api
             },
             [h("h2", { id: `${vid}-pw-title` }, S.PASSWORD), pw.current.el, pw.next.el, pw.confirm.el, pwBtn, pwStatus],
           ),
-          // Moderators see the usage statistics (§40), a page of its own.
-          store.get().user?.moderator
-            ? h("section", { class: "card profile-session", "aria-labelledby": `${vid}-stats-title` }, [
-                h("div", {}, [
-                  h("h2", { id: `${vid}-stats-title` }, S.MODERATION),
-                  h("p", { class: "field-status" }, S.HOW_MANY_PEOPLE_ARE_ONLINE_AND),
+          // An admin's (§50): the site settings, and the usage statistics (§40), a page of its own.
+          store.get().user?.admin
+            ? h("section", { class: "card profile-session profile-export", "aria-labelledby": `${vid}-admin-title` }, [
+                h("div", {}, [h("h2", { id: `${vid}-admin-title` }, S.ADMINISTRATION), h("p", { class: "field-status" }, S.ADMIN_HINT)]),
+                h("div", { class: "profile-export-actions" }, [
+                  h("a", { href: "/site" }, S.SITE_SETTINGS),
+                  h("a", { href: "/stats" }, S.USAGE_STATISTICS),
                 ]),
-                h("a", { href: "/stats" }, S.USAGE_STATISTICS),
               ])
             : null,
           h("section", { class: "card profile-session", "aria-labelledby": `${vid}-session-title` }, [

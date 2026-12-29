@@ -4,6 +4,7 @@ import { join } from "node:path";
 import PocketBase, { type CollectionModel } from "pocketbase";
 import { beforeAll, describe, expect, it } from "vitest";
 import { LIMITS } from "../../web/src/lib/limits.ts";
+import { SITE_LIMITS } from "../../web/src/views/site.ts";
 import { SUPERUSER, startPocketBase } from "../support/pocketbase.ts";
 import { adminClient } from "./helpers.ts";
 
@@ -29,6 +30,13 @@ describe("schema (§5)", () => {
     expect(fieldsOf(cols.users!).password!.min).toBe(LIMITS.passwordMin);
     expect(fieldsOf(cols.rooms!).name!.max).toBe(LIMITS.roomName);
     expect(fieldsOf(cols.messages!).text!.max).toBe(LIMITS.messageText);
+  });
+
+  it("the site settings page's limits (web/src/views/site.ts) match the schema", () => {
+    const { title, logo } = fieldsOf(cols.site!);
+    expect(title!.max).toBe(SITE_LIMITS.title);
+    expect(logo!.maxSize).toBe(SITE_LIMITS.logoBytes);
+    expect([...(logo!.mimeTypes as string[])].sort()).toEqual([...SITE_LIMITS.logoTypes].sort());
   });
 
   it("users.avatar: one public raster image, 2 MB, square thumbs (§15.1)", () => {

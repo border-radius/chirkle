@@ -1,0 +1,1 @@
+Nothing new in the app itself. On the server, admins can now pair it with other Chirkle servers, and unpair them, on the web app's Site settings page.

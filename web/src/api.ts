@@ -365,6 +365,7 @@ const toUser = (r: AuthRecord): User => ({
   ...(r.no_dms ? { no_dms: true } : {}),
   ...(r.instance ? { instance: r.instance as string } : {}),
   ...(r.moderator ? { moderator: true } : {}),
+  ...(r.admin ? { admin: true } : {}),
   ...(r.handle ? { handle: r.handle as string } : {}),
 });
 /** What the profile calls return: never the email, even for yourself. */

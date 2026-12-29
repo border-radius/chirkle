@@ -3725,7 +3725,8 @@
         "@request.body.instance:isset = false",
         "@request.body.moderator:isset = false",
         "@request.body.banned:isset = false",
-        "@request.body.kind:isset = false"
+        "@request.body.kind:isset = false",
+        "@request.body.admin:isset = false"
       ],
       "updateRule": [
         "id = @request.auth.id",
@@ -3736,7 +3737,8 @@
         "@request.body.instance:isset = false",
         "@request.body.moderator:isset = false",
         "@request.body.banned:isset = false",
-        "@request.body.kind:isset = false"
+        "@request.body.kind:isset = false",
+        "@request.body.admin:isset = false"
       ],
       "deleteRule": null,
       "authRule": "banned = false",
@@ -3972,6 +3974,15 @@
             "peer",
             "deleted"
           ]
+        },
+        {
+          "help": "",
+          "hidden": false,
+          "name": "admin",
+          "presentable": false,
+          "required": false,
+          "system": false,
+          "type": "bool"
         }
       ],
       "indexes": [

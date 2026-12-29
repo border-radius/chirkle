@@ -140,7 +140,7 @@ const STATS_PATH = "/stats";
 
 /**
  * GET /stats: the statistics page (stats.html, built from web/stats.html), to anyone: it asks GET /api/chat/stats, which
- * only moderators and superusers get. Not built yet (the dev build has it too): a 404.
+ * only admins and superusers get. Not built yet (the dev build has it too): a 404.
  * @param {core.RequestEvent} e
  */
 function statsPage(e) {

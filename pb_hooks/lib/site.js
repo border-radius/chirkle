@@ -1,6 +1,7 @@
 /// <reference path="../../types/pocketbase.d.ts" />
 // Invite-only signups (DESIGN.md §24): while the `site` record says invite_only, a new account needs its invite_code
-// (sent as `invite_code` with the signup). Superusers create accounts as they like.
+// (sent as `invite_code` with the signup). Superusers create accounts as they like. And the site settings as an admin
+// reads and changes them in the app (§50).
 
 /**
  * The site record (the oldest, should a second one be added), or null without one.
@@ -110,4 +111,115 @@ function showPasswordReset(e) {
   e.record.set("password_reset", e.app.settings().smtp.enabled);
 }
 
-module.exports = { siteOf, checkInvite, checkOAuth2Signup, manifest, assetLinks, showPasswordReset };
+/** The site's switches an admin turns on and off (§50). */
+const SWITCHES = ["invite_only", "no_stats", "federation"];
+
+/** @param {core.RequestEvent} e */
+function requireAdmin(e) {
+  if (!require(`${__hooks}/lib/moderation.js`).isAdmin(e.auth)) throw new ForbiddenError("Only admins can change the site settings.");
+}
+
+/**
+ * The settings as an admin sees them, the invite code included.
+ * @param {core.Record | null | undefined} site
+ */
+function settingsOf(site) {
+  if (!site) throw new NotFoundError("This server has no site record.");
+  const logo = site.getString("logo");
+  return {
+    title: site.getString("title"),
+    logo: logo ? `/api/files/site/${site.id}/${logo}` : "",
+    invite_only: site.getBool("invite_only"),
+    invite_code: site.getString("invite_code"),
+    no_stats: site.getBool("no_stats"),
+    federation: site.getBool("federation"),
+    min_android_version: site.getInt("min_android_version"),
+  };
+}
+
+/**
+ * GET /api/chat/site → the site settings. Admins only.
+ * @param {core.RequestEvent} e
+ */
+function settings(e) {
+  requireAdmin(e);
+  e.response.header().set("Cache-Control", "no-store"); // the invite code
+  return e.json(200, settingsOf(siteOf(e.app)));
+}
+
+/**
+ * What a PATCH asks to change, checked, by field. Unknown fields are ignored.
+ * @param {Record<string, unknown>} body
+ */
+function changesIn(body) {
+  const { fieldError } = require(`${__hooks}/lib/records.js`);
+  const { tidy, isBlank } = require(`${__hooks}/lib/text.js`);
+  /** @type {Record<string, unknown>} */
+  const change = {};
+  if (body.title !== undefined) {
+    const title = typeof body.title === "string" ? tidy(body.title) : "";
+    if (isBlank(title)) throw fieldError("title", "Cannot be blank.", "validation_required");
+    change.title = title;
+  }
+  if (body.invite_code !== undefined) {
+    if (typeof body.invite_code !== "string") throw fieldError("invite_code", "Must be text.");
+    change.invite_code = body.invite_code.trim();
+  }
+  for (const key of SWITCHES) {
+    if (body[key] === undefined) continue;
+    if (typeof body[key] !== "boolean") throw fieldError(key, "Must be true or false.");
+    change[key] = body[key];
+  }
+  const version = body.min_android_version;
+  if (version !== undefined) {
+    if (typeof version !== "number" || !Number.isInteger(version) || version < 0 || version > 2_100_000_000) {
+      throw fieldError("min_android_version", "Must be a whole number, 0 or more.");
+    }
+    change.min_android_version = version;
+  }
+  if (body.logo === null) change.logo = null;
+  return change;
+}
+
+/**
+ * PATCH /api/chat/site { title?, logo?, invite_only?, invite_code?, no_stats?, federation?, min_android_version? } →
+ * the settings as saved. Admins only. What isn't sent stays as it is; `logo` is an upload (multipart), or null to
+ * remove it.
+ * @param {core.RequestEvent} e
+ */
+function changeSettings(e) {
+  requireAdmin(e);
+  const change = changesIn(/** @type {Record<string, unknown>} */ (e.requestInfo().body ?? {}));
+  if ((e.request?.header.get("Content-Type") ?? "").startsWith("multipart/form-data")) {
+    const logo = e.findUploadedFiles("logo")[0];
+    if (logo) change.logo = logo;
+  }
+  /** @type {ReturnType<typeof settingsOf> | null} */
+  let saved = null;
+  e.app.runInTransaction((tx) => {
+    const site = siteOf(tx);
+    if (!site) throw new NotFoundError("This server has no site record.");
+    // As in the admin UI (federation.pb.js): on only with an Application URL that can be linked with (§33.2).
+    if (change.federation === true && !site.getBool("federation")) {
+      const problem = require(`${__hooks}/federation/config.js`).originProblem();
+      if (problem) throw require(`${__hooks}/lib/records.js`).fieldError("federation", problem);
+    }
+    for (const key of Object.keys(change)) site.set(key, change[key]);
+    tx.save(site);
+    saved = settingsOf(site);
+  });
+  e.response.header().set("Cache-Control", "no-store");
+  return e.json(200, saved);
+}
+
+module.exports = {
+  siteOf,
+  requireAdmin,
+  settings,
+  changeSettings,
+  checkInvite,
+  checkOAuth2Signup,
+  manifest,
+  assetLinks,
+  showPasswordReset,
+};
