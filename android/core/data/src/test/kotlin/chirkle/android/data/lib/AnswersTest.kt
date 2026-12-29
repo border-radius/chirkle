@@ -89,6 +89,11 @@ class AnswersTest {
         "POST /api/chat/subs/seen" to "the answer is ignored",
         "GET /api/chat/stats" to "the web's /stats page only",
         "GET /api/chat/metrics" to "the web's /stats page only",
+        "GET /api/chat/site" to "the web's Site settings page only",
+        "PATCH /api/chat/site" to "the web's Site settings page only",
+        "GET /api/chat/peers" to "the web's Site settings page only",
+        "POST /api/chat/peers" to "the web's Site settings page only",
+        "PATCH /api/chat/peers/{id}" to "the web's Site settings page only",
     )
 
     private fun examples(route: String): List<JsonElement> = routes.getValue(route).jsonObject.getValue("examples").jsonArray
