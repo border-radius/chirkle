@@ -1,0 +1,1 @@
+Smoother on slow phones: the app now redraws only the messages that changed. Before, a message in any other room, or scrolling, redrew every message on the screen.

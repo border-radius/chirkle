@@ -72,7 +72,7 @@ const val MAX_TILES = 4
 private data class Item(val name: String, val label: String, val local: String?, val thumb: okhttp3.HttpUrl? = null)
 
 @Composable
-fun Attachments(m: Message, actions: RowActions) {
+fun Attachments(m: Message, badges: Map<String, chirkle.android.data.model.Badge?>, actions: RowActions) {
     val services = LocalServices.current
     val items = if (m.status != null) {
         m.localFiles.map { Item(it.name, it.name, it.uri) } + m.localItems.map { Item(it.file, it.name, "", itemThumb(services, it)) }
@@ -94,7 +94,7 @@ fun Attachments(m: Message, actions: RowActions) {
                             MediaTile(m, f, if (one) 240 else 112, if (one) "800x480f" else "480x240f", more) { actions.onOpenMedia(m, f.name) }
                         }
                         if (f.local == null) {
-                            m.fileSources[f.name]?.let { from -> actions.badge(from)?.let { b -> SourceBadge(b, Modifier.align(Alignment.BottomStart)) { actions.onCollection(from) } } }
+                            m.fileSources[f.name]?.let { from -> badges[from]?.let { b -> SourceBadge(b, Modifier.align(Alignment.BottomStart)) { actions.onCollection(from) } } }
                             if (more == 0) actions.onSave?.let { save -> chirkle.android.ui.SaveToCollectionButton(stringResource(R.string.room_save_to_collection, f.label), { save(m, f.name) }, Modifier.align(Alignment.TopEnd)) }
                         }
                     }

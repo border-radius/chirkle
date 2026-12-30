@@ -37,12 +37,32 @@ func TestCounted(t *testing.T) {
 		{req("GET", "/api/files/messages/m1/a.png", "", ""), false},
 		{req("GET", "/api/chat/posters/messages/m1/a.mp4", "", ""), false},
 		{req("GET", "/api/health", "", ""), false},
+		{req("POST", "/api/fed/request", "application/json", "{}"), false}, // asks the other server back
+		{req("POST", "/api/fed/inbox", "application/json", "{}"), true},
+		{req("POST", "/api/chat/peers", "application/json", "{}"), false},
+		{req("GET", "/api/chat/peers", "", ""), true},
+		{req("DELETE", "/api/chat/peers/p1", "", ""), false},
+		{req("POST", "/api/chat/remote-users", "application/json", "{}"), false},
+		{req("GET", "/api/chat/export/file", "", ""), false},
+		{req("GET", "/api/chat/export", "", ""), true},
+		{req("POST", "/api/collections/users/auth-with-oauth2", "application/json", "{}"), false},
+		{req("POST", "/api/collections/users/auth-with-password", "application/json", "{}"), true},
 		{req("GET", "/", "", ""), false},
 		{req("POST", "/api/collections/messages/records", "multipart/form-data; boundary=x", "--x--"), false},
 		{req("POST", "/api/chat/reactions", "application/json", big), false},
 	} {
 		if got := counted(c.r); got != c.want {
 			t.Errorf("%s %s: counted = %v, want %v", c.r.Method, c.r.URL.Path, got, c.want)
+		}
+	}
+}
+
+func TestAdmissionSlots(t *testing.T) {
+	for _, c := range []struct{ pool, cores, want int }{
+		{15, 1, 4}, {15, 2, 4}, {15, 4, 8}, {15, 16, 12}, {100, 4, 8}, {3, 1, 2}, {1, 1, 2},
+	} {
+		if got := admissionSlots(c.pool, c.cores); got != c.want {
+			t.Errorf("pool %d, %d cores: %d slots, want %d", c.pool, c.cores, got, c.want)
 		}
 	}
 }

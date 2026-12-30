@@ -306,34 +306,33 @@ fun RoomScreen(roomId: String, msgId: String?, nav: RoomNav, incoming: Pair<Stri
         for (m in state.items) m.expand?.author?.let { map[it.id] = it.name }
         map
     }
-    val actions = RowActions(
+    // Kept from one composition to the next: this screen is composed again for every message anywhere, and new actions
+    // drew every row on screen again each time. The callbacks read what changes (the mode, the nav) when they run.
+    val navNow by androidx.compose.runtime.rememberUpdatedState(nav)
+    val archived = room?.archived == true
+    val actions = remember(vm, me, archived, res) { RowActions(
         onLongPress = { m -> if (vm.selecting) vm.toggleSelect(m) else if (m.status == null && !m.isService) sheetFor = m },
         onTap = { m -> if (vm.selecting) vm.toggleSelect(m) },
         onQuote = { id, from -> c.goTo(id, from) },
         onReact = { m, e -> vm.react(m, e) },
         onRetry = { c.retrySend(it.id) },
         onDiscard = { c.discard(it.id) },
-        onOpenMedia = { m, f -> nav.viewer(roomId, m.id, f) },
+        onOpenMedia = { m, f -> navNow.viewer(roomId, m.id, f) },
         onFile = { m, f -> scope.launch { download(context, services, m, f) } },
-        reactions = { c.reactions(it) },
-        name = { names[it] },
-        progress = { progress[it] },
-        onAddReaction = if (me == null || room?.archived == true) null else ({ m -> if (!vm.selecting && c.reactable(m)) emojiFor = m }),
+        onAddReaction = if (me == null || archived) null else ({ m -> if (!vm.selecting && c.reactable(m)) emojiFor = m }),
         // A forward's files are its original's (§21.3).
         onSave = if (me == null) null else ({ m, f -> saving = chirkle.android.data.model.SaveFrom.File(m.forwardOf.ifEmpty { m.id }, f) }),
-        badge = { badges[it] },
-        onCollection = nav.collection,
+        onCollection = { navNow.collection(it) },
         myHandle = me?.handle.orEmpty(),
-        pinned = { id -> room?.isPinned(id) == true },
         // Not your own name, nor anyone's who takes no DMs, or when you don't (§16.7); guests can't message (§23.3).
         onAuthor = if (me == null || me.noDms) null else ({ u ->
             scope.launch {
                 runCatching { services.actions.openDm(u.id) }
-                    .onSuccess { nav.openRoom(it.id) }
+                    .onSuccess { navNow.openRoom(it.id) }
                     .onFailure { e -> snackbar.showSnackbar(res.getString(R.string.room_couldnt_open_the_conversation_with, u.name, chirkle.android.data.api.errorMessage(e))) }
             }
         }),
-    )
+    ) }
 
     Scaffold(
         // Swiping the room to the right goes back to the rooms, unless a mode (selection, search) is open.
@@ -467,7 +466,21 @@ fun RoomScreen(roomId: String, msgId: String?, nav: RoomNav, incoming: Pair<Stri
                 ) {
                     items(rows, key = { it.key }, contentType = { it::class }) { row ->
                         when (row) {
-                            is ListRow.Msg -> MessageRow(row.m, row.first, row.target, me?.id, vm.selecting, row.m.id in vm.selected, actions)
+                            is ListRow.Msg -> {
+                                val m = row.m
+                                val reacting = state.reacting[m.id]
+                                val reactions = remember(m, reacting, me?.id) { c.reactions(m) }
+                                MessageRow(
+                                    m, row.first, row.target, me?.id, vm.selecting, m.id in vm.selected,
+                                    reactions = reactions,
+                                    // Only for the rows that show them: a name or badge learnt draws no other row again.
+                                    names = if (reactions.isEmpty()) emptyMap() else names,
+                                    badges = if (m.fileSources.isEmpty()) emptyMap() else badges,
+                                    progress = progress[m.id],
+                                    pinned = room?.isPinned(m.id) == true,
+                                    actions = actions,
+                                )
+                            }
                             is ListRow.Day -> DayHeader(row.label)
                             ListRow.NewLine -> NewLine()
                             is ListRow.Beginning -> Beginning(row.text, room, me?.id)

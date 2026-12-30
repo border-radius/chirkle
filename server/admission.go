@@ -6,7 +6,8 @@ package main
 // runtime with every hook file loaded: megabytes and milliseconds of CPU each. When the CPU fell behind (3,000 users on
 // one core), hundreds of requests were in flight, and their one-off runtimes were 1 GB of a 1.4 GB heap, while building
 // them took CPU the backlog needed. Waiting here costs a few KB and nothing while it waits; one core runs no faster
-// with 80 requests in flight than with 8.
+// with 80 requests in flight than with 8. Few slots, as one request takes several runtimes at once (a send's hooks nest)
+// and writes wait for the one write connection anyway: 4 did better than 12 on one, two and four cores (PERF.md §21).
 //
 // Not counted: the routes in Go (main.go's register unbinds this middleware from them): they run no JS in the request,
 // and a read mark waiting for its group commit, or a page waiting for nothing, held a slot that a hook needed; with
@@ -14,7 +15,8 @@ package main
 // connection. Nor the realtime stream (open for as long as the tab is), file and poster downloads (as long as the client
 // takes to read them; no hooks run while they stream), health checks, pages outside /api/, and requests whose body is a multipart upload or longer than preread (an upload's hooks run
 // once its body has arrived; a slow sender must not hold a slot). A counted request's body is read before it takes a
-// slot, for the same reason.
+// slot, for the same reason. Nor the requests that wait for someone else (outside): another server's answer, up to 20
+// seconds, or a client reading its export; a few of them would take every slot.
 
 import (
 	"bytes"
@@ -22,6 +24,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"runtime"
 	"strings"
 	"sync/atomic"
 
@@ -43,8 +46,25 @@ type admission struct {
 	waits   atomic.Int64 // requests that found every slot taken
 }
 
-// admissionSlots: most of the hooks pool, leaving runtimes for crons, workers and hooks run outside a request.
-func admissionSlots(hooksPool int) int { return max(2, hooksPool*4/5) }
+// admissionSlots: two a core, at least 4, and at most most of the hooks pool, leaving runtimes for crons, workers and
+// hooks run outside a request.
+func admissionSlots(hooksPool, cores int) int { return max(2, min(hooksPool*4/5, max(4, 2*cores))) }
+
+// slotsHere: admissionSlots for the cores Go uses (GOMAXPROCS, which follows a container's CPU limit).
+func slotsHere(hooksPool int) int { return admissionSlots(hooksPool, runtime.GOMAXPROCS(0)) }
+
+// outside: whether r's hooks wait for another server (pairing, finding someone on a linked server, signing in with a
+// provider), or stream a file to the client (an account's export).
+func outside(r *http.Request) bool {
+	switch p := r.URL.Path; p {
+	case "/api/fed/request", "/api/chat/peers", "/api/chat/remote-users":
+		return r.Method != http.MethodGet
+	case "/api/chat/export/file":
+		return true
+	default:
+		return strings.HasPrefix(p, "/api/chat/peers/") || strings.HasSuffix(p, "/auth-with-oauth2")
+	}
+}
 
 func newAdmission(slots int) *admission {
 	return &admission{slots: make(chan struct{}, slots)}
@@ -53,7 +73,7 @@ func newAdmission(slots int) *admission {
 // counted: whether r waits for a slot.
 func counted(r *http.Request) bool {
 	p := r.URL.Path
-	if !strings.HasPrefix(p, "/api/") || p == "/api/health" {
+	if !strings.HasPrefix(p, "/api/") || p == "/api/health" || outside(r) {
 		return false
 	}
 	if r.Method == http.MethodGet || r.Method == http.MethodHead {

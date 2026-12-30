@@ -543,7 +543,7 @@ were in flight, each beyond the 100th with its own runtime. What every connected
 at 2,000 clients ~240 MB of heap, of it ~90 MB their two 512-event queues (`realtime.go`, `live.go`), ~45 KB each; the
 0.75 GB resident is the GC using what GOMEMLIMIT allows (`gc.go`), not need.
 
-**Admission** (`server/admission.go`): at most 80% of `--hooksPool` API requests run at once; the rest wait in Go, a
+**Admission** (`server/admission.go`): at most 80% of `--hooksPool` API requests run at once (fewer since §21); the rest wait in Go, a
 goroutine of a few KB each, stop waiting when their client leaves, and run in arrival order. Not counted:
 - the routes in Go (`register` unbinds the middleware from them): no JS runs in their request. Counted at first, a
   read mark waiting for its group commit, or a page, held a slot; the slots filled with requests waiting for the one
@@ -796,3 +796,42 @@ Found and left, for later:
 - **The frosted glass** (`backdrop-filter` on the header pill, the composer and the pills, the redesign) makes every
   frame that changes the list under it paint and blur again: about a third of the burst's main-thread time is paint,
   layerizing and the hover hit test Chrome runs after each layout. A design question, not changed.
+
+## 21. 2026-12-30: fewer requests in JS at once, and the app's message rows
+
+**Admission slots** (`server/admission.go`): two a core, at least 4, at most 80% of `--hooksPool` as before (§14), so 4 on
+one or two cores and 8 on four, where it was 12. One request takes several runtimes at once (a send's create request,
+its create and its after-save hooks nest), so 12 requests overflowed a pool of 15 and one-off runtimes were built for the
+rest; and writes wait for the one write connection however many are let in.
+
+`scripts/stress.ts --think=1000 --seconds=60 --arrive=5 --files=off --memlimit=700MiB`, two rounds each; 200 users on one
+core, 350 on two, 500 on four (`taskset`, with `GOMAXPROCS` to match, set in a copy of the script):
+
+| Cores, slots | Actions a second | Send p95 | Live p95 | Peak memory |
+|---|---|---|---|---|
+| 1, 12 (before) | 150 / 152 | 1,608 / 1,360 ms | 2,164 / 2,265 ms | 435 / 456 MB |
+| 1, 6 | 154 / 157 | 1,367 / 1,218 ms | 1,988 / 1,880 ms | 485 / 422 MB |
+| **1, 4** | 157 / 160 | 1,170 / 1,153 ms | 1,829 / 1,716 ms | 420 / 400 MB |
+| 1, 2 | 148 / 161 | 1,270 / 922 ms | 1,890 / 1,581 ms | 393 / 368 MB |
+| 2, 12 (before) | 225 / 215 | 2,884 / 5,773 ms | 2,945 / 5,246 ms | 408 / 422 MB |
+| **2, 4** | 237 / 246 | 2,539 / 2,369 ms | 2,617 / 2,396 ms | 372 / 385 MB |
+| 4, 12 (before) | 286 / 289 | 3,442 / 3,525 ms | 3,427 / 3,431 ms | 498 / 492 MB |
+| **4, 8** | 299 / 299 | 3,307 / 3,356 ms | 3,212 / 3,272 ms | 488 / 443 MB |
+| 4, 4 | 297 / 302 | 3,149 / 3,144 ms | 3,133 / 3,063 ms | 452 / 436 MB |
+
+An earlier comparison on one core (three rounds, 70 s) showed more: 133 → 149 actions a second and send p95 2,320 →
+1,307 ms (medians). Runs vary that much between sessions; the direction was the same in both.
+
+With few slots, a request that waits for someone else matters more, so those take none now (`outside`): pairing and
+`remote-users`, which ask another server and wait up to 20 s (`POST /api/fed/request` needs no login), signing in with a
+provider, and the download of an account's export.
+
+**The Android app drew every message row again** whenever the room screen was composed: `RowActions` was made anew each
+time, so no row could be skipped. The screen is composed for any change of the app's state, a message in another room
+included. The callbacks are now one kept object and what a row shows (its reactions, badges, upload, pin) are its own
+parameters. Rows drawn, Robolectric, ~36 on screen, counted in a prototype of the fix: 5 messages in another room 180 → 0;
+5 in this room 423 → 5; scrolling 1,600 px 881 → 10. Counts, not times: no device here to time it on.
+`UiRowRedrawsTest` keeps it so.
+
+Tried on the server and not taken yet: a build with a CPU profile (PGO) and keeping what the hooks `require()`. Each was
+a little better at the median, within the spread of the runs.

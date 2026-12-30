@@ -72,7 +72,14 @@ import androidx.compose.ui.graphics.lerp
 import chirkle.android.ui.openLink
 import coil3.compose.AsyncImage
 
-/** What a row can do; the screen decides what each one means. */
+/** Told each time a message's row is composed, by its id: for the test that counts them (UiRowRedrawsTest). */
+@androidx.annotation.VisibleForTesting
+var onRowComposed: ((String) -> Unit)? = null
+
+/**
+ * What a row can do; the screen decides what each one means. Callbacks only, and the same object from one composition of
+ * the screen to the next: a new one draws every row on screen again. What a row shows is a parameter of [MessageRow].
+ */
 class RowActions(
     val onLongPress: (Message) -> Unit,
     val onTap: (Message) -> Unit,
@@ -83,25 +90,23 @@ class RowActions(
     val onDiscard: (Message) -> Unit,
     val onOpenMedia: (Message, String) -> Unit,
     val onFile: (Message, String) -> Unit,
-    val reactions: (Message) -> List<Reaction>,
-    val name: (String) -> String?,
-    val progress: (String) -> Float?,
     /** The emoji picker for a reaction, or null where you can't react (a guest, an archived room). */
     val onAddReaction: ((Message) -> Unit)? = null,
     /** Save a file to your collections (§31.3), or null for a guest. */
     val onSave: ((Message, String) -> Unit)? = null,
-    /** What the badge of a file from this collection says; null until known, or for one that is gone. */
-    val badge: (String) -> chirkle.android.data.model.Badge? = { null },
     /** Open a collection's page (a badge was tapped). */
     val onCollection: (String) -> Unit = {},
     /** Your handle (DESIGN.md §41): an "@" of it is marked more. */
     val myHandle: String = "",
     /** The author's name was tapped: open the DM with them (DESIGN.md §16.5), or null where it can't be (see RoomScreen). */
     val onAuthor: ((User) -> Unit)? = null,
-    /** Is the message pinned in its room (DESIGN.md §45)? It shows a small pin after its text. */
-    val pinned: (String) -> Boolean = { false },
 )
 
+/**
+ * [reactions]: as they should show, mine on their way applied. [names]: of those who reacted, by id. [badges]: of the
+ * collections its files are from (null for one that is gone). [progress]: of its upload. [pinned] in its room (DESIGN.md
+ * §45): a small pin after its text.
+ */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun MessageRow(
@@ -111,8 +116,14 @@ fun MessageRow(
     me: String?,
     selecting: Boolean,
     selected: Boolean,
+    reactions: List<Reaction>,
+    names: Map<String, String>,
+    badges: Map<String, chirkle.android.data.model.Badge?>,
+    progress: Float?,
+    pinned: Boolean,
     actions: RowActions,
 ) {
+    onRowComposed?.invoke(m.id)
     val res = LocalContext.current.resources
     if (m.isService) return ServiceRow(m)
     val context = LocalContext.current
@@ -264,22 +275,21 @@ fun MessageRow(
                         } else if (m.editedAt.isNotEmpty()) {
                             Text(stringResource(R.string.room_edited_2), color = Chirkle.colors.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.semantics { contentDescription = res.getString(R.string.room_edited, Formats.full(m.editedAt)) })
                         }
-                        Attachments(m, actions)
+                        Attachments(m, badges, actions)
                         for (p in m.previews) LinkPreviewRow(p.url, p.title, p.icon)
                         // Pinned in its room (DESIGN.md §45.4): a small pin after the message, as on the web.
-                        if (actions.pinned(m.id)) {
+                        if (pinned) {
                             Icon(ChirkleIcons.Pin, contentDescription = stringResource(R.string.room_pinned), tint = Chirkle.colors.muted, modifier = Modifier.padding(top = 2.dp).size(14.dp))
                         }
                     }
                 }
-                val reactions = actions.reactions(m)
                 if (reactions.isNotEmpty() && !m.deleted) {
                     // As on the web: an emoji and its count with no chip around it, yours in the accent; pulled left by a
                     // reaction's padding so the first emoji lines up with the text.
                     FlowRow(Modifier.padding(top = 4.dp).offset(x = (-6).dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         for (r in reactions) {
                             val mine = me != null && me in r.users
-                            val who = reactors(r.users, me.orEmpty(), actions.name)
+                            val who = reactors(r.users, me.orEmpty()) { names[it] }
                             Row(
                                 Modifier
                                     .heightIn(min = 32.dp)
@@ -318,18 +328,17 @@ fun MessageRow(
                         }
                     }
                 }
-                SendState(m, actions)
+                SendState(m, progress, actions)
             }
         }
     }
 }
 
 @Composable
-private fun SendState(m: Message, actions: RowActions) {
+private fun SendState(m: Message, p: Float?, actions: RowActions) {
     val res = LocalContext.current.resources
     when (m.status) {
         SendStatus.Pending -> {
-            val p = actions.progress(m.id)
             if (m.localFiles.isNotEmpty() && p != null) {
                 LinearProgressIndicator(progress = { p }, modifier = Modifier.padding(top = 4.dp).widthIn(max = 240.dp).fillMaxWidth().semantics { contentDescription = res.getString(R.string.room_uploading) })
             } else {

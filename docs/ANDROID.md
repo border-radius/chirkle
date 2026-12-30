@@ -2397,3 +2397,11 @@ and in the app alike:
   nothing. **Dismiss** on the row (`ChirkleApi.dismissReports`) takes it away; one that fails says so under the list.
 - Tests: `UiModeratorsTest` (Report from the sheet with a reason; a moderator's row with the count and reasons, and
   Dismiss), `AnswersTest` (the report row in the inbox example).
+
+## 111. Message rows drawn only when they change (2026-12-30, 0.20.1)
+
+`RoomScreen` made new `RowActions` on every composition, so a message in any other room drew every row on screen again.
+`RowActions` holds callbacks only and is kept (`remember`); a row's reactions, names, badges, upload progress and pin are
+parameters of `MessageRow`, so Compose skips the rows whose own haven't changed. Something new that a row shows goes in
+as a parameter, never through `RowActions`: read there, the row wouldn't follow it. Test: `UiRowRedrawsTest`
+(`onRowComposed` counts them). Numbers: PERF.md §21.

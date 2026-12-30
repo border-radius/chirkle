@@ -54,7 +54,7 @@ chat/
 │   ├── metrics.go              # GET /api/chat/metrics, superusers: queues, workers, realtime, DB, memory (§42.2)
 │   ├── pprof.go                # CHIRKLE_PPROF=host:port: Go's profiler on a listener of its own, for load tests
 │   ├── pick.go                 # ?fields= picked straight from the records, one serialization (PERF.md §13)
-│   ├── admission.go            # at most 80% of --hooksPool API requests with JS hooks at once, the rest wait (PERF.md §14)
+│   ├── admission.go            # a few API requests with JS hooks at once, the rest wait (PERF.md §14, §21)
 │   ├── gc.go                   # GOGC 200 and a memory limit of 70% of the machine's, unless the environment sets them
 │   ├── files.go                # message and collection item files and video posters, from their `files` rows (§37)
 │   ├── stats.go                # a realtime subscription's app and account activity (§40.2)

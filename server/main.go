@@ -86,7 +86,7 @@ func main() {
 		Dir:          migrationsDir,
 	})
 
-	register(app, os.Getenv("CHIRKLE_LEGACY") == "1", newAdmission(admissionSlots(hooksPool)))
+	register(app, os.Getenv("CHIRKLE_LEGACY") == "1", newAdmission(slotsHere(hooksPool)))
 	bindCompress(app, publicDir)
 
 	// As the stock binary: pb_public/ unless a route (the hooks' page route, lib/http.js) serves it.

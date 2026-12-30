@@ -4,6 +4,23 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.20.1 (2026-12-30)
+
+**Faster under load, and a lighter Android app.**
+
+- **The server keeps up better when many people are active at once.** It now handles fewer requests that run its scripts
+  at the same time and lets the rest wait their turn, which is quicker for everyone: in load tests on one, two and four
+  CPU cores it did 4 to 10% more each second, sent messages arrived sooner, and it needed a little less memory.
+- **The Android app redraws only the messages that changed.** A message in any other room used to redraw every message on
+  screen, and so did scrolling. That work is gone, which should help slow phones most.
+
+For the server's owner: nothing to set. The number of these requests now follows the CPU cores (two a core, at least 4,
+and still at most 80% of `--hooksPool`); `GET /api/chat/metrics` shows it as `admission.slots`. Pairing with another
+server, looking up people there, signing in with a provider and downloading an export no longer count towards it, so a
+slow server elsewhere can't hold up everyone here.
+
+For the apps: no API changes. Details: PERF.md §21.
+
 ## 0.20.0 (2026-12-29)
 
 **Pairing with other servers, in the app.** Admins can pair and unpair Chirkle servers on the Site settings page, under

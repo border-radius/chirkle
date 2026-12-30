@@ -40,7 +40,7 @@ text and not JSON, as scrapers do. A scraper signs in with a superuser token (Po
 - `realtime`: `clients` (SSE connections), `senders` (connections with events waiting to be written; the name is
   from when live messages had a sender per client), `queued` (events waiting, all connections) and `dropped`
   (clients disconnected for falling 512 events behind, since the start; PERF.md §9).
-- `admission`: API requests that run JS hooks, `slots` (80% of `--hooksPool`), `running`, `waiting` for a slot,
+- `admission`: API requests that run JS hooks, `slots` (two a core, at least 4, at most 80% of `--hooksPool`), `running`, `waiting` for a slot,
   and `waits` (requests that found every slot taken, since the start; `server/admission.go`, PERF.md §14).
 - `db`: the sizes of `data.db`, `auxiliary.db` and their WAL files; `db_conns`: the read pool's `open` and `in_use`
   connections, and how often (`waits`) and how long (`waited_seconds`) a query waited for one; `process`: goroutines,
