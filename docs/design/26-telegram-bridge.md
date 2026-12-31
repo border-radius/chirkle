@@ -7,15 +7,15 @@ the other, files included, so people in the room and people in the group talk to
 
 ## 26.1 A module apart
 
-The bridge is `pb_hooks/telegram.pb.js` (its routes, worker and `tg_*` hooks; its parts of the core's message and user
-hooks `main.pb.js` calls through `lib/features.js`, §5.6), `pb_hooks/telegram/` (its code: PocketBase only
+The bridge is `pb_hooks/telegram.pb.js` (its routes, worker and `tg_*` hooks; its part of the core's message and user
+saves is `telegram/hooks.js`, run through `lib/features.js`, §5.6), `pb_hooks/telegram/` (its code: PocketBase only
 runs `*.pb.js` files, so these load only when required) and its own collections, `tg_*`
 (`pb_migrations/1760000019_telegram.js`). Nothing in the app refers to it. It reads the app's records, and saves
 messages and users through the same hooks as everything else, so trimming, limits, access checks, unread counts and
 realtime work for its messages unchanged.
 
 - **On:** `TELEGRAM_BOT_TOKEN` is set. Unset, `telegram.pb.js` registers nothing (the `tg_*` collections stay, empty).
-- **Removed:** delete `telegram.pb.js` and `telegram/`. Going down the migration drops `tg_*`. Stand-in users and their
+- **Removed:** delete `telegram.pb.js` and `telegram/`, and its line in `lib/features.js`. Going down the migration drops `tg_*`. Stand-in users and their
   messages stay, as any user's do.
 - **Core changes it needed** were made for themselves: `users.no_dms` (§16.7), and attachments of 10 × 20 MB (§17.1),
   the size of a Telegram album and of the largest file a bot may download.

@@ -105,9 +105,11 @@ In plain terms:
 ## 5.6 Server hooks (`pb_hooks/main.pb.js`)
 
 The hooks are kept small. They only do things the rules can't express. Every hook on the core collections
-(`messages`, `rooms`, `users`) is registered in `main.pb.js`, which also calls the optional features' parts
-(`lib/features.js`) in one stated order: linked instances (§33) first, then the core, then the Telegram bridge (§26);
-after the save the other way round. They used to register their own hooks, and their order was the order PocketBase
+(`messages`, `rooms`, `users`) is registered in `main.pb.js`, which also runs the optional features' parts:
+each has a `hooks.js` (`federation/`, `telegram/`) with the steps it takes part in, and `lib/features.js`, the only file that
+knows which features there are, runs those that are on. Before a save linked instances (§33) come first, then the core
+(Telegram's look at a message update comes after it); after the save the core, then the Telegram bridge (§26), then linked
+instances. The core never requires a feature's modules, nor one feature another's (`tests/unit/build/hooks.test.ts`). They used to register their own hooks, and their order was the order PocketBase
 loads the files in (by name).
 
 - **Normalize text:** trim `messages.text`, `rooms.name` and `users.name` on create and update, and reject values that are empty after trimming or made only of invisible characters (zero-width spaces, bidi controls, BOM…). Names also lose bidi overrides and zero-width spaces, so they can't be used to spoof another name. Message text keeps tabs and line breaks (stored as `\n`: CR LF, a lone CR and U+2028/2029 become one) and loses every other control character (NUL, bell, escape codes from pasted terminal output; QA BUG-105). The one exception is message text on a delete (next bullet).

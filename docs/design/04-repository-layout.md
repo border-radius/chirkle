@@ -63,9 +63,9 @@ chat/
 ├── pb_hooks/                   # server-side JS hooks (committed)
 │   ├── main.pb.js              # registrations only; every hook on messages, rooms and users (features' parts in order, §5.6)
 │   ├── telegram.pb.js          # the Telegram bridge's routes, worker and tg_* hooks, only with TELEGRAM_BOT_TOKEN (§26)
-│   ├── telegram/               # the bridge: api, people, links, inbound, outbound, reactions, worker (§26)
+│   ├── telegram/               # the bridge: hooks (its part of the core's saves), api, people, links, inbound, outbound, reactions, worker (§26)
 │   ├── federation.pb.js        # linked instances' routes, worker and fed_* hooks; on with site.federation (§33)
-│   ├── federation/             # config, net (signing, curl), people, rooms (the home's side), mirror (a mirror's side),
+│   ├── federation/             # hooks (its part of the core's saves), config, net (signing, curl), people, rooms (the home's side), mirror (a mirror's side),
 │   │                           # messages, peers, inbox, worker (§33)
 │   └── lib/
 │       ├── messages.js         # messages hooks: text, attachments, replies, forwards, soft delete, edit stamps (§5.6, §17, §19, §21)
@@ -79,7 +79,8 @@ chat/
 │       ├── bulk.js             # POST /api/chat/delete, POST /api/chat/forward (§21)
 │       ├── account.js          # POST /api/chat/password (§22.2)
 │       ├── site.js             # invite-only signups (§24), GET /manifest.webmanifest (§27), App Links (ANDROID.md §9.4)
-│       ├── features.js         # the optional features' parts of the core hooks: federation, Telegram (§5.6)
+│       ├── features.js         # which optional features are on, and running their hooks.js on the core's saves (§5.6)
+│       ├── origin.js           # the Application URL, and whether other servers can link with it (§33.2)
 │       ├── worker.js           # the cron workers' loop and lock: previews, media, Telegram, federation (§28.1)
 │       ├── retention.js        # the daily prune: old inbox rows, rows left behind by raw deletes (§42.1)
 │       ├── previews.js         # link previews: the queue, the worker, fetching with curl (§28)

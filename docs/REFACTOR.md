@@ -942,3 +942,19 @@ value ÷ effort; items 48, 50 and 53–59 from round 5 stay open as written (50 
   the start); the key could be the hour's set, replaced when the hour changes. Done with item 61 (`server/stats.go`
   `touchedThisHour`).
 - `pb_hooks/main.pb.js`: the five `refuseProbes` bindings are one loop (or item 61). Gone with item 61.
+
+## Round 7 (2026-12-30), after the performance work of PERF.md §21
+
+#### 67. The core apart from the optional features (server) ✅ (2026-12-30)
+- `lib/messages.js`, `lib/reactions.js`, `lib/features.js` and seven modules of `telegram/` and `federation/` required each
+  other in one loop, and `main.pb.js` called each feature by name, with what it had to remember between the steps of a
+  save, so any change to a message's save meant reading all three.
+- **Done:** a feature is a `hooks.js` with the steps it takes part in (typed: `Feature` in `lib/features.js`); a step
+  returns what is left for after the save. `lib/features.js` is the only core file that names a feature, and runs those
+  that are on in the stated order. The Application URL's checks, which Site settings need too, are `lib/origin.js`.
+  `tests/unit/build/hooks.test.ts` fails when the core requires a feature, or one feature the other.
+- Changed on purpose, in the order only: a feature's work after a save now all comes after the core's (Telegram's queue
+  row used to be made between the inbox and the previews, a mirror's members before the invites'), and the reserved
+  names of both features are checked before the invite code.
+- Left: loops of two files inside `telegram/` (inbound, reactions), `federation/` (messages, rooms) and `lib/` (reports,
+  inbox), each through a `require` in a function. Next: reactions in Go, as a pilot for the message core.

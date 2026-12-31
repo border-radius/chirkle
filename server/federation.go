@@ -28,11 +28,11 @@ const fedSkew = 300
 var fedOriginRe = regexp.MustCompile(`(?i)^(https?)://([a-z0-9.-]+(?::\d+)?)/?$`)
 var fedLocalRe = regexp.MustCompile(`^https://(localhost|127\.|\[?::1)`)
 
-// fedAllowPrivate: tests and development only, peers on private addresses and plain http (config.js allowPrivate).
+// fedAllowPrivate: tests and development only, peers on private addresses and plain http (lib/origin.js allowPrivate).
 func fedAllowPrivate() bool { return strings.TrimSpace(os.Getenv("FEDERATION_ALLOW_PRIVATE")) == "1" }
 
 // fedCleanOrigin: an origin as stored, scheme and host (and port) lowercased, no path; "" for anything else
-// (config.js cleanOrigin).
+// (lib/origin.js cleanOrigin).
 func fedCleanOrigin(raw string) string {
 	m := fedOriginRe.FindStringSubmatch(strings.TrimSpace(raw))
 	if m == nil {
@@ -41,7 +41,7 @@ func fedCleanOrigin(raw string) string {
 	return strings.ToLower(m[1]) + "://" + strings.ToLower(m[2])
 }
 
-// fedOriginOK: can this Application URL be linked with (config.js originProblem() == "").
+// fedOriginOK: can this Application URL be linked with (lib/origin.js originProblem() == "").
 func fedOriginOK(appURL string, allowPrivate bool) bool {
 	c := fedCleanOrigin(appURL)
 	if c == "" {

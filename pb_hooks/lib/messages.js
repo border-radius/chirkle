@@ -290,8 +290,8 @@ function prepareCreate(e) {
   // The create rule would refuse it anyway: store nothing first.
   if (uploads.length && !e.auth) throw new ForbiddenError("Only signed-in users can post.");
   checkCreate(e.app, rec, uploads.length + items.length > 0);
-  const fed = require(`${__hooks}/lib/features.js`).federation(e.app);
-  require(`${__hooks}/lib/handles.js`).setMentions(e.app, rec, !!fed && fed.messages.isFromPeer(e.app, rec));
+  // From its text: only a feature's own save says whom a message mentions, never a request.
+  require(`${__hooks}/lib/handles.js`).setMentions(e.app, rec, false);
   rec.set(CHECKED, true);
   const uploaded = files.fromUploads(e.app, uploads);
   return { rows: [...uploaded, ...items], uploaded, sources };

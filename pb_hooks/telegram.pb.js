@@ -1,7 +1,7 @@
 /// <reference path="../types/pocketbase.d.ts" />
 // Telegram bridge (DESIGN.md §26): messages go both ways between rooms and the Telegram groups they are linked to.
 // This file, telegram/ and the tg_* collections (pb_migrations/1760000019_telegram.js); what it does on the core
-// collections' saves (messages, users) main.pb.js calls through lib/features.js, which is off without
+// collections' saves (messages, users) is telegram/hooks.js, which main.pb.js runs through lib/features.js, off without
 // TELEGRAM_BOT_TOKEN. Without it this file registers nothing either.
 
 if ($os.getenv("TELEGRAM_BOT_TOKEN").trim()) {

@@ -251,14 +251,14 @@ function mentionsOf(app, rec) {
 }
 
 /**
- * messages create and update (main.pb.js): `mentions` from the text, unless the save is a linked instance's (§33),
- * which names the people itself (federation/messages.js). A forward mentions no one: its words are the original's.
+ * messages create and update (main.pb.js): `mentions` from the text, unless the save names the people
+ * itself (a linked instance's: lib/features.js messageNamesMentions). A forward mentions no one: its words are the original's.
  * @param {core.App} app
  * @param {core.Record} rec
- * @param {boolean} fromPeer
+ * @param {boolean} named
  */
-function setMentions(app, rec, fromPeer) {
-  if (fromPeer) return;
+function setMentions(app, rec, named) {
+  if (named) return;
   if (rec.getString("forwarded_from") !== "" || rec.getBool("deleted") || rec.getString("author") === "") {
     rec.set("mentions", []);
     return;

@@ -4,6 +4,19 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.20.2 (2026-12-30)
+
+Work under the hood; nothing changes in how Chirkle behaves for people.
+
+- **The Telegram bridge and linked servers are now separate from the core.** What each does when a message, a room or a
+  person is saved is in a file of its own (`pb_hooks/telegram/hooks.js`, `pb_hooks/federation/hooks.js`), and the core no
+  longer refers to either. This makes the message code safer to change, and is the first step to moving parts of it to Go.
+
+For the server's owner: nothing to do. With a wrong invite code and a name reserved for Telegram people, signing up now
+complains about the name first, as it already did for names reserved for a linked server.
+
+For the apps: no API changes.
+
 ## 0.20.1 (2026-12-30)
 
 **Faster under load, and a lighter Android app.**

@@ -201,7 +201,7 @@ function changeSettings(e) {
     if (!site) throw new NotFoundError("This server has no site record.");
     // As in the admin UI (federation.pb.js): on only with an Application URL that can be linked with (§33.2).
     if (change.federation === true && !site.getBool("federation")) {
-      const problem = require(`${__hooks}/federation/config.js`).originProblem();
+      const problem = require(`${__hooks}/lib/origin.js`).originProblem();
       if (problem) throw require(`${__hooks}/lib/records.js`).fieldError("federation", problem);
     }
     for (const key of Object.keys(change)) site.set(key, change[key]);

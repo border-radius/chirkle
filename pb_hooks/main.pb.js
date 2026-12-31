@@ -95,9 +95,8 @@ routerAdd("POST", "/api/chat/groups/{group}/members", (e) => require(`${__hooks}
 routerAdd("GET", "/api/chat/joins/{token}", (e) => require(`${__hooks}/lib/groups.js`).preview(e));
 routerAdd("POST", "/api/chat/joins/{token}", (e) => require(`${__hooks}/lib/groups.js`).join(e), $apis.requireAuth("users"));
 
-// The core collections' hooks (messages, rooms, users) are all here, with the optional features' parts (lib/features.js)
-// called in order: the federation's first, then the core's, then the Telegram bridge's; after the save, the other way
-// round.
+// The core collections' hooks (messages, rooms, users) are all here. `features` are the optional features that are on
+// (lib/features.js, which says in what order): their part comes before the core's, and after the save (`done`) after it.
 
 onRecordCreate((e) => {
   require(`${__hooks}/lib/users.js`).beforeUserSave(e);
@@ -105,23 +104,21 @@ onRecordCreate((e) => {
 }, "users");
 
 onRecordUpdate((e) => {
-  const fed = require(`${__hooks}/lib/features.js`).federation(e.app);
-  // A changed profile goes to the peers that know it (§33).
-  const profile = fed && e.record ? fed.people.profileKey(e.record.original()) : "";
+  const features = require(`${__hooks}/lib/features.js`);
+  const feats = e.record ? features.run(features.active(e.app), "userUpdating", e.record) : null;
   require(`${__hooks}/lib/users.js`).beforeUserSave(e);
   // A ban ends their sessions (§36).
   const moderation = require(`${__hooks}/lib/moderation.js`);
   const banned = !!e.record && moderation.beforeBan(e.record);
   e.next();
   if (banned && e.record) moderation.afterBan(e.app, e.record.id);
-  if (fed && e.record) fed.people.userChanged(e.app, e.record, profile);
+  if (e.record) feats?.done(e.app, e.record);
 }, "users");
 
-// Names ending in a peer's label are its people's (§33), and a Telegram stand-in's are the bridge's (§26).
+// Some names are a feature's: a linked instance's people's (§33), a Telegram stand-in's (§26).
 onRecordUpdateRequest((e) => {
   const features = require(`${__hooks}/lib/features.js`);
-  features.federation(e.app)?.people.refuseLabelName(e);
-  features.telegram()?.people.refuseStandInName(e);
+  features.run(features.active(e.app), "userRequest", e);
   e.next();
 }, "users");
 
@@ -132,9 +129,8 @@ onRecordDelete((e) => {
 
 onRecordCreateRequest((e) => {
   const features = require(`${__hooks}/lib/features.js`);
-  features.federation(e.app)?.people.refuseLabelName(e);
+  features.run(features.active(e.app), "userRequest", e);
   require(`${__hooks}/lib/site.js`).checkInvite(e);
-  features.telegram()?.people.refuseStandInName(e);
   require(`${__hooks}/lib/users.js`).checkPasswordLength(e.requestInfo().body.password);
   e.next();
 }, "users");
@@ -170,31 +166,28 @@ onRecordCreateRequest((e) => {
 }, "rooms");
 
 onRecordUpdateRequest((e) => {
-  // A shared room's members (§33.5): checked against what each side may change, and sent once saved.
-  const fed = require(`${__hooks}/lib/features.js`).federation(e.app);
-  if (fed) fed.rooms.checkHomeMembers(e);
-  const members = fed ? fed.mirror.checkMirrorEdit(e) : null;
+  const features = require(`${__hooks}/lib/features.js`);
+  const feats = features.run(features.active(e.app), "roomUpdateRequest", e);
   require(`${__hooks}/lib/rooms.js`).beforeRoomUpdateRequest(e);
   const wasMembers = e.record?.original().getStringSlice("members") ?? [];
   e.next();
-  if (fed && members && e.record) fed.mirror.sendMembers(e.app, e.record, members);
   // Taken out of a private room: its invite link doesn't let them back in (§44.2, QA BUG-280).
   if (e.record) require(`${__hooks}/lib/invites.js`).barRemoved(e.app, wasMembers, e.record);
   // Nor with a group's link (§47).
   if (e.record) require(`${__hooks}/lib/groups.js`).barRemoved(e.app, wasMembers, e.record);
+  if (e.record) feats.done(e.app, e.record);
 }, "rooms");
 
 onRecordCreate((e) => {
-  const fed = require(`${__hooks}/lib/features.js`).federation(e.app);
   require(`${__hooks}/lib/rooms.js`).beforeRoomCreate(e);
   e.next();
-  // A DM opened with someone on a peer is shared with it (§33).
-  if (fed && e.record) fed.rooms.roomCreated(e.app, e.record);
+  const features = require(`${__hooks}/lib/features.js`);
+  if (e.record) features.tell(features.active(e.app), "roomCreated", e.app, e.record);
 }, "rooms");
 
 onRecordUpdate((e) => {
-  const fed = require(`${__hooks}/lib/features.js`).federation(e.app);
-  const state = fed && e.record ? fed.rooms.stateOf(e.record.original()) : "";
+  const features = require(`${__hooks}/lib/features.js`);
+  const feats = e.record ? features.run(features.active(e.app), "roomUpdating", e.record) : null;
   require(`${__hooks}/lib/rooms.js`).beforeRoomUpdate(e);
   const access = require(`${__hooks}/lib/access.js`);
   const before = access.accessOf(e.record?.original() ?? e.record);
@@ -205,17 +198,16 @@ onRecordUpdate((e) => {
   if (e.record) require(`${__hooks}/lib/invites.js`).dropInvites(e.app, before.visibility, e.record);
   // Its anonymous messages show its new name (§35).
   if (e.record) require(`${__hooks}/lib/anonymous.js`).forget(e.app, e.record.id);
-  // A home room's changes go to its mirrors (§33).
-  if (fed && e.record) fed.rooms.roomChanged(e.app, e.record, state);
+  if (e.record) feats?.done(e.app, e.record);
 }, "rooms");
 
 onRecordDelete((e) => {
-  const fed = require(`${__hooks}/lib/features.js`).federation(e.app);
+  const features = require(`${__hooks}/lib/features.js`);
   const room = e.record;
-  const peers = fed && room ? fed.rooms.peersToTell(e.app, room) : [];
+  const feats = room ? features.run(features.active(e.app), "roomDeleting", e.app, room) : null;
   e.next();
   if (room) require(`${__hooks}/lib/anonymous.js`).forget(e.app, room.id);
-  if (fed && room) fed.rooms.tellDeleted(e.app, room, peers);
+  if (room) feats?.done(e.app, room);
 }, "rooms");
 
 onRecordCreateRequest((e) => {
@@ -281,13 +273,13 @@ onRecordCreate((e) => {
   const messages = require(`${__hooks}/lib/messages.js`);
   messages.beforeMessageCreate(e);
   const features = require(`${__hooks}/lib/features.js`);
+  const active = features.active(e.app);
   if (e.record) {
     messages.setTextKey(e.record);
-    // Who it mentions (§41): from its text, or as the linked instance it comes from says. A create request's are
+    // Who it mentions (§41): from its text, unless the save says it itself (a linked instance's). A create request's are
     // found before its transaction (lib/messages.js prepareCreate).
-    const fed = features.federation(e.app);
     if (!messages.checked(e.record)) {
-      require(`${__hooks}/lib/handles.js`).setMentions(e.app, e.record, !!fed && fed.messages.isFromPeer(e.app, e.record));
+      require(`${__hooks}/lib/handles.js`).setMentions(e.app, e.record, features.namesMentions(active, e.app, e.record));
     }
   }
   // One transaction for the message, its attachments' links (§37) and what it tells and queues: whom it tells (§41),
@@ -301,10 +293,9 @@ onRecordCreate((e) => {
       const rec = e.record;
       if (!rec) return;
       require(`${__hooks}/lib/inbox.js`).messageCreated(tx, rec);
-      features.telegram()?.outbound.queueCreate(tx, rec);
       require(`${__hooks}/lib/previews.js`).queue(tx, rec);
       require(`${__hooks}/lib/media.js`).add(tx, rec);
-      features.federation(tx)?.messages.messageCreated(tx, rec);
+      features.tell(active, "messageCreated", tx, rec);
     });
   } finally {
     // Committed (or the caller's): the after-save hooks (realtime, the DM's activity) run on the app as given.
@@ -348,16 +339,14 @@ onRecordUpdate((e) => {
   const rec = e.record;
   if (!rec) return e.next();
   const features = require(`${__hooks}/lib/features.js`);
-  // Messages in shared rooms (§33.5): what it was, and a mirror's message changed only as its home allows.
-  const fed = features.federation(e.app);
-  const was = fed ? fed.messages.before(rec) : null;
-  if (fed) fed.messages.checkMirrorChange(e.app, rec);
+  const active = features.active(e.app);
+  const early = features.run(active, "messageUpdating", e.app, rec);
   const messages = require(`${__hooks}/lib/messages.js`);
   const inbox = require(`${__hooks}/lib/inbox.js`);
   const told = inbox.before(rec);
   messages.beforeMessageUpdate(e);
   messages.setTextKey(rec);
-  require(`${__hooks}/lib/handles.js`).setMentions(e.app, rec, !!fed && fed.messages.isFromPeer(e.app, rec));
+  require(`${__hooks}/lib/handles.js`).setMentions(e.app, rec, features.namesMentions(active, e.app, rec));
   const touch = messages.changesForwards(rec);
   const edited = rec.getString("text") !== rec.original().getString("text");
   const deleted = rec.getBool("deleted") && !rec.original().getBool("deleted");
@@ -366,14 +355,12 @@ onRecordUpdate((e) => {
   const refiled = !deleted && rec.getStringSlice("files").join("/") !== rec.original().getStringSlice("files").join("/");
   // As stored, not as loaded: another delete of it may have been committed since (QA BUG-223).
   const files = deleted || refiled ? shared.namedBy(e.app, "messages", rec.id) : [];
-  const tg = features.telegram();
-  const change = tg ? tg.outbound.changeOf(e.app, rec) : "";
+  const late = features.run(active, "messageSaving", e.app, rec, files);
   if (refiled) shared.linkPending(e.app, rec); // the new ones, in this save's transaction (the caller's)
   e.next();
   rec.set(shared.REPLACING, null);
   // Saved: mentions, replies and reactions told or taken back (§41).
   inbox.messageChanged(e.app, rec, told);
-  if (tg) tg.outbound.queueUpdate(e.app, rec, change, files);
   // Saved: a deleted message's media leave the grid, its forwards' too (§30.1), and its files are named once less (§37).
   if (deleted) require(`${__hooks}/lib/media.js`).drop(e.app, rec.id);
   if (deleted) shared.unlink(e.app, files);
@@ -385,7 +372,8 @@ onRecordUpdate((e) => {
   if (edited) require(`${__hooks}/lib/previews.js`).queue(e.app, rec);
   // Saved: a deleted message is unpinned, an edited one's pin shows its new text (§45).
   if (edited || deleted) require(`${__hooks}/lib/pins.js`).messageChanged(e.app, rec);
-  if (fed && was) fed.messages.messageChanged(e.app, rec, was);
+  late.done(e.app, rec);
+  early.done(e.app, rec);
 }, "messages");
 
 onRecordUpdateRequest((e) => {

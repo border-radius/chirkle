@@ -8,7 +8,7 @@
 // always registered but skip at once while there is no fed_peers row (`inUse`), so an instance that never linked pays
 // one cached lookup.
 //
-// What it does on the core collections' saves (rooms, users, messages) main.pb.js calls, through lib/features.js, in the
+// What it does on the core collections' saves (rooms, users, messages) is federation/hooks.js, which main.pb.js runs through lib/features.js, in the
 // order stated there: it reads a record as it was, lets the save go on, then queues what a peer needs to hear, in the
 // save's transaction. Here: its routes, its worker, and the hooks of its own collections.
 
