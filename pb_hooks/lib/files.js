@@ -272,7 +272,7 @@ const PENDING = "@link";
 
 /**
  * A custom key (neither stored nor sent): this save replaces the message's attachments (replaceMessageFiles), which
- * nothing else may change (§17.1). Never taken from a request (lib/messages.js beforeMessageUpdateRequest).
+ * nothing else may change (§17.1). Read by server/messages.go; never taken from a request (lib/messages.js beforeMessageUpdateRequest).
  */
 const REPLACING = "@replace_files";
 

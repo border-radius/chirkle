@@ -10,7 +10,7 @@ wherever it is in the history.
 `messages.reply_to`: an optional relation to another message (max 1, no cascade). Messages are only ever
 soft-deleted, so the relation never dangles: a reply to a deleted message quotes "Message deleted".
 
-- **Set on create only.** The update rule adds `@request.body.reply_to:isset = false`, and `beforeMessageUpdate`
+- **Set on create only.** The update rule adds `@request.body.reply_to:isset = false`, and `beforeMessageUpdate` (`server/messages.go`)
   refuses any change to it, as to `author` and `room` (backing up the rule, field modifiers included).
 - **Same room, not deleted** (`assertReplyTarget` in `pb_hooks/lib/messages.js`). Without the room check, a reply could
   point into a DM you aren't in, and its expanded quote would show you that message.

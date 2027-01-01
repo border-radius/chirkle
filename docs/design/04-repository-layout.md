@@ -52,6 +52,7 @@ chat/
 │   ├── unread.go               # GET /api/chat/unread, unread/{room} (§18.2, §41)
 │   ├── reads.go                # POST /api/chat/reads, group-committed (§18.2)
 │   ├── reactions.go, emoji.go  # POST /api/chat/reactions, and the emoji it takes (§20)
+│   ├── messages.go             # the checks on every update of a message: soft delete, edit stamps, what can't change (§5.6)
 │   ├── inbox.go                # reactions' inbox rows, and telling any new or removed row live on chat/inbox (§41.4)
 │   ├── metrics.go              # GET /api/chat/metrics, superusers: queues, workers, realtime, DB, memory (§42.2)
 │   ├── pprof.go                # CHIRKLE_PPROF=host:port: Go's profiler on a listener of its own, for load tests
@@ -60,7 +61,7 @@ chat/
 │   ├── gc.go                   # GOGC 200 and a memory limit of 70% of the machine's, unless the environment sets them
 │   ├── files.go                # message and collection item files and video posters, from their `files` rows (§37)
 │   ├── stats.go                # a realtime subscription's app and account activity (§40.2)
-│   ├── access.go, anonymous.go, text.go  # canSee and seesSQL, hide and the probe checks (§35.3), searchKey: as lib/access.js, anonymous.js, text.js
+│   ├── access.go, anonymous.go, text.go  # canSee and seesSQL, hide and the probe checks (§35.3), searchKey, cleanText, isBlank: as lib/access.js, anonymous.js, text.js
 │   └── *_test.go               # go test: the shared text vectors, probes
 ├── pb_hooks/                   # server-side JS hooks (committed)
 │   ├── main.pb.js              # registrations only; every hook on messages, rooms and users (features' parts in order, §5.6)
@@ -70,7 +71,7 @@ chat/
 │   ├── federation/             # hooks (its part of the core's saves), config, net (signing, curl), people, rooms (the home's side), mirror (a mirror's side),
 │   │                           # messages, peers, inbox, worker (§33)
 │   └── lib/
-│       ├── messages.js         # messages hooks: text, attachments, replies, forwards, soft delete, edit stamps (§5.6, §17, §19, §21)
+│       ├── messages.js         # messages hooks: text, attachments, replies, forwards (§5.6, §17, §19, §21); an update's checks are in Go
 │       ├── rooms.js            # rooms hooks: names, DM fields, members, archive stamps (§5.2, §16, §23)
 │       ├── access.js           # who can see a room: canSee, SEES_SQL, lost-access events (§23)
 │       ├── records.js          # shared record helpers: field errors, name keys, uploaded file names

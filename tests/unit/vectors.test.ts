@@ -14,7 +14,7 @@ import { foldKey, highlight, searchQuery, searchWords } from "../../web/src/view
 import { fold, matches, score, targets } from "../../web/src/views/switcher.ts";
 
 /** pb_hooks/lib/text.js: pure functions, a CommonJS module PocketBase loads (this package is ESM, so evaluated here). */
-function hooksText(): { searchKey: (s: string) => string; isBlank: (s: string) => boolean } {
+function hooksText(): { searchKey: (s: string) => string; isBlank: (s: string) => boolean; cleanText: (s: string) => string } {
   const module = { exports: {} as never };
   new Function("module", readFileSync("pb_hooks/lib/text.js", "utf8"))(module);
   return module.exports;
@@ -70,6 +70,11 @@ describe("shared vectors: text (§22.1, §29)", () => {
 
   it("isBlank, as the server sees it", () => {
     for (const c of text.isBlank) expect(server.isBlank(c.input)).toBe(c.output);
+  });
+
+  it("cleanText and trim, as the hooks clean a new message's text (an edit's: server/text_test.go)", () => {
+    for (const c of text.cleanText) expect(server.cleanText(c.input)).toBe(c.output);
+    for (const c of text.trim) expect(c.input.trim()).toBe(c.output);
   });
 });
 

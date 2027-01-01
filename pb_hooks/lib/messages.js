@@ -1,5 +1,6 @@
 /// <reference path="../../types/pocketbase.d.ts" />
-// messages hooks (DESIGN.md §5.6, §17, §19, §20, §21, §28): text, attachments, replies, forwards, soft delete, edit stamps.
+// messages hooks (DESIGN.md §5.6, §17, §19, §20, §21, §28): text, attachments, replies, forwards. What every update of a
+// message goes through first (soft delete, edit stamps, what can't change) is in Go: server/messages.go.
 // A forward (§21.3) has no text or files of its own: it shows those of the message in `forward_of` (server/enrich.go
 // showOriginal, in every answer and live event).
 
@@ -47,7 +48,7 @@ function assertText(record, blankOk = false) {
 
 /**
  * What message search matches (§29): the text case folded (`searchKey`), whatever the client sent. Set after
- * every other change to the text, on every save.
+ * every other change to the text, on a create (an update's: server/messages.go).
  * @param {core.Record} record
  */
 function setTextKey(record) {
@@ -93,7 +94,7 @@ function postService(app, roomId, text) {
 const CHECKED = "@checked";
 
 /**
- * Set on a message by lib/account.js erase (a custom key, neither stored nor sent): deleted because its author deleted
+ * Set on a message by lib/account.js erase (a custom key, neither stored nor sent), read by server/messages.go: deleted because its author deleted
  * their account and its messages (§43), which archived rooms don't refuse.
  */
 const ERASING = "@erasing";
@@ -195,60 +196,6 @@ function assertReplyTarget(app, rec) {
 }
 
 /**
- * Is this update PocketBase clearing `reply_to` because the message it pointed at no longer exists? Users can't
- * remove messages (only soft-delete them), and the update rule refuses any `reply_to` in a request body.
- * @param {core.App} app
- * @param {core.Record} rec
- * @param {core.Record} orig
- */
-function replyTargetRemoved(app, rec, orig) {
-  const id = orig.getString("reply_to");
-  if (!id || rec.getString("reply_to") !== "") return false;
-  try {
-    app.findRecordById("messages", id);
-    return false;
-  } catch {
-    return true;
-  }
-}
-
-/**
- * Is this update PocketBase clearing `forward_of` because the original was deleted for good (by a superuser, or with
- * its room)? The forward then shows nothing (§21.3). The update rule refuses any `forward_of` in a request body.
- * @param {core.App} app
- * @param {core.Record} rec
- * @param {core.Record} orig
- */
-function originalRemoved(app, rec, orig) {
-  const id = orig.getString("forward_of");
-  if (!id || rec.getString("forward_of") !== "") return false;
-  try {
-    app.findRecordById("messages", id);
-    return false;
-  } catch {
-    return true;
-  }
-}
-
-/**
- * Is this update PocketBase clearing `forwarded_from` because the user it named was deleted (by a superuser)? The
- * update rule refuses any `forwarded_from` in a request body.
- * @param {core.App} app
- * @param {core.Record} rec
- * @param {core.Record} orig
- */
-function forwardSourceRemoved(app, rec, orig) {
-  const id = orig.getString("forwarded_from");
-  if (!id || rec.getString("forwarded_from") !== "") return false;
-  try {
-    app.findRecordById("users", id);
-    return false;
-  } catch {
-    return true;
-  }
-}
-
-/**
  * messages create through the API: only POST /api/chat/forward, whose own saves don't come through here, makes a
  * forward (§21.3). Backs up the create rule against field modifiers.
  * @param {core.RecordRequestEvent} e
@@ -324,77 +271,6 @@ function afterMessageCreate(e) {
     if (member === author) continue;
     const rows = e.app.findRecordsByFilter("hidden_rooms", "user = {:user} && room = {:room}", "", 1, 0, { user: member, room: room.id });
     for (const row of rows) if (row) e.app.delete(row);
-  }
-}
-
-/**
- * messages update: soft delete, edit stamp, archived guard (§5.6).
- * @param {core.RecordEvent} e
- */
-function beforeMessageUpdate(e) {
-  const rec = recordOf(e);
-  const orig = rec.original();
-  // A message deleted for good (by a superuser, or with its room) is already gone when PocketBase unsets the
-  // reply_to of its replies (§19.1). Let that save through: the guards below would refuse it, and with it the delete.
-  if (replyTargetRemoved(e.app, rec, orig) || forwardSourceRemoved(e.app, rec, orig) || originalRemoved(e.app, rec, orig)) return;
-  // A deleted account's messages, deleted with it at its person's wish (§43), go from archived rooms too.
-  const erasing = rec.get(ERASING) === true && rec.getBool("deleted");
-  if (!erasing) activeRoom(e.app, orig.getString("room"));
-
-  if (orig.getBool("deleted")) {
-    // Deletion is final; API rules already refuse this, so this only guards superuser edits.
-    throw fieldError("deleted", "Deleted messages cannot be changed.");
-  }
-  // Backs up the update rule (§19), superusers included. PocketBase 0.40.4 counts field modifiers (`author+`) as set
-  // for `:isset`, so the rule refuses them (QA BUG-150), but nothing else would if a version stopped doing so.
-  if (rec.getString("reply_to") !== orig.getString("reply_to")) throw fieldError("reply_to", "This field can't be changed.");
-  for (const f of ["author", "room", "forwarded_from", "forward_of"]) {
-    if (rec.getString(f) !== orig.getString(f)) throw fieldError(f, "This field can't be changed.");
-  }
-
-  if (rec.getBool("deleted")) {
-    rec.set("text", "");
-    rec.set("files", []); // unlinked once saved: a file nothing else names is deleted (§17.1, §37)
-    rec.set("file_names", {});
-    rec.set("file_sources", {});
-    rec.set("file_dims", {});
-    rec.set("reactions", []);
-    rec.set("previews", []);
-    rec.set("deleted_at", new DateTime());
-    rec.set("edited_at", orig.get("edited_at"));
-    return;
-  }
-
-  // A replaceMessageFiles (the server's: a Telegram media edit, §26.4, or a linked instance's, §33.6) set them all.
-  const refiled = require(`${__hooks}/lib/files.js`).replacing(rec);
-  if (!refiled) {
-    rec.set("file_names", orig.get("file_names")); // never changed by an edit
-    rec.set("file_sources", orig.get("file_sources")); // nor this (§31)
-    // Only the create hook and the media worker set these; the worker's may be newer than the loaded record's.
-    rec.set("file_dims", e.app.findRecordById("messages", rec.id).get("file_dims"));
-  }
-  // Reactions only change through POST /api/chat/reactions (§20.2). Any other save (an edit) keeps the ones stored
-  // now, not the ones loaded with the record: a reaction added meanwhile would be lost. (Edits save in a transaction.)
-  if (rec.getString("reactions") === orig.getString("reactions")) {
-    rec.set("reactions", e.app.findRecordById("messages", rec.id).get("reactions"));
-  }
-  // Attachments are immutable after sending (backs up the update rule, as above), but for the server's own replacing.
-  const files = fileNames(rec);
-  const changed = files.join("/") !== orig.getStringSlice("files").join("/");
-  if (changed && !refiled) throw fieldError("files", "Attachments can't be changed.");
-  if (changed && orig.getString("forwarded_from") !== "") throw fieldError("files", "Forwarded messages can't be edited.");
-  if (changed) rec.set("edited_at", new DateTime());
-  assertText(rec, files.length > 0 || isForward(rec));
-  if (rec.getString("text") !== orig.getString("text")) {
-    rec.set("previews", []); // the worker looks at the new text's links (§28)
-  } else if (rec.getString("previews") === orig.getString("previews")) {
-    // As for reactions: the ones stored now, not those loaded with the record (the worker may have saved meanwhile).
-    rec.set("previews", e.app.findRecordById("messages", rec.id).get("previews"));
-  }
-  if (rec.getString("text") !== orig.getString("text")) {
-    // A forward's words are someone else's: "Forwarded from Bob" must stay true (§21.3). It can still be deleted.
-    if (orig.getString("forwarded_from") !== "") throw fieldError("text", "Forwarded messages can't be edited.");
-    rec.set("edited_at", new DateTime());
   }
 }
 
@@ -481,7 +357,6 @@ module.exports = {
   beforeMessageCreate,
   beforeMessageCreateRequest,
   afterMessageCreate,
-  beforeMessageUpdate,
   beforeMessageUpdateRequest,
   changesForwards,
   touchForwards,

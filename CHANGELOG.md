@@ -4,13 +4,28 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.20.5 (2027-01-02)
+
+**Edits and reactions are faster, and pictures in the console client no longer come out blank.**
+
+- **Editing a message, deleting one and reacting** now go through their checks in the server's Go code instead of a script.
+  In a local test with 16 people at once the server handled about 20% more reactions and 15% more edits each second than
+  0.20.4. What can be edited or deleted, and the messages when it can't, are unchanged.
+- **Console client, in terminals that show pictures with Sixel:** a picture whose top was scrolled off the screen, or under
+  a popup, showed blank or with the wrong part of it. It now shows the part that is there.
+
+For the server's owner: nothing to do. The notes of 0.20.3 and 0.20.4 claimed more speed than those versions gave; they are
+corrected below.
+
+For the apps: no API changes. Details: PERF.md §24.
+
 ## 0.20.4 (2027-01-02)
 
 **Reactions are faster again.**
 
 - **Telling someone that you reacted to their message** (the row in their Mentions & replies, and its live update) is now
-  done by the server's Go code instead of a script. In a local test, reacting to someone else's message took 3.7 ms instead
-  of 4.8, and with 16 people reacting at once the server handled about a third more each second. This also covers
+  done by the server's Go code instead of a script. In a local test, reacting to someone else's message took 4.2 ms instead
+  of 4.7, and with 16 people reacting at once the server handled about 10% more each second (corrected in 0.20.5). This also covers
   reactions that come from Telegram or a linked server. Who is told, and of what, is unchanged.
 
 For the server's owner: nothing to do.
@@ -22,8 +37,8 @@ For the apps: no API changes. Details: PERF.md §23.
 **Reactions are a little faster.**
 
 - **Adding or taking back a reaction** is now handled by the server's Go code instead of a script. In a local test one
-  reaction took about 3.6 ms instead of 4.7, and with 16 people reacting at once the server handled about a fifth more
-  each second. What reactions do, their limits and who may react are unchanged.
+  reaction took about 4.7 ms instead of 5.3, and with 16 people reacting at once the server handled about 5% more
+  each second (corrected in 0.20.5). What reactions do, their limits and who may react are unchanged.
 
 For the server's owner: nothing to do.
 

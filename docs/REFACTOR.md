@@ -978,4 +978,16 @@ value ÷ effort; items 48, 50 and 53–59 from round 5 stay open as written (50 
   replies' rows, a deleted message's, and the list. New test: a person's reactions are told once, and not to others.
   Measured: PERF.md §23.
 - One difference: a row that can't be saved is logged now (it was dropped silently); the reaction counts either way.
-- Left: the update hook itself (the guards, mentions, the features' steps) still runs in JS for a reaction. Next: the guards.
+- Left: the update hook itself (the guards, mentions, the features' steps) still runs in JS for a reaction. Next: the guards (item 70).
+
+#### 70. A message update's checks in Go (server) ✅ (2027-01-02)
+- `lib/messages.js beforeMessageUpdate`, run for every edit, delete, reaction and worker's save of a message.
+- **Done:** `server/messages.go`, a hook before the JS ones on messages update, sets `text_key` too; the JS hook gets the
+  message as it will be saved. `cleanText`, `isBlank` and JavaScript's `trim()` are in `server/text.go`, held to the hooks' by
+  `shared/vectors/text.json`. New tests, passing on the JS checks as well: each refusal's field and reason, asked by a
+  superuser (the API rules refuse most of them first for anyone else), and the stored text and search key of an edit.
+- Changed: the checks now run before the features' step, so a message of a linked server that is also deleted, or in an
+  archived room, is refused for that and not for being the other server's. Refused either way.
+- Left in JS: the checks on an update *request* and on a new message (`cleanText`, `isBlank`, `searchKey` are in both
+  languages until then), mentions, and what follows a save. Next: mentions (`lib/handles.js setMentions`), which creates
+  need too.

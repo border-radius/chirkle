@@ -1,5 +1,49 @@
 {
   "$comment": "Text rules every client and the server share (DESIGN.md \u00a722.1, \u00a729). Run by tests/unit/vectors.test.ts (web and pb_hooks/lib/text.js) and android/core/data/src/test/kotlin/chirkle/android/data/lib/VectorsTest.kt.",
+  "cleanText": [
+    {
+      "input": "a\r\nb\rc\u2028d\u2029e",
+      "output": "a\nb\nc\nd\ne"
+    },
+    {
+      "input": "\u0000\u0007bell\u001b[31m\u009b\u0085\u007f",
+      "output": "bell[31m"
+    },
+    {
+      "input": "tab\there\n\n",
+      "output": "tab\there\n\n"
+    },
+    {
+      "input": "\r\n\r",
+      "output": "\n\n"
+    },
+    {
+      "input": "\u200bkept\ufeff \ud83d\ude42",
+      "output": "\u200bkept\ufeff \ud83d\ude42"
+    }
+  ],
+  "trim": [
+    {
+      "input": "  a b \n",
+      "output": "a b"
+    },
+    {
+      "input": "\ufeff\u00a0\u3000a\u2003\ufeff",
+      "output": "a"
+    },
+    {
+      "input": "\u200b a \u200b",
+      "output": "\u200b a \u200b"
+    },
+    {
+      "input": "\u0085a\u0085",
+      "output": "\u0085a\u0085"
+    },
+    {
+      "input": " \t\n",
+      "output": ""
+    }
+  ],
   "foldKey": [
     {
       "input": "Stra\u00dfe \uff21\uff22\uff23 \u00dc\u200bber",

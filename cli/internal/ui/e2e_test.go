@@ -66,6 +66,8 @@ type fakeTerm struct {
 	last         time.Time
 	writes       int
 	paints       int // Sixel and iTerm2 pictures painted
+	logging      bool
+	log          []string // while logging: what was written, without the pictures' data
 
 	// kitty
 	kData   map[int]string // id → base64 sent (a=t, all chunks)
@@ -102,6 +104,9 @@ func (ft *fakeTerm) Write(b []byte) (int, error) {
 		}
 	}
 	s := string(b)
+	if ft.logging {
+		ft.log = append(ft.log, paintRe.ReplaceAllString(s, "<picture at $1;$2>"))
+	}
 	for _, m := range apcRe.FindAllStringSubmatch(s, -1) {
 		ft.kittyCmd(m[1], m[2])
 	}
@@ -720,6 +725,7 @@ func TestPreviewsInATerminal(t *testing.T) {
 		e.settle()
 		e.ft.mu.Lock()
 		before := e.ft.paints
+		e.ft.logging, e.ft.log = true, nil
 		e.ft.mu.Unlock()
 		for _, r := range "yping over" {
 			e.keys(string(r))
@@ -727,8 +733,9 @@ func TestPreviewsInATerminal(t *testing.T) {
 		}
 		e.ft.mu.Lock()
 		if n := e.ft.paints - before; n > 0 && mode.Painted() {
-			t.Errorf("typing 10 characters painted pictures %d times", n)
+			t.Errorf("typing 10 characters painted pictures %d times; written: %q", n, e.ft.log)
 		}
+		e.ft.logging = false
 		e.ft.mu.Unlock()
 		e.check("typing")
 		e.key(tea.KeyEscape, 0)

@@ -283,7 +283,10 @@ func SixelPart(img image.Image, cols, rows, r0, r1, cellW, cellH int) string {
 	if y1 <= y0 || w <= 0 {
 		return ""
 	}
-	part := scale(img, w, h).SubImage(image.Rect(0, y0, w, y1))
+	// The rows as an image of their own, from 0, 0: the encoder reads from there whatever an image's bounds say, so a
+	// SubImage's rows came out blank.
+	whole := scale(img, w, h)
+	part := &image.NRGBA{Pix: whole.Pix[y0*whole.Stride : y1*whole.Stride], Stride: whole.Stride, Rect: image.Rect(0, 0, w, y1-y0)}
 	var payload bytes.Buffer
 	if err := (&sixel.Encoder{}).Encode(&payload, part); err != nil {
 		return ""

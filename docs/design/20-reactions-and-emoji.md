@@ -20,7 +20,7 @@ any more is removed; `[]` when there are none.
 - **A soft delete wipes them** with the text and files (§5.6). Edits keep them, and they never set `edited_at`.
 - **An edit keeps the stored reactions**, not the ones loaded with the record. PocketBase writes every field on a save,
   so an edit that read the message before a reaction was added would otherwise erase that reaction.
-  `beforeMessageUpdate` re-reads them, and the update request runs in a transaction so that nothing can commit between
+  `beforeMessageUpdate` (`server/messages.go`) re-reads them, and the update request runs in a transaction so that nothing can commit between
   that read and the write.
 
 ## 20.2 `POST /api/chat/reactions`

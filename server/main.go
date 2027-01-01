@@ -1,7 +1,8 @@
 // The Chirkle server (docs/REFACTOR.md item 47): PocketBase, as its own binary is, with the JS hooks (pb_hooks/) and
 // migrations (pb_migrations/), plus the hot paths in Go: the messages enrich hook (enrich.go), live messages
 // (live.go), the room list and message pages (lists.go), the unread counts (unread.go), read positions (reads.go), reactions
-// (reactions.go) with their inbox rows (inbox.go), and
+// (reactions.go) with their inbox rows (inbox.go), the checks on a message's
+// update (messages.go), and
 // what every request or subscription would otherwise take a JS runtime for: the anonymous rooms' probe checks
 // (anonymous.go), the subscriptions' statistics (stats.go), file and poster downloads (files.go) and linked instances' downloads
 // (federation.go). And what PocketBase doesn't do: compressed answers (compress.go).
@@ -115,6 +116,7 @@ func register(app core.App, legacy bool, admit *admission) {
 	// A client dropped for falling behind counts with live messages' own (GET /api/chat/metrics).
 	bindRealtime(app, func() { live.dropped.Add(1) })
 	bindEnrich(app)
+	bindMessages(app)
 	bindInbox(app)
 	bindAnonymous(app)
 	bindProbes(app) // before bindStats: a refused subscription counts nothing

@@ -30,7 +30,7 @@ forwarding and deleting several messages).
 1. 1 to 50 distinct ids, else 400. Any message the caller can't see (messages view rule) is a 404 for the whole request.
 2. Any message that isn't the caller's is a 403; any in an archived room a 400.
 3. In one transaction, each message not yet deleted is saved with `deleted: true`. The save goes through
-   `beforeMessageUpdate` (§5.6), which wipes text, files and reactions as for a single delete; already deleted ones
+   `beforeMessageUpdate` (`server/messages.go`, §5.6), which wipes text, files and reactions as for a single delete; already deleted ones
    are left alone, so a retry succeeds.
 
 Every room member gets the usual realtime `update` per message. The client shows the placeholders at once

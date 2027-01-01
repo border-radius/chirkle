@@ -5,8 +5,8 @@
 // The core (lib/, main.pb.js) never requires a feature's modules, and features don't require each other's
 // (tests/unit/build/hooks.test.ts); features require the core's as they need.
 //
-// Order: before a save the federation first (it reads a record as it was, before the core's hooks change it), then the
-// core, or Telegram; after it, the other way round. A step that has something to do once the record is saved returns
+// Order: before a save the federation first, then the core, or Telegram (a message's update is checked before them all, in
+// Go: server/messages.go); after it, the other way round. A step that has something to do once the record is saved returns
 // it (After): `run` collects those, and its caller runs them with `done`.
 //
 // Each feature's own collections (fed_*, tg_*), routes and worker stay in its .pb.js file.

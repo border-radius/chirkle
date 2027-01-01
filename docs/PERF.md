@@ -839,29 +839,29 @@ a little better at the median, within the spread of the runs.
 ## 22. 2027-01-02: reactions in Go
 
 `POST /api/chat/reactions` moved from `lib/reactions.js` to `server/reactions.go` (REFACTOR item 68). Its save still runs
-the messages update hooks in JS, so it keeps its admission slot (§14). Old against new, in turn, eight runs each on the
-development machine, client and server on it together: 16 messages in one public room, no listeners, no Telegram or linked
-servers, rate limits off. Medians of the runs:
-
-| | JS route | Go route |
-| --- | --- | --- |
-| One at a time, p50 | 4.7 ms | 3.6 ms |
-| 16 at once, a second | 317 | 391 |
-| 16 at once, nothing to change, a second | 1,289 | 1,552 |
-
-The runs at 16 vary (182–329 and 299–418 a second). What is left of a reaction's cost is mostly the save and its hooks.
+the messages update hooks in JS, so it keeps its admission slot (§14). Measured in §24.
 
 ## 23. 2027-01-02: a reaction's inbox row in Go
 
 The row that tells a message's author of a reaction, and the live event for any inbox row, moved to `server/inbox.go`
-(REFACTOR item 69). Against the build of §22, in turn, eight runs each, as there but for the reactors: nobody reacts to a
-message of their own, so each reaction adds or removes a row (in §22 those one at a time made none, so the tables don't
-compare). Medians, with the lowest and highest run:
+(REFACTOR item 69). Measured in §24.
 
-| | §22's build | Now |
-| --- | --- | --- |
-| One at a time, p50 | 4.8 ms (4.7–5.1) | 3.7 ms (3.6–3.8) |
-| 16 at once, a second | 348 (342–351) | 470 (461–478) |
-| 16 at once, p95 | 105 ms (101–113) | 79 ms (76–79) |
+## 24. 2027-01-02: a message update's checks in Go, and the three measured again
 
-Nobody was listening, so the cost of sending the event isn't in it, only that of the hook that looks for listeners.
+The checks every update of a message goes through (soft delete, edit stamps, what can't change) moved to
+`server/messages.go` (REFACTOR item 70). They read the stored message once where the JS read it up to three times.
+
+The server of each version built alike and run from one folder, in turn and in both orders, six runs each, on the
+development machine with the client on it too: 16 messages by one person in a public room, others reacting (each reaction
+adds or removes an inbox row), the author editing; no listeners, no Telegram or linked servers, rate limits off. Medians,
+with the lowest and highest run:
+
+| | 0.20.2 | 0.20.3 (§22) | 0.20.4 (§23) | 0.20.5 | 0.20.5, a second copy |
+| --- | --- | --- | --- | --- | --- |
+| One reaction at a time, p50 | 5.3 ms (5.3–5.5) | 4.7 (4.6–4.7) | 4.2 (4.2–4.2) | 3.8 (3.8–3.8) | 3.8 (3.8–3.9) |
+| 16 reacting at once, a second | 343 (338–345) | 360 (357–361) | 396 (393–400) | 476 (473–477) | 476 (474–479) |
+| 16 edits at once, a second | 384 (380–391) | 385 (378–393) | 394 (389–398) | 455 (451–462) | 456 (450–462) |
+
+**Where the binary is matters.** §22 and §23 first had larger gains (317 → 391 and 348 → 470 reactions a second): the old
+build ran from `/tmp`, a tmpfs, and the new one from the disk. The same build is about 20% slower from there. So: keep both
+builds in one place, and run one of them twice as a control.

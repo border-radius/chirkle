@@ -325,6 +325,7 @@ onRecordAfterCreateSuccess((e) => {
   require(`${__hooks}/lib/media.js`).wake(e.app);
 }, "files");
 
+// By now server/messages.go has checked the message and made it as it will be saved (beforeMessageUpdate, its text_key).
 onRecordUpdate((e) => {
   const rec = e.record;
   if (!rec) return e.next();
@@ -334,8 +335,6 @@ onRecordUpdate((e) => {
   const messages = require(`${__hooks}/lib/messages.js`);
   const inbox = require(`${__hooks}/lib/inbox.js`);
   const told = inbox.before(rec);
-  messages.beforeMessageUpdate(e);
-  messages.setTextKey(rec);
   require(`${__hooks}/lib/handles.js`).setMentions(e.app, rec, features.namesMentions(active, e.app, rec));
   const touch = messages.changesForwards(rec);
   const edited = rec.getString("text") !== rec.original().getString("text");
@@ -368,7 +367,7 @@ onRecordUpdate((e) => {
 
 onRecordUpdateRequest((e) => {
   require(`${__hooks}/lib/messages.js`).beforeMessageUpdateRequest(e);
-  // One transaction for the save, so beforeMessageUpdate reads the reactions it keeps right before writing (§20.2).
+  // One transaction for the save, so beforeMessageUpdate (server/messages.go) reads the reactions it keeps right before writing (§20.2).
   e.app.runInTransaction((tx) => {
     e.app = tx;
     e.next();

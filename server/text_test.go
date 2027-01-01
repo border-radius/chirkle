@@ -14,6 +14,12 @@ func TestTextVectors(t *testing.T) {
 		t.Fatal(err)
 	}
 	var v struct {
+		CleanText []struct{ Input, Output string }
+		Trim      []struct{ Input, Output string }
+		IsBlank   []struct {
+			Input  string
+			Output bool
+		}
 		FoldKey     []struct{ Input, Output string }
 		SearchWords []struct {
 			Input  string
@@ -23,8 +29,23 @@ func TestTextVectors(t *testing.T) {
 	if err := json.Unmarshal(raw, &v); err != nil {
 		t.Fatal(err)
 	}
-	if len(v.FoldKey) == 0 || len(v.SearchWords) == 0 {
+	if len(v.FoldKey) == 0 || len(v.SearchWords) == 0 || len(v.CleanText) == 0 || len(v.Trim) == 0 || len(v.IsBlank) == 0 {
 		t.Fatal("no vectors")
+	}
+	for _, c := range v.CleanText {
+		if got := cleanText(c.Input); got != c.Output {
+			t.Errorf("cleanText(%q) = %q, want %q", c.Input, got, c.Output)
+		}
+	}
+	for _, c := range v.Trim {
+		if got := trimText(c.Input); got != c.Output {
+			t.Errorf("trimText(%q) = %q, want %q", c.Input, got, c.Output)
+		}
+	}
+	for _, c := range v.IsBlank {
+		if got := isBlank(c.Input); got != c.Output {
+			t.Errorf("isBlank(%q) = %v, want %v", c.Input, got, c.Output)
+		}
 	}
 	for _, c := range v.FoldKey {
 		if got := searchKey(c.Input); got != c.Output {

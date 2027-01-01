@@ -503,6 +503,16 @@ func TestSixelPart(t *testing.T) {
 		if b := got.Bounds(); b.Dx() != 80 || b.Dy() != c.h || b.Dy()%6 != 0 {
 			t.Errorf("rows %d–%d: %v, want 80×%d", c.r0, c.r1, b, c.h)
 		}
+		// Those rows of the picture, not its first ones, nor nothing: each pixel as the whole picture has it.
+		whole := scale(img, 80, 40)
+		for _, y := range []int{0, c.h - 1} {
+			g := color.NRGBAModel.Convert(got.At(40, y)).(color.NRGBA)
+			w := whole.NRGBAAt(40, c.r0*17+y)
+			near := func(a, b uint8) bool { return max(a, b)-min(a, b) < 8 } // a Sixel colour is in hundredths
+			if !near(g.R, w.R) || !near(g.G, w.G) || !near(g.B, w.B) || g.A != 255 {
+				t.Errorf("rows %d–%d: line %d is %v, want %v", c.r0, c.r1, y, g, w)
+			}
+		}
 	}
 	if SixelPart(img, 10, 4, 0, 4, 0, 0) != "" {
 		t.Error("drawn without a cell size")
