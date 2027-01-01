@@ -355,6 +355,34 @@ describe("inbox (§41)", () => {
     }
   });
 
+  it("tells of a person's reactions once: with their first, and when the last is taken back", async () => {
+    const [a, b] = [await newUser(), await newUser()];
+    const room = await newRoom(a);
+    const m = await post(a, room.id, "react");
+    const events: Record<string, string>[] = [];
+    const others: unknown[] = [];
+    const unsubscribe = await a.pb.realtime.subscribe("chat/inbox", (e) => events.push(e));
+    const unsubscribeB = await b.pb.realtime.subscribe("chat/inbox", (e) => others.push(e));
+    try {
+      await react(a, m.id, "👍"); // your own: nothing
+      await react(b, m.id, "👍");
+      await react(b, m.id, "🎉");
+      await react(b, m.id, "👍", false);
+      await a.pb.collection("messages").update(m.id, { text: "edited" }); // keeps the row as it is
+      await react(b, m.id, "🎉", false);
+      await eventually(() => expect(events.map((e) => e.action)).toContain("delete"));
+      const row = { id: events[0]!.id, kind: "reaction", room: room.id, message: m.id, created: m.created };
+      expect(events).toEqual([
+        { action: "create", ...row },
+        { action: "delete", ...row },
+      ]);
+      expect(others).toEqual([]);
+    } finally {
+      await unsubscribe();
+      await unsubscribeB();
+    }
+  });
+
   it("a DM reply tells; a mentioned account deleted for good leaves the message be", async () => {
     const a = await newUser();
     const b = await newUser();

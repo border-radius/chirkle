@@ -42,7 +42,7 @@ whose handle starts with `q` or whose name holds it, those who wrote there latel
 after a 120 ms pause and shows a list over the composer like the ":name" emoji (§20.6): ↑/↓, Enter or Tab put
 "@handle ", Escape closes it. The app shows a column of people over its field; a tap puts the handle in.
 
-## 41.4 The inbox (`inbox`, `inbox_reads`, `pb_hooks/lib/inbox.js`)
+## 41.4 The inbox (`inbox`, `inbox_reads`, `pb_hooks/lib/inbox.js`, `server/inbox.go`)
 
 A row per thing told to you: `mention`, `reply` (to your message) or `reaction` (someone's reactions to your
 message: one row for all of theirs, made by their first and gone with their last, 2026-11-11; migration
@@ -54,7 +54,8 @@ back and a deleted message take theirs away; your own doings, stand-ins and the 
 No API rules: `GET /api/chat/inbox?before=<cursor>&limit=` lists yours, newest first, leaving out rooms you can't see
 now; in an anonymous room the room is the actor of a mention or reply. `POST /api/chat/inbox/seen { at }` moves
 `inbox_reads.seen_at`. Each row added or taken away is sent to its user's clients on `chat/inbox`
-(`{ action, id, kind, room, message, created }`).
+(`{ action, id, kind, room, message, created }`). Reactions' rows, and the sending for every kind, are in Go since
+2027-01-02 (`server/inbox.go`, REFACTOR item 69): a hook around the messages update, whoever's reactions the save brings.
 
 `GET /api/chat/unread` adds `inbox` (rows newer than `seen_at`, at most 100, leaving out mentions and replies already
 read in their room: no reading one twice; and reactions seen there, below) and `mentions` (per room, the unread

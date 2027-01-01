@@ -850,3 +850,18 @@ servers, rate limits off. Medians of the runs:
 | 16 at once, nothing to change, a second | 1,289 | 1,552 |
 
 The runs at 16 vary (182–329 and 299–418 a second). What is left of a reaction's cost is mostly the save and its hooks.
+
+## 23. 2027-01-02: a reaction's inbox row in Go
+
+The row that tells a message's author of a reaction, and the live event for any inbox row, moved to `server/inbox.go`
+(REFACTOR item 69). Against the build of §22, in turn, eight runs each, as there but for the reactors: nobody reacts to a
+message of their own, so each reaction adds or removes a row (in §22 those one at a time made none, so the tables don't
+compare). Medians, with the lowest and highest run:
+
+| | §22's build | Now |
+| --- | --- | --- |
+| One at a time, p50 | 4.8 ms (4.7–5.1) | 3.7 ms (3.6–3.8) |
+| 16 at once, a second | 348 (342–351) | 470 (461–478) |
+| 16 at once, p95 | 105 ms (101–113) | 79 ms (76–79) |
+
+Nobody was listening, so the cost of sending the event isn't in it, only that of the hook that looks for listeners.

@@ -309,17 +309,8 @@ onRecordAfterCreateSuccess((e) => {
 
 // Live messages (each message once to everyone listening who can see its room) are sent by the Go server
 // (server/live.go), as are the messages enrich hook (server/enrich.go), the list routes (server/lists.go), the
-// unread counts (server/unread.go) and POST /api/chat/reads (server/reads.go): docs/REFACTOR.md item 47.
-
-// The inbox (§41): each row added or removed, once committed, to its person's apps.
-onRecordAfterCreateSuccess((e) => {
-  e.next();
-  require(`${__hooks}/lib/inbox.js`).tell(e.app, e.record, "create");
-}, "inbox");
-onRecordAfterDeleteSuccess((e) => {
-  e.next();
-  require(`${__hooks}/lib/inbox.js`).tell(e.app, e.record, "delete");
-}, "inbox");
+// unread counts (server/unread.go), POST /api/chat/reads (server/reads.go): docs/REFACTOR.md item 47. So are the inbox's
+// rows for reactions, and the events that tell of any row (server/inbox.go, §41): item 69.
 
 // Committed (with the message that queued it): the workers look at it now, not on their next look round.
 onRecordAfterCreateSuccess((e) => {
@@ -358,7 +349,7 @@ onRecordUpdate((e) => {
   if (refiled) shared.linkPending(e.app, rec); // the new ones, in this save's transaction (the caller's)
   e.next();
   rec.set(shared.REPLACING, null);
-  // Saved: mentions, replies and reactions told or taken back (§41).
+  // Saved: mentions told or taken back, a deleted message's rows gone (§41). Reactions: server/inbox.go, around this hook.
   inbox.messageChanged(e.app, rec, told);
   // Saved: a deleted message's media leave the grid, its forwards' too (§30.1), and its files are named once less (§37).
   if (deleted) require(`${__hooks}/lib/media.js`).drop(e.app, rec.id);

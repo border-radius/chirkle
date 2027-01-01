@@ -4,6 +4,19 @@ What changed in each version, for the people who run and use Chirkle. The Releas
 section as its GitHub Release notes (docs/ANDROID.md §28.8). `npm run release -- <version>` starts the section; write
 it before pushing: what people notice, what admins and the apps need to know, newest version first.
 
+## 0.20.4 (2027-01-02)
+
+**Reactions are faster again.**
+
+- **Telling someone that you reacted to their message** (the row in their Mentions & replies, and its live update) is now
+  done by the server's Go code instead of a script. In a local test, reacting to someone else's message took 3.7 ms instead
+  of 4.8, and with 16 people reacting at once the server handled about a third more each second. This also covers
+  reactions that come from Telegram or a linked server. Who is told, and of what, is unchanged.
+
+For the server's owner: nothing to do.
+
+For the apps: no API changes. Details: PERF.md §23.
+
 ## 0.20.3 (2027-01-02)
 
 **Reactions are a little faster.**

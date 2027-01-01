@@ -967,4 +967,15 @@ value ÷ effort; items 48, 50 and 53–59 from round 5 stay open as written (50 
 - Learnt for the message core: a Go route whose save runs JS hooks must keep its admission slot, taken before the
   transaction (inside it, it would wait for a slot while holding the write connection the slots' requests wait for).
 - Left: the save's hooks (`main.pb.js` messages update: the guards, mentions, the inbox, the features' steps) are still
-  JS. Saving, with them, is most of what a reaction costs now; the two were not measured apart. Next: the inbox's part of a reaction, then the update guards.
+  JS. Saving, with them, is most of what a reaction costs now; the two were not measured apart. Next: the inbox's part of a reaction (item 69), then the update guards.
+
+#### 69. The inbox's part of a reaction in Go (server) ✅ (2027-01-02)
+- A first reaction to someone's message made its inbox row in the messages update hook, in JS, and the committed row then
+  took another JS runtime to be told live (`lib/inbox.js tell`).
+- **Done:** `server/inbox.go`: a hook around the JS ones on messages update compares who reacted before and after the
+  save and adds or removes their rows, in the save's transaction, for the route, Telegram and the federation alike; and
+  rows of every kind are told on `chat/inbox` from Go. Neither is in JS any more. `lib/inbox.js` keeps the mentions' and
+  replies' rows, a deleted message's, and the list. New test: a person's reactions are told once, and not to others.
+  Measured: PERF.md §23.
+- One difference: a row that can't be saved is logged now (it was dropped silently); the reaction counts either way.
+- Left: the update hook itself (the guards, mentions, the features' steps) still runs in JS for a reaction. Next: the guards.

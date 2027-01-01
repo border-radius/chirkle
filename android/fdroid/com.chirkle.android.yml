@@ -11,9 +11,9 @@ RepoType: git
 Repo: https://github.com/border-radius/chirkle.git
 
 Builds:
-  - versionName: 0.20.3
-    versionCode: 62
-    commit: v0.20.3
+  - versionName: 0.20.4
+    versionCode: 63
+    commit: v0.20.4
     subdir: android/app
     gradle:
       - yes
@@ -22,5 +22,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v
-CurrentVersion: 0.20.3
-CurrentVersionCode: 62
+CurrentVersion: 0.20.4
+CurrentVersionCode: 63

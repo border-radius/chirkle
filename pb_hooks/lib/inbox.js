@@ -3,16 +3,15 @@
 // mentions them, a reply to one of their messages, someone's reactions to one (one row however many emoji they add:
 // its `emoji` is "", the list shows the ones they have on the message now), and for a moderator, a reported message
 // (one row however many report it, lib/reports.js, §49). The messages hooks keep the rows as messages are
-// made, edited, deleted and reacted to, whichever way (the apps, a linked instance, the Telegram bridge); they go with a
+// made, edited and deleted, and server/inbox.go the reactions', whichever way (the apps, a linked instance, the Telegram bridge); they go with a
 // deleted message, and a room you can't see any more keeps its rows out of the list. Each new or removed row is told
-// live to its person's apps (TOPIC). GET /api/chat/inbox lists them, newest first; POST /api/chat/inbox/seen notes how
+// live to its person's apps on chat/inbox (server/inbox.go). GET /api/chat/inbox lists them, newest first; POST /api/chat/inbox/seen notes how
 // far they have been looked at, and GET /api/chat/unread (server/unread.go) counts the rest (`inbox`) and the unread mentions and replies
 // of each room (`mentions`).
 
 const { SEES_SQL } = require(`${__hooks}/lib/access.js`);
 const { reactionsOf } = require(`${__hooks}/lib/reactions.js`);
 
-const TOPIC = "chat/inbox";
 /** Most rows one page lists. */
 const PAGE = 30;
 /** How much of a message's text a row shows. */
@@ -112,18 +111,17 @@ function messageCreated(app, rec) {
 }
 
 /**
- * What messageChanged compares with: the message's mentions and reactions before the save.
+ * What messageChanged compares with: the message's mentions before the save.
  * @param {core.Record} rec the record about to be saved
  */
 const before = (rec) => {
   const orig = rec.original();
-  return { mentions: orig.getStringSlice("mentions"), reactions: reactionsOf(orig), deleted: orig.getBool("deleted") };
+  return { mentions: orig.getStringSlice("mentions"), deleted: orig.getBool("deleted") };
 };
 
 /**
  * messages update (saved, in its transaction): a deleted message takes its rows; changed mentions add and remove
- * theirs; someone's first reaction to a message tells its author (one row for all their reactions to it), and the
- * last of them taken back, no longer does.
+ * theirs. Reactions' rows are server/inbox.go's.
  * @param {core.App} app
  * @param {core.Record} rec
  * @param {ReturnType<typeof before>} was
@@ -144,54 +142,6 @@ function messageChanged(app, rec, was) {
     for (const user of now) {
       if (!was.mentions.includes(user) && user !== parent) add(app, { user, kind: "mention", message: rec, actor: author });
     }
-  }
-  /** @param {{ emoji: string, users: string[] }[]} list */
-  const people = (list) => new Set(list.flatMap((r) => r.users));
-  const nowBy = people(reactionsOf(rec));
-  const wasBy = people(was.reactions);
-  for (const u of nowBy) if (!wasBy.has(u)) add(app, { user: author, kind: "reaction", message: rec, actor: u });
-  for (const u of wasBy) if (!nowBy.has(u)) remove(app, rec.id, "kind = 'reaction' && actor = {:a}", { a: u });
-}
-
-/**
- * An inbox row added or removed (committed): its person's apps hear of it on TOPIC, as { action, id, kind, room,
- * message, created }. A failure is logged: the apps count again when they reconnect.
- * @param {core.App} app
- * @param {core.Record | undefined} row
- * @param {"create" | "delete"} action
- */
-function tell(app, row, action) {
-  if (!row) return;
-  try {
-    const user = row.getString("user");
-    const clients = app.subscriptionsBroker().clients();
-    let data = "";
-    for (const id of Object.keys(clients)) {
-      const client = clients[id];
-      if (!client || client.isDiscarded() || !client.hasSubscription(TOPIC)) continue;
-      /** @type {core.Record | null | undefined} */
-      const auth = client.get("auth");
-      if (!auth || auth.isSuperuser() || auth.id !== user) continue;
-      if (!data) {
-        let created = "";
-        try {
-          created = app.findRecordById("messages", row.getString("message")).getString("created");
-        } catch {
-          created = ""; // deleted for good with it
-        }
-        data = JSON.stringify({
-          action,
-          id: row.id,
-          kind: row.getString("kind"),
-          room: row.getString("room"),
-          message: row.getString("message"),
-          created,
-        });
-      }
-      client.send(new SubscriptionMessage({ name: TOPIC, data }));
-    }
-  } catch (err) {
-    app.logger().error("inbox: a row wasn't told", "row", row.id, "error", String(err));
   }
 }
 
@@ -415,4 +365,4 @@ function markSeen(e) {
   return e.json(200, { seen_at: row.getString("seen_at") });
 }
 
-module.exports = { TOPIC, add, before, messageCreated, messageChanged, tell, list, markSeen };
+module.exports = { add, before, messageCreated, messageChanged, list, markSeen };

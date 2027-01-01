@@ -52,6 +52,7 @@ chat/
 │   ├── unread.go               # GET /api/chat/unread, unread/{room} (§18.2, §41)
 │   ├── reads.go                # POST /api/chat/reads, group-committed (§18.2)
 │   ├── reactions.go, emoji.go  # POST /api/chat/reactions, and the emoji it takes (§20)
+│   ├── inbox.go                # reactions' inbox rows, and telling any new or removed row live on chat/inbox (§41.4)
 │   ├── metrics.go              # GET /api/chat/metrics, superusers: queues, workers, realtime, DB, memory (§42.2)
 │   ├── pprof.go                # CHIRKLE_PPROF=host:port: Go's profiler on a listener of its own, for load tests
 │   ├── pick.go                 # ?fields= picked straight from the records, one serialization (PERF.md §13)
@@ -76,7 +77,7 @@ chat/
 │       ├── text.js             # pure string cleaning: invisible characters, name keys, file names (§5.2, QA BUG-38)
 │       ├── http.js             # security + cache headers, /assets/ (§5.6, §8.2)
 │       ├── dms.js              # POST /api/chat/dms (§16.2)
-│       ├── reactions.js        # a message's reactions, for the inbox, Telegram and linked instances (§20.1); the route is in Go
+│       ├── reactions.js        # a message's reactions, for the inbox's list, Telegram and linked instances (§20.1); the route is in Go
 │       ├── bulk.js             # POST /api/chat/delete, POST /api/chat/forward (§21)
 │       ├── account.js          # POST /api/chat/password (§22.2)
 │       ├── site.js             # invite-only signups (§24), GET /manifest.webmanifest (§27), App Links (ANDROID.md §9.4)

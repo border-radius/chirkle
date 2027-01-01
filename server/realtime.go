@@ -4,8 +4,8 @@ package main
 // PocketBase's client has an unbuffered channel, read by the connection's SSE loop, and the connection has no write
 // deadline: a client that stops reading (a stalled phone, or on purpose) blocks its loop in the write, and from then
 // on every Send to it blocks too. PocketBase's own record events send in goroutines (which then leak), but the JS
-// hooks send inline (lib/inbox.js tell, lib/collections.js tellBadges, lib/access.js dropLostAccess,
-// lib/keepalive.js): a message mentioning that person, any collection's badge change, a keepalive pass would wait for
+// hooks send inline (lib/collections.js tellBadges, lib/access.js dropLostAccess,
+// lib/keepalive.js): any collection's badge change, a keepalive pass would wait for
 // ever, each holding its request and a JS runtime of the pool.
 //
 // So every client gets a buffered channel (bufferedClient): Send never waits, and a client too far behind is
