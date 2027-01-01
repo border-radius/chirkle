@@ -1,6 +1,7 @@
 // The Chirkle server (docs/REFACTOR.md item 47): PocketBase, as its own binary is, with the JS hooks (pb_hooks/) and
 // migrations (pb_migrations/), plus the hot paths in Go: the messages enrich hook (enrich.go), live messages
-// (live.go), the room list and message pages (lists.go), the unread counts (unread.go), read positions (reads.go), and
+// (live.go), the room list and message pages (lists.go), the unread counts (unread.go), read positions (reads.go), reactions
+// (reactions.go), and
 // what every request or subscription would otherwise take a JS runtime for: the anonymous rooms' probe checks
 // (anonymous.go), the subscriptions' statistics (stats.go), file and poster downloads (files.go) and linked instances' downloads
 // (federation.go). And what PocketBase doesn't do: compressed answers (compress.go).
@@ -145,6 +146,11 @@ func register(app core.App, legacy bool, admit *admission) {
 				e.Router.GET("/api/chat/metrics", metricsRoute(live, admit)).Bind(apis.RequireSuperuserAuth()).Unbind(admissionID)
 			}
 			add(http.MethodGet, "/api/chat/unread/{room}", firstUnreadRoute, true)
+			// Keeps its admission slot: its save runs the messages update hooks, in JS. Taken for the whole request, as one
+			// waited for inside the transaction would hold the write connection that the requests in the slots wait for.
+			if !e.Router.HasRoute(http.MethodPost, "/api/chat/reactions") {
+				e.Router.POST("/api/chat/reactions", reactRoute).Bind(apis.RequireAuth("users"))
+			}
 			for path, h := range fileRoutes {
 				add(http.MethodGet, path, h, false)
 			}

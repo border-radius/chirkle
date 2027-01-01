@@ -1594,7 +1594,7 @@
       ]
     },
     "POST /api/chat/reactions": {
-      "$comment": "The message after the reaction (pb_hooks/lib/reactions.js), with the fields asked for.",
+      "$comment": "The message after the reaction (server/reactions.go), with the fields asked for.",
       "schema": {
         "$ref": "#/$defs/message"
       },

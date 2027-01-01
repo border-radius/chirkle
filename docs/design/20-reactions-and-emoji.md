@@ -15,8 +15,8 @@ any more is removed; `[]` when there are none.
 - **Only the route below writes it.** The create and update rules add `@request.body.reactions:isset = false`. The
   create hook sets `[]` whatever was sent, and a request hook (`beforeMessageUpdateRequest`) refuses an update that
   changes it, superusers included. The route's own saves don't go through request hooks.
-- **The emoji are the picker's** (`pb_hooks/lib/emoji.js`, the same list as `web/src/lib/emoji.ts`; a unit test fails
-  if they drift apart). Anything else is a 400.
+- **The emoji are the picker's** (`server/emoji.go` for the route and `pb_hooks/lib/emoji.js` for the hooks, the same list
+  as `web/src/lib/emoji.ts`; a unit test fails if they drift apart). Anything else is a 400.
 - **A soft delete wipes them** with the text and files (§5.6). Edits keep them, and they never set `edited_at`.
 - **An edit keeps the stored reactions**, not the ones loaded with the record. PocketBase writes every field on a save,
   so an edit that read the message before a reaction was added would otherwise erase that reaction.
@@ -24,6 +24,8 @@ any more is removed; `[]` when there are none.
   that read and the write.
 
 ## 20.2 `POST /api/chat/reactions`
+
+In Go since 2027-01-02 (`server/reactions.go`, REFACTOR item 68). Its save still runs the messages update hooks, in JS.
 
 `{ message, emoji, on }` → the message, expanded and filtered like a read of it (`?expand`, `?fields`): the caller's `emoji` reaction on `message` is there
 (`on: true`) or not (`on: false`). Setting a state rather than toggling makes it idempotent, so a retry or a double
@@ -98,6 +100,7 @@ new version was deployed), the room's notice says "Couldn't open the emoji. Chec
   message, expanded; only the set's emoji and a boolean `on`; 404 for
   invisible messages, 401 logged out; refused on deleted messages and in archived rooms; wiped by a soft delete, kept by
   an edit; clients (and superusers) can't write the field; returned in `MSG_FIELDS` and live; the rate limit.
+- **Go** (`server/reactions_test.go`): reading the stored list, malformed entries dropped; `setReaction`; the limit.
 - **Unit:** the client and server emoji sets match, with no duplicates and one grapheme each; recent emoji (order, cap,
   storage failures); `setReaction` and `reactors`; picker arrow-key steps, opening, picking, Escape and outside clicks;
   the controller's overlay over a stale copy, a superseded failure not reported, the answer bringing an edit that

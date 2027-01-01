@@ -957,4 +957,14 @@ value ÷ effort; items 48, 50 and 53–59 from round 5 stay open as written (50 
   row used to be made between the inbox and the previews, a mirror's members before the invites'), and the reserved
   names of both features are checked before the invite code.
 - Left: loops of two files inside `telegram/` (inbound, reactions), `federation/` (messages, rooms) and `lib/` (reports,
-  inbox), each through a `require` in a function. Next: reactions in Go, as a pilot for the message core.
+  inbox), each through a `require` in a function. Next: reactions in Go, as a pilot for the message core (item 68).
+
+#### 68. Reactions in Go (server) ✅ (2027-01-02)
+- The pilot for the message core: `POST /api/chat/reactions` took a JS runtime for the route and more for its save's hooks.
+- **Done:** `server/reactions.go` is the route, with the same checks, answers and errors; `server/emoji.go` the emoji it
+  takes. `lib/reactions.js` keeps `reactionsOf`, `setReaction` and `overLimit` for the inbox, Telegram and the
+  federation, so these are in both languages. No integration test had to change. Measured: PERF.md §22.
+- Learnt for the message core: a Go route whose save runs JS hooks must keep its admission slot, taken before the
+  transaction (inside it, it would wait for a slot while holding the write connection the slots' requests wait for).
+- Left: the save's hooks (`main.pb.js` messages update: the guards, mentions, the inbox, the features' steps) are still
+  JS. Saving, with them, is most of what a reaction costs now; the two were not measured apart. Next: the inbox's part of a reaction, then the update guards.

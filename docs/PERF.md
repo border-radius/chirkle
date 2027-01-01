@@ -835,3 +835,18 @@ parameters. Rows drawn, Robolectric, ~36 on screen, counted in a prototype of th
 
 Tried on the server and not taken yet: a build with a CPU profile (PGO) and keeping what the hooks `require()`. Each was
 a little better at the median, within the spread of the runs.
+
+## 22. 2027-01-02: reactions in Go
+
+`POST /api/chat/reactions` moved from `lib/reactions.js` to `server/reactions.go` (REFACTOR item 68). Its save still runs
+the messages update hooks in JS, so it keeps its admission slot (§14). Old against new, in turn, eight runs each on the
+development machine, client and server on it together: 16 messages in one public room, no listeners, no Telegram or linked
+servers, rate limits off. Medians of the runs:
+
+| | JS route | Go route |
+| --- | --- | --- |
+| One at a time, p50 | 4.7 ms | 3.6 ms |
+| 16 at once, a second | 317 | 391 |
+| 16 at once, nothing to change, a second | 1,289 | 1,552 |
+
+The runs at 16 vary (182–329 and 299–418 a second). What is left of a reaction's cost is mostly the save and its hooks.

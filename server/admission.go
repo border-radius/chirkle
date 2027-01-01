@@ -9,7 +9,8 @@ package main
 // with 80 requests in flight than with 8. Few slots, as one request takes several runtimes at once (a send's hooks nest)
 // and writes wait for the one write connection anyway: 4 did better than 12 on one, two and four cores (PERF.md §21).
 //
-// Not counted: the routes in Go (main.go's register unbinds this middleware from them): they run no JS in the request,
+// Not counted: the routes in Go (main.go's register unbinds this middleware from them; not from reactions, whose save
+// runs the messages hooks): they run no JS in the request,
 // and a read mark waiting for its group commit, or a page waiting for nothing, held a slot that a hook needed; with
 // them counted, 2,000 users' sends went from 1.4 s to 17 s, the slots full of requests waiting for the one write
 // connection. Nor the realtime stream (open for as long as the tab is), file and poster downloads (as long as the client

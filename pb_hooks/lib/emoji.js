@@ -1,6 +1,7 @@
 /// <reference path="../../types/pocketbase.d.ts" />
 // The emoji a reaction may be (DESIGN.md §20.1): exactly those the picker offers (web/src/lib/emoji.ts, one line per
-// category there). tests/unit/lib/emoji.test.ts fails if the two drift apart.
+// category there). server/emoji.go has them for the
+// reactions route. tests/unit/lib/emoji.test.ts fails if they drift apart.
 
 const EMOJI = [
   "😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 🥴 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 💩 🤡 👻 👽 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊",

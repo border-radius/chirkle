@@ -11,13 +11,21 @@ function serverEmoji(): string[] {
   return [...block.matchAll(/"([^"]*)"/g)].flatMap((m) => m[1]!.split(" "));
 }
 
+/** server/emoji.go's set, the reactions route's: the strings of its list of lines. */
+function routeEmoji(): string[] {
+  const src = readFileSync("server/emoji.go", "utf8");
+  const block = /range \[\]string\{([\s\S]*?)\n\t\} \{/.exec(src)![1]!;
+  return [...block.matchAll(/"([^"]*)"/g)].flatMap((m) => m[1]!.split(" "));
+}
+
 describe("emoji (§20.1, §20.4)", () => {
   afterEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
   });
 
-  it("the server allows exactly the emoji the picker offers (pb_hooks/lib/emoji.js)", () => {
+  it("the server allows exactly the emoji the picker offers (server/emoji.go, pb_hooks/lib/emoji.js)", () => {
+    expect(routeEmoji()).toEqual(CATEGORIES.flatMap((c) => c.emoji));
     expect(serverEmoji()).toEqual(CATEGORIES.flatMap((c) => c.emoji));
   });
 
